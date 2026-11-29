@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Live Stream Auction Room - Whatnot Atelier</title>
+<!-- Google Font: Plus Jakarta Sans -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS v3 with Plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              black: '#0a0a0a',
+              dark: '#141414',
+              surface: '#1e1e1e',
+              border: '#2a2a2a',
+              muted: '#71717a',
+              light: '#f4f4f5'
+            }
+          }
+        }
+      }
+    }
+  </script>
+<!-- Custom Styles for Scrollbars and Aspect ratios -->
+<style data-purpose="custom-scrollbars">
+    /* Subtle custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #d4d4d8;
+      border-radius: 9999px;
+    }
+    .dark-scrollbar::-webkit-scrollbar-thumb {
+      background: #3f3f46;
+    }
+  </style>
+</head>
+<body class="bg-[#f7f7f8] text-[#111111] font-sans antialiased h-screen flex flex-col overflow-hidden select-none">
+<!-- BEGIN: TopNavigationBar -->
+<header class="h-16 bg-white border-b border-neutral-200 px-5 flex items-center justify-between z-30 shrink-0">
+<!-- Brand & Section Links -->
+<div class="flex items-center gap-8">
+<div class="flex items-center gap-2 cursor-pointer">
+<!-- Minimalist Logo Icon -->
+<div class="w-8 h-8 rounded-full bg-neutral-900 flex items-center justify-center text-white font-extrabold text-lg tracking-tighter">
+          W
+        </div>
+<span class="text-xl font-bold tracking-tight text-neutral-900">whatnot</span>
+</div>
+<nav class="hidden md:flex items-center gap-6 text-sm font-medium text-neutral-600">
+<a class="hover:text-black transition-colors font-semibold text-neutral-900" href="#">Home</a>
+<a class="hover:text-black transition-colors" href="#">Browse</a>
+</nav>
+</div>
+<!-- Global Omnibar Search -->
+<div class="flex-1 max-w-xl mx-8 hidden sm:block">
+<div class="relative w-full">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-400">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<circle cx="11" cy="11" r="8"></circle>
+<path d="m21 21-4.3-4.3"></path>
+</svg>
+</div>
+<input class="w-full pl-10 pr-4 py-2 bg-neutral-100/80 border-0 rounded-full text-sm placeholder-neutral-500 focus:bg-white focus:ring-2 focus:ring-neutral-900 transition-all outline-none" placeholder="Search Whatnot" type="search"/>
+</div>
+</div>
+<!-- Header Actions & User Profile -->
+<div class="flex items-center gap-3">
+<button class="px-4 py-1.5 text-xs font-semibold bg-neutral-100 hover:bg-neutral-200 text-neutral-900 rounded-full transition-colors border border-neutral-200/60">
+        Become a Seller
+      </button>
+<!-- Action Icons -->
+<div class="flex items-center gap-1 text-neutral-600">
+<!-- Watchlist -->
+<button class="p-2 hover:bg-neutral-100 rounded-full transition-colors" title="Watchlist">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24">
+<path d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+<!-- Live Streams Hub -->
+<button class="p-2 hover:bg-neutral-100 rounded-full transition-colors" title="Live Streams">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24">
+<rect height="14" rx="2" width="20" x="2" y="3"></rect>
+<path d="M8 21h8m-4-4v4"></path>
+</svg>
+</button>
+<!-- Notifications -->
+<button class="p-2 hover:bg-neutral-100 rounded-full transition-colors" title="Notifications">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24">
+<path d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+<!-- Orders Bag -->
+<button class="p-2 hover:bg-neutral-100 rounded-full transition-colors" title="Bag">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24">
+<path d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25c-.67 0-1.19-.578-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+</div>
+<!-- User Profile Avatar -->
+<div class="w-8 h-8 rounded-full bg-amber-600 text-white flex items-center justify-center font-bold text-xs ring-2 ring-white cursor-pointer ml-1">
+        T
+      </div>
+</div>
+</header>
+<!-- END: TopNavigationBar -->
+<!-- BEGIN: MainContainerLayout (Three-Column Workspace) -->
+<main class="flex-1 flex overflow-hidden w-full relative">
+<!-- BEGIN: LeftSidebar (Shop / Catalog Drawer) -->
+<aside class="w-80 lg:w-84 xl:w-96 bg-white border-r border-neutral-200 flex flex-col shrink-0">
+<!-- Catalog Header -->
+<div class="p-4 border-b border-neutral-100">
+<h2 class="text-base font-bold text-neutral-900 tracking-tight mb-3">Shop</h2>
+<!-- Shop Search Bar -->
+<div class="relative w-full mb-3">
+<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-400">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<circle cx="11" cy="11" r="8"></circle>
+<path d="m21 21-4.3-4.3"></path>
+</svg>
+</div>
+<input class="w-full pl-9 pr-3 py-1.5 bg-neutral-50 border border-neutral-200 rounded-lg text-xs placeholder-neutral-400 focus:outline-none focus:border-neutral-900 transition-colors" placeholder="Search shop..." type="text"/>
+</div>
+<!-- Filter Pill Chips -->
+<div class="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs no-scrollbar">
+<button class="px-2.5 py-1 bg-neutral-100 hover:bg-neutral-200 text-neutral-700 font-medium rounded-md whitespace-nowrap">Filter</button>
+<button class="px-2.5 py-1 bg-neutral-100 hover:bg-neutral-200 text-neutral-700 font-medium rounded-md whitespace-nowrap">Sort</button>
+<button class="px-2.5 py-1 bg-neutral-100 hover:bg-neutral-200 text-neutral-700 font-medium rounded-md whitespace-nowrap">Auction</button>
+<button class="px-2.5 py-1 bg-neutral-100 hover:bg-neutral-200 text-neutral-700 font-medium rounded-md whitespace-nowrap">Buy Now</button>
+<button class="px-2.5 py-1 bg-neutral-100 hover:bg-neutral-200 text-neutral-700 font-medium rounded-md whitespace-nowrap">Sold</button>
+</div>
+</div>
+<!-- Products Counter -->
+<div class="px-4 py-2.5 bg-neutral-50 border-b border-neutral-100 text-xs font-semibold text-neutral-600 uppercase tracking-wider">
+        Products (117)
+      </div>
+<!-- Catalog Scrollable List -->
+<div class="flex-1 overflow-y-auto divide-y divide-neutral-100 p-2 space-y-1">
+<!-- Product Card 1 -->
+<div class="p-2.5 rounded-lg hover:bg-neutral-50 transition-colors flex flex-col gap-2 relative">
+<div class="flex gap-3">
+<div class="w-16 h-16 rounded-md bg-neutral-200 overflow-hidden shrink-0 border border-neutral-200 flex items-center justify-center">
+<span class="text-xs font-mono text-neutral-400">Bulb Lot</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex justify-between items-start">
+<h4 class="text-xs font-medium text-neutral-900 leading-snug line-clamp-2">4 - GE Ceiling Fan 40W 415 Lumens Crystal Clear Bulb Medium Base A15 Ceiling Fan</h4>
+<button class="text-neutral-400 hover:text-black ml-1">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+</button>
+</div>
+<div class="mt-1 flex items-baseline gap-1">
+<span class="text-xs font-bold text-neutral-900">US$2</span>
+<span class="text-[10px] text-neutral-400">(est. ZAR 33.24)</span>
+<span class="text-[10px] text-neutral-500 ml-auto">1 bid</span>
+</div>
+<div class="text-[10px] text-neutral-400">Qty: 277</div>
+</div>
+</div>
+<button class="w-full py-1.5 bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-xs font-semibold rounded-full transition-colors">
+            Pre-bid
+          </button>
+</div>
+<!-- Product Card 2 -->
+<div class="p-2.5 rounded-lg hover:bg-neutral-50 transition-colors flex flex-col gap-2 relative">
+<div class="flex gap-3">
+<div class="w-16 h-16 rounded-md bg-neutral-800 overflow-hidden shrink-0 border border-neutral-700 flex items-center justify-center">
+<span class="text-xs font-mono text-neutral-300">Tablet</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex justify-between items-start">
+<h4 class="text-xs font-medium text-neutral-900 leading-snug line-clamp-2">10.5 inch LCD Writing Tablet Magnetic Black with Stylus Pen Included</h4>
+<button class="text-neutral-400 hover:text-black ml-1">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+</button>
+</div>
+<div class="mt-1 flex items-baseline gap-1">
+<span class="text-xs font-bold text-neutral-900">US$2</span>
+<span class="text-[10px] text-neutral-400">(est. ZAR 33.24)</span>
+<span class="text-[10px] text-neutral-500 ml-auto">0 bids</span>
+</div>
+<div class="text-[10px] text-neutral-400">Qty: 1,000</div>
+</div>
+</div>
+<button class="w-full py-1.5 bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-xs font-semibold rounded-full transition-colors">
+            Pre-bid
+          </button>
+</div>
+<!-- Product Card 3 -->
+<div class="p-2.5 rounded-lg hover:bg-neutral-50 transition-colors flex flex-col gap-2 relative">
+<div class="flex gap-3">
+<div class="w-16 h-16 rounded-md bg-neutral-100 overflow-hidden shrink-0 border border-neutral-200 flex items-center justify-center">
+<span class="text-xs font-mono text-neutral-500">Charger</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex justify-between items-start">
+<h4 class="text-xs font-medium text-neutral-900 leading-snug line-clamp-2">45W Fast Charging Wall Brick - Certified Compatible with Apple Products, Android...</h4>
+<button class="text-neutral-400 hover:text-black ml-1">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+</button>
+</div>
+<div class="mt-1 flex items-baseline gap-1">
+<span class="text-xs font-bold text-neutral-900">US$15</span>
+<span class="text-[10px] text-neutral-400">(est. ZAR 249.28)</span>
+</div>
+<div class="text-[10px] text-neutral-400">Qty: 137</div>
+</div>
+</div>
+<button class="w-full py-1.5 bg-neutral-200 hover:bg-neutral-300 text-neutral-900 text-xs font-semibold rounded-full transition-colors">
+            Buy now
+          </button>
+</div>
+<!-- Product Card 4 -->
+<div class="p-2.5 rounded-lg hover:bg-neutral-50 transition-colors flex flex-col gap-2 relative">
+<div class="flex gap-3">
+<div class="w-16 h-16 rounded-md bg-neutral-900 overflow-hidden shrink-0 border border-neutral-700 flex items-center justify-center">
+<span class="text-xs font-mono text-neutral-200">Heater</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex justify-between items-start">
+<h4 class="text-xs font-medium text-neutral-900 leading-snug line-clamp-2">500W Plug-in Wall Outlet Space Heater with Remote Digital Display</h4>
+<button class="text-neutral-400 hover:text-black ml-1">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+</button>
+</div>
+<div class="mt-1 flex items-baseline gap-1">
+<span class="text-xs font-bold text-neutral-900">US$2</span>
+<span class="text-[10px] text-neutral-400">(est. ZAR 33.24)</span>
+<span class="text-[10px] text-neutral-500 ml-auto">0 bids</span>
+</div>
+<div class="text-[10px] text-neutral-400">Qty: 1,000</div>
+</div>
+</div>
+<button class="w-full py-1.5 bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-xs font-semibold rounded-full transition-colors">
+            Pre-bid
+          </button>
+</div>
+</div>
+</aside>
+<!-- END: LeftSidebar -->
+<!-- BEGIN: CenterVideoStage (Live Broadcaster Viewport) -->
+<section class="flex-1 bg-black flex flex-col items-center justify-center relative overflow-hidden">
+<!-- Broadcast Video Container -->
+<div class="relative w-full h-full max-w-[620px] aspect-[9/16] bg-[#0d0d0d] flex items-center justify-center overflow-hidden shadow-2xl">
+<!-- Live Backdrop Visual Simulation -->
+<div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-black/60 pointer-events-none z-10"></div>
+<div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none opacity-40">
+<div class="w-48 h-48 rounded-full border border-neutral-700/60 animate-pulse flex items-center justify-center">
+<div class="w-28 h-40 bg-neutral-800 rounded-lg border border-neutral-600 rotate-12 flex items-center justify-center">
+<span class="text-[10px] text-neutral-400">Electronics Lot</span>
+</div>
+</div>
+</div>
+<!-- Streamer Header Overlay -->
+<div class="absolute top-4 left-4 right-4 z-20 flex items-center justify-between pointer-events-auto">
+<div class="flex items-center gap-2.5 bg-black/40 backdrop-blur-md p-1.5 pr-3 rounded-full border border-white/10">
+<div class="w-8 h-8 rounded-full bg-amber-500 text-black font-extrabold flex items-center justify-center text-xs">
+              V
+            </div>
+<div class="leading-tight">
+<span class="text-xs font-bold text-white block">voltage_electronics</span>
+<div class="flex items-center gap-1 text-[11px] text-neutral-300">
+<span class="text-amber-400">★</span>
+<span>4.7</span>
+</div>
+</div>
+<button class="ml-2 px-3 py-1 bg-amber-400 hover:bg-amber-300 text-black text-xs font-bold rounded-full transition-colors">
+              Follow
+            </button>
+</div>
+<!-- Viewer Counter Pill -->
+<div class="bg-black/50 backdrop-blur-md px-3 py-1 rounded-full text-white text-xs font-medium flex items-center gap-1.5 border border-white/10">
+<span class="w-2 h-2 rounded-full bg-red-600 animate-ping"></span>
+<span class="w-2 h-2 rounded-full bg-red-600 -ml-3.5"></span>
+<span>149</span>
+</div>
+</div>
+<!-- Floating Vertical Controls (Right Side) -->
+<div class="absolute right-4 top-1/2 -translate-y-1/2 z-20 flex flex-col gap-4 text-white">
+<button class="p-2.5 rounded-full bg-black/40 backdrop-blur-md border border-white/10 hover:bg-black/70 transition-colors" title="Mute/Unmute">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5zM19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+</button>
+<button class="p-2.5 rounded-full bg-black/40 backdrop-blur-md border border-white/10 hover:bg-black/70 transition-colors" title="Lot list">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24"><rect height="18" rx="2" width="18" x="3" y="3"></rect><path d="M8 7h8M8 12h8M8 17h8"></path></svg>
+</button>
+<button class="p-2.5 rounded-full bg-black/40 backdrop-blur-md border border-white/10 hover:bg-black/70 transition-colors" title="Share stream">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8m-4-6-4-4-4 4m4-4v13"></path></svg>
+</button>
+<button class="p-2.5 rounded-full bg-black/40 backdrop-blur-md border border-white/10 hover:bg-black/70 transition-colors" title="Picture in picture">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24"><rect height="15" rx="2" width="20" x="2" y="4.5"></rect><rect height="4.5" rx="1" width="6" x="14" y="13"></rect></svg>
+</button>
+</div>
+<!-- BEGIN: WelcomeModalOverlay -->
+<div class="absolute z-30 inset-x-8 top-1/2 -translate-y-1/2 bg-white rounded-2xl p-6 shadow-2xl text-center border border-neutral-100 max-w-sm mx-auto transition-transform duration-200" id="welcome-modal">
+<button class="absolute top-4 right-4 text-neutral-400 hover:text-neutral-900 transition-colors" onclick="document.getElementById('welcome-modal').style.display='none'">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+</button>
+<h3 class="text-base font-bold text-neutral-900 mb-1.5">Welcome!</h3>
+<p class="text-xs text-neutral-600 mb-5 leading-relaxed">
+            You're joining a show by <span class="font-bold text-neutral-900">voltage_electronics</span>.
+          </p>
+<button class="w-full py-2.5 bg-neutral-200 hover:bg-neutral-300 text-neutral-900 font-semibold text-xs rounded-full transition-colors" onclick="document.getElementById('welcome-modal').style.display='none'">
+            Let's Go
+          </button>
+</div>
+<!-- END: WelcomeModalOverlay -->
+<!-- Bottom Lot Banner Overlay -->
+<div class="absolute bottom-4 left-4 right-4 z-20 flex flex-col gap-2">
+<!-- Active Sold/Current Lot Card -->
+<div class="bg-black/60 backdrop-blur-md border border-white/10 rounded-xl p-2.5 flex items-center justify-between text-white">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-10 h-10 rounded-lg bg-neutral-800 border border-neutral-700 overflow-hidden shrink-0 flex items-center justify-center">
+<span class="text-[9px] font-mono text-neutral-400">Bulldog</span>
+</div>
+<div class="min-w-0">
+<p class="text-xs font-semibold truncate leading-tight">Bulldog Tools 2-Pack COB LED Work Light 750 Lumen</p>
+<div class="flex items-center gap-2 text-[10px] text-neutral-400 mt-0.5">
+<span class="text-amber-400 font-medium">Brand New</span>
+<span>• 5 bids</span>
+</div>
+</div>
+</div>
+<div class="text-right shrink-0 ml-2">
+<span class="text-xs font-bold block text-white">US$6</span>
+<span class="text-[10px] text-red-500 font-semibold uppercase tracking-wider">Sold</span>
+</div>
+</div>
+<!-- Auction Status Bar -->
+<div class="w-full py-2 px-4 rounded-full bg-amber-500/90 text-neutral-950 font-bold text-xs text-center shadow-lg backdrop-blur-sm cursor-pointer hover:bg-amber-400 transition-colors">
+            Awaiting next item
+          </div>
+</div>
+</div>
+</section>
+<!-- END: CenterVideoStage -->
+<!-- BEGIN: RightSidebar (Live Chat & Activity Feed) -->
+<aside class="w-80 lg:w-84 xl:w-96 bg-white border-l border-neutral-200 flex flex-col shrink-0">
+<!-- Top Chat Navigation Tabs -->
+<div class="flex items-center border-b border-neutral-200 px-4">
+<button class="py-3 px-3 text-xs font-bold text-neutral-900 border-b-2 border-neutral-900 relative">
+          Chat
+        </button>
+<button class="py-3 px-3 text-xs font-medium text-neutral-500 hover:text-neutral-900 transition-colors">
+          Watching
+        </button>
+</div>
+<!-- Real-Time Chat Message Stream -->
+<div class="flex-1 overflow-y-auto p-4 space-y-3.5 text-xs text-neutral-800">
+<!-- Message Item -->
+<div class="flex items-start gap-2.5">
+<div class="w-7 h-7 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-[10px] shrink-0">
+            B
+          </div>
+<div class="leading-relaxed">
+<span class="font-bold text-neutral-900 mr-1.5">boblinduncan</span>
+<span class="text-neutral-700">You got the ick quick</span>
+</div>
+</div>
+<!-- Message Item -->
+<div class="flex items-start gap-2.5">
+<div class="w-7 h-7 rounded-full bg-emerald-700 text-white font-bold flex items-center justify-center text-[10px] shrink-0">
+            L
+          </div>
+<div class="leading-relaxed">
+<span class="font-bold text-neutral-900 mr-1.5">lenaud01</span>
+<span class="text-neutral-700">Ya some just have an off energy</span>
+</div>
+</div>
+<!-- Message Item -->
+<div class="flex items-start gap-2.5">
+<div class="w-7 h-7 rounded-full bg-purple-600 text-white font-bold flex items-center justify-center text-[10px] shrink-0">
+            P
+          </div>
+<div class="leading-relaxed">
+<span class="font-bold text-neutral-900 mr-1.5">prpldy</span>
+<span class="text-amber-700 font-medium">Battery or rechargeable?</span>
+</div>
+</div>
+<!-- Message Item -->
+<div class="flex items-start gap-2.5">
+<div class="w-7 h-7 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-[10px] shrink-0">
+            B
+          </div>
+<div class="leading-relaxed">
+<span class="font-bold text-neutral-900 mr-1.5">boblinduncan</span>
+<span class="text-neutral-700">WTF</span>
+</div>
+</div>
+<!-- Message Item -->
+<div class="flex items-start gap-2.5">
+<div class="w-7 h-7 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-[10px] shrink-0">
+            B
+          </div>
+<div class="leading-relaxed">
+<span class="font-bold text-neutral-900 mr-1.5">boblinduncan</span>
+<span class="text-neutral-700">Oh fuck no</span>
+</div>
+</div>
+<!-- Message Item -->
+<div class="flex items-start gap-2.5">
+<div class="w-7 h-7 rounded-full bg-emerald-700 text-white font-bold flex items-center justify-center text-[10px] shrink-0">
+            L
+          </div>
+<div class="leading-relaxed">
+<span class="font-bold text-neutral-900 mr-1.5">lenaud01</span>
+<span class="text-neutral-700">Scary</span>
+</div>
+</div>
+<!-- Message Item -->
+<div class="flex items-start gap-2.5">
+<div class="w-7 h-7 rounded-full bg-amber-700 text-white font-bold flex items-center justify-center text-[10px] shrink-0">
+            D
+          </div>
+<div class="leading-relaxed">
+<span class="font-bold text-neutral-900 mr-1.5">dakiddstar23</span>
+<span class="text-neutral-700">Why would he take advantage of a good girl</span>
+</div>
+</div>
+<!-- Message Item -->
+<div class="flex items-start gap-2.5">
+<div class="w-7 h-7 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-[10px] shrink-0">
+            B
+          </div>
+<div class="leading-relaxed">
+<span class="font-bold text-neutral-900 mr-1.5">boblinduncan</span>
+<span class="text-amber-800">That's scary girl!!!! Was that here?</span>
+</div>
+</div>
+<!-- Message Item -->
+<div class="flex items-start gap-2.5">
+<div class="w-7 h-7 rounded-full bg-zinc-700 text-white font-bold flex items-center justify-center text-[10px] shrink-0">
+            T
+          </div>
+<div class="leading-relaxed">
+<span class="font-bold text-neutral-900 mr-1.5">talitinman</span>
+<span class="text-neutral-700">Sounds like a horror movie where you keep seeing a tow truck everywhere.</span>
+</div>
+</div>
+<!-- Message Item -->
+<div class="flex items-start gap-2.5">
+<div class="w-7 h-7 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-[10px] shrink-0">
+            B
+          </div>
+<div class="leading-relaxed">
+<span class="font-bold text-neutral-900 mr-1.5">boblinduncan</span>
+<span class="text-neutral-700">It was needed</span>
+</div>
+</div>
+<!-- Message Item -->
+<div class="flex items-start gap-2.5">
+<div class="w-7 h-7 rounded-full bg-yellow-500 text-neutral-900 font-bold flex items-center justify-center text-[10px] shrink-0">
+            B
+          </div>
+<div class="leading-relaxed">
+<span class="font-bold text-neutral-900 mr-1.5">bigphon16</span>
+<span class="text-neutral-700">O my God</span>
+</div>
+</div>
+<!-- Message Item -->
+<div class="flex items-start gap-2.5">
+<div class="w-7 h-7 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-[10px] shrink-0">
+            B
+          </div>
+<div class="leading-relaxed">
+<span class="font-bold text-neutral-900 mr-1.5">boblinduncan</span>
+<span class="text-neutral-700">Yes Beth lol</span>
+</div>
+</div>
+</div>
+<!-- Chat Bottom Input Dock -->
+<div class="p-3 border-t border-neutral-200 bg-white">
+<form class="relative flex items-center" onsubmit="event.preventDefault();">
+<input class="w-full pl-4 pr-10 py-2.5 bg-neutral-100 border border-neutral-200 rounded-full text-xs placeholder-neutral-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-neutral-900 transition-all" placeholder="Say something..." type="text"/>
+<button class="absolute right-2 p-1.5 text-neutral-400 hover:text-neutral-900 rounded-full transition-colors" type="submit">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+</form>
+</div>
+</aside>
+<!-- END: RightSidebar -->
+</main>
+<!-- END: MainContainerLayout -->
+</body></html>

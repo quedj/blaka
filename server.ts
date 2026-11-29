@@ -1,0 +1,1842 @@
+import 'dotenv/config';
+import express from 'express';
+import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
+import { createServer as createViteServer } from 'vite';
+import agoraTokenPkg from 'agora-token';
+import { GoogleGenAI } from '@google/genai';
+import {
+  authenticateRequest,
+  issueAdminServerToken,
+  getPrimaryAdminEmail,
+  getPrimaryAdminHandle,
+  isPrimaryAdminIdentity,
+} from './server/clerkVerify';
+import {
+  isNeonConfigured,
+  ensureNeonSchema,
+  pushNeonSchema,
+  getNeonSchemaStatus,
+  normalizeHandle,
+} from './server/neonDb';
+import {
+  repo,
+  mapUserRowToCurrentUser,
+  mapUserRowToPlatformUser,
+} from './server/repository';
+import {
+  uploadBase64ImageToR2,
+  isR2Configured,
+  listLocalUploads,
+  removeLocalUpload,
+} from './server/r2Upload';
+import {
+  getBrevoConfig,
+  sendBrevoEmail,
+  sendWelcomeEmail,
+  sendSellerApprovalEmail,
+  sendSellerRejectionEmail,
+  sendContactNotificationEmail,
+  escapeHtml,
+} from './server/brevoEmail';
+
+const { RtcTokenBuilder, RtcRole } = agoraTokenPkg as any;
+
+function createServerGeminiClient(): GoogleGenAI | null {
+  const apiKey = String(process.env.GEMINI_API_KEY || '').trim();
+  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') return null;
+  return new GoogleGenAI({ apiKey });
+}
+
+function sanitizeStorefrontConfig(raw: any): any {
+  if (!raw || typeof raw !== 'object') return null;
+  const cleanUrl = (v: unknown): string => {
+    const s = String(v || '').trim();
+    if (!s) return '';
+    if (
+      s.startsWith('https://') ||
+      s.startsWith('http://') ||
+      s.startsWith('/') ||
+      s.startsWith('data:image/')
+    ) {
+      return s;
+    }
+    return '';
+  };
+
+  const validTemplates = new Set([
+    'guza',
+    'elevn',
+    'wearday',
+    'loco',
+    'ushub',
+    'nextzen',
+    'elevate',
+    'moon',
+    'stripo',
+  ]);
+  const templateId = validTemplates.has(String(raw.templateId))
+    ? String(raw.templateId)
+    : 'guza';
+
+  return {
+    templateId,
+    storeName: String(raw.storeName || '').slice(0, 80),
+    tagline: String(raw.tagline || '').slice(0, 140),
+    bio: String(raw.bio || '').slice(0, 800),
+    logoUrl: cleanUrl(raw.logoUrl),
+    coverArtUrl: cleanUrl(raw.coverArtUrl),
+    secondaryBannerUrl: cleanUrl(raw.secondaryBannerUrl),
+    primaryColor: String(raw.primaryColor || '#14532D').slice(0, 24),
+    accentColor: String(raw.accentColor || '#7CE84E').slice(0, 24),
+    backgroundColor: String(raw.backgroundColor || '#FFFFFF').slice(0, 24),
+    textColor: String(raw.textColor || '#0A0A0A').slice(0, 24),
+    fontStyle: ['editorial', 'street', 'luxury', 'minimal', 'bold'].includes(
+      String(raw.fontStyle)
+    )
+      ? String(raw.fontStyle)
+      : 'editorial',
+    heroHeadline: String(raw.heroHeadline || '').slice(0, 140),
+    heroSubheadline: String(raw.heroSubheadline || '').slice(0, 240),
+    heroCtaLabel: String(raw.heroCtaLabel || 'Shop Collection').slice(0, 48),
+    announcementText: String(raw.announcementText || '').slice(0, 160),
+    promoCode: String(raw.promoCode || '').slice(0, 32),
+    discountPercent: Math.max(0, Math.min(90, Number(raw.discountPercent || 0))),
+    instagramHandle: String(raw.instagramHandle || '').slice(0, 64),
+    tiktokHandle: String(raw.tiktokHandle || '').slice(0, 64),
+    websiteUrl: cleanUrl(raw.websiteUrl),
+    sections: {
+      newArrivals: raw.sections?.newArrivals !== false,
+      bestSellers: raw.sections?.bestSellers !== false,
+      seasonal: Boolean(raw.sections?.seasonal),
+      clearOut: Boolean(raw.sections?.clearOut),
+    },
+    sectionImages: {
+      newArrivals: cleanUrl(raw.sectionImages?.newArrivals),
+      bestSellers: cleanUrl(raw.sectionImages?.bestSellers),
+      seasonal: cleanUrl(raw.sectionImages?.seasonal),
+      clearOut: cleanUrl(raw.sectionImages?.clearOut),
+    },
+    vacationMode: Boolean(raw.vacationMode),
+    vacationReturnDate: String(raw.vacationReturnDate || '').slice(0, 40),
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+async function ensureAuthUserInDb(auth: Awaited<ReturnType<typeof authenticateRequest>>) {
+  if (!auth.ok || auth.isServerAdminToken) return null;
+  return repo.upsertUserFromAuth({
+    userId: auth.userId,
+    email: auth.email,
+    fullName: auth.fullName,
+    handle: auth.handle,
+    avatarUrl: auth.avatarUrl,
+    isAdmin: auth.isAdmin,
+  });
+}
+
+async function requireAdmin(req: express.Request, res: express.Response) {
+  const auth = await authenticateRequest(req);
+  if (!auth.ok) {
+    res.status(auth.status).json({ ok: false, error: auth.error });
+    return null;
+  }
+  if (auth.isAdmin || auth.isServerAdminToken) {
+    return auth;
+  }
+  const dbUser = await repo.getUserById(auth.userId);
+  if (dbUser && String(dbUser.role).toLowerCase() === 'admin') {
+    return { ...auth, isAdmin: true };
+  }
+  res.status(403).json({ ok: false, error: 'Admin privileges required.' });
+  return null;
+}
+
+async function startServer() {
+  const app = express();
+  const PORT = Number(process.env.PORT || 3000);
+
+  app.use(express.json({ limit: '16mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '16mb' }));
+
+  // Allowlisted CORS for Cloudflare Pages & configured frontend origins (never wildcard with auth)
+  const configuredOrigins = new Set(
+    [
+      process.env.APP_URL,
+      ...(String(process.env.ALLOWED_ORIGINS || process.env.CORS_ORIGINS || '').split(',')),
+    ]
+      .map((s) => String(s || '').trim().replace(/\/+$/, ''))
+      .filter(Boolean)
+  );
+
+  app.use('/api', (req, res, next) => {
+    const origin = String(req.headers.origin || '').trim().replace(/\/+$/, '');
+    if (origin) {
+      let allowed = configuredOrigins.has(origin);
+      if (!allowed) {
+        try {
+          const parsed = new URL(origin);
+          const host = parsed.hostname.toLowerCase();
+          if (
+            host === 'localhost' ||
+            host === '127.0.0.1' ||
+            host.endsWith('.pages.dev') ||
+            host.endsWith('.blaka.co.za') ||
+            host === 'blaka.co.za'
+          ) {
+            allowed = true;
+          }
+        } catch {
+          allowed = false;
+        }
+      }
+      if (allowed) {
+        res.setHeader('Access-Control-Allow-Origin', origin);
+        res.setHeader('Vary', 'Origin');
+        res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,PUT,DELETE,OPTIONS');
+        res.setHeader(
+          'Access-Control-Allow-Headers',
+          'Content-Type, Authorization, X-Blaka-Admin-Token'
+        );
+      }
+    }
+    if (req.method === 'OPTIONS') {
+      return res.sendStatus(204);
+    }
+    next();
+  });
+
+  // Serve uploaded local preview images safely if R2 is not configured yet
+  const uploadsDir = path.resolve(process.cwd(), 'public', 'uploads');
+  fs.mkdirSync(uploadsDir, { recursive: true });
+  app.use('/uploads', express.static(uploadsDir, { maxAge: '7d' }));
+
+  if (isNeonConfigured()) {
+    await ensureNeonSchema().catch((err) => {
+      console.error('[Neon] Startup schema push error:', err?.message || err);
+    });
+  }
+
+  // =========================================================================
+  // 1. HEALTH & STACK STATUS
+  // =========================================================================
+  app.get('/api/health', (_req, res) => {
+    const brevo = getBrevoConfig();
+    const neonSchema = getNeonSchemaStatus();
+    res.json({
+      ok: true,
+      service: 'blaka-api',
+      stack: {
+        auth: 'clerk',
+        clerkConfigured: Boolean(
+          process.env.CLERK_SECRET_KEY ||
+            process.env.VITE_CLERK_PUBLISHABLE_KEY ||
+            process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+        ),
+        database: isNeonConfigured() ? 'neon-postgres' : 'local-preview-store',
+        neonConfigured: isNeonConfigured(),
+        neonSchemaInitialized: neonSchema.initialized,
+        neonStatementsApplied: neonSchema.statementsApplied,
+        neonSchemaError: neonSchema.lastError,
+        storage: isR2Configured() ? 'cloudflare-r2' : 'local-preview-uploads',
+        r2Configured: isR2Configured(),
+        email: brevo.configured ? `brevo-${brevo.mode}` : 'unconfigured',
+        brevoConfigured: brevo.configured,
+        brevoMode: brevo.mode,
+        brevoSmtpHost: brevo.smtpHost,
+        brevoSmtpPort: brevo.smtpPort,
+        primaryAdminHandle: getPrimaryAdminHandle(),
+      },
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  app.get('/api/public-config', (_req, res) => {
+    const clerkPublishableKey = String(
+      process.env.VITE_CLERK_PUBLISHABLE_KEY ||
+        process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ||
+        process.env.CLERK_PUBLISHABLE_KEY ||
+        process.env.PUBLIC_CLERK_PUBLISHABLE_KEY ||
+        ''
+    ).trim();
+    const safePubKey =
+      clerkPublishableKey.startsWith('pk_test_') || clerkPublishableKey.startsWith('pk_live_')
+        ? clerkPublishableKey
+        : '';
+    res.json({
+      ok: true,
+      clerkPublishableKey: safePubKey,
+    });
+  });
+
+  // =========================================================================
+  // 2. CLOUDFLARE R2 IMAGE UPLOADS
+  // =========================================================================
+  app.post('/api/uploads/r2', async (req, res) => {
+    try {
+      const { dataUrl, folder } = req.body || {};
+      if (!dataUrl || typeof dataUrl !== 'string') {
+        return res.status(400).json({ ok: false, error: 'Image dataUrl is required.' });
+      }
+      const result = await uploadBase64ImageToR2({ dataUrl, folder });
+      if (!result.ok) {
+        return res.status(400).json(result);
+      }
+      return res.json(result);
+    } catch (err: any) {
+      return res.status(500).json({
+        ok: false,
+        error: err?.message || 'Image upload failed.',
+      });
+    }
+  });
+
+  // =========================================================================
+  // 3. PROFILES & SELLER APPLICATIONS (Clerk + Neon + Resend)
+  // =========================================================================
+  const handleGetAuthoritativeProfile = async (
+    req: express.Request,
+    res: express.Response
+  ) => {
+    try {
+      const auth = await authenticateRequest(req);
+      if (!auth.ok) {
+        return res.status(auth.status).json({ ok: false, error: auth.error });
+      }
+      if (auth.isServerAdminToken) {
+        return res.json({
+          ok: true,
+          profile: {
+            id: 'admin-server',
+            name: 'Blaka Admin',
+            handle: auth.handle,
+            email: auth.email,
+            avatar: '',
+            role: 'admin',
+            itemsWonCount: 0,
+            watchlistCount: 0,
+            followingCount: 0,
+            isSeller: true,
+            isSellerVerified: true,
+            emailVerified: true,
+            buyerOnboardingCompleted: true,
+            sellerOnboardingCompleted: true,
+            sellerApplicationStatus: 'active_seller',
+            accountStatus: 'Active',
+          },
+        });
+      }
+
+      const row = await ensureAuthUserInDb(auth);
+      return res.json({
+        ok: true,
+        profile: mapUserRowToCurrentUser(row),
+      });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Failed to load profile.' });
+    }
+  };
+
+  app.get('/api/profile/me', handleGetAuthoritativeProfile);
+  app.post('/api/profile/me', handleGetAuthoritativeProfile);
+
+  app.get('/api/profiles', async (_req, res) => {
+    try {
+      const rows = await repo.listUsers();
+      return res.json({
+        ok: true,
+        profiles: rows.map(mapUserRowToPlatformUser),
+      });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Failed to load profiles.' });
+    }
+  });
+
+  app.post('/api/profile/update', async (req, res) => {
+    try {
+      const auth = await authenticateRequest(req);
+      if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
+      await ensureAuthUserInDb(auth);
+
+      const body = req.body || {};
+      const patch: Record<string, any> = {};
+      if (body.name !== undefined || body.fullName !== undefined) {
+        patch.full_name = String(body.name ?? body.fullName).trim().slice(0, 80);
+      }
+      if (body.handle !== undefined) patch.handle = normalizeHandle(body.handle);
+      if (body.phone !== undefined) patch.phone = String(body.phone).trim().slice(0, 32);
+      if (body.bio !== undefined) patch.bio = String(body.bio).trim().slice(0, 500);
+      if (body.location !== undefined) patch.location = String(body.location).trim().slice(0, 100);
+      if (body.avatar !== undefined || body.avatarUrl !== undefined) {
+        patch.avatar_url = String(body.avatar ?? body.avatarUrl).trim();
+      }
+      if (body.storefrontBanner !== undefined) {
+        patch.storefront_banner = String(body.storefrontBanner).trim();
+      }
+      if (body.storefrontConfig !== undefined) {
+        patch.storefront_config = sanitizeStorefrontConfig(body.storefrontConfig);
+      }
+      if (Array.isArray(body.selectedCategories)) {
+        patch.selected_categories = body.selectedCategories.slice(0, 20);
+      }
+      if (Array.isArray(body.savedAddresses)) {
+        patch.saved_addresses = body.savedAddresses.slice(0, 20);
+      }
+      if (body.preferredCourier !== undefined) {
+        patch.preferred_courier = String(body.preferredCourier).slice(0, 60);
+      }
+      if (body.preferredCurrency !== undefined) {
+        patch.preferred_currency = String(body.preferredCurrency).slice(0, 12);
+      }
+      if (body.notificationsEnabled !== undefined) {
+        patch.notifications_enabled = Boolean(body.notificationsEnabled);
+      }
+
+      const updated = await repo.updateUser(auth.userId, patch);
+      return res.json({ ok: true, profile: mapUserRowToCurrentUser(updated) });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Profile update failed.' });
+    }
+  });
+
+  app.post('/api/profile/complete-buyer-onboarding', async (req, res) => {
+    try {
+      const auth = await authenticateRequest(req);
+      if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
+      await ensureAuthUserInDb(auth);
+
+      const categories = Array.isArray(req.body?.selectedCategories)
+        ? req.body.selectedCategories.slice(0, 20)
+        : [];
+      const onboardingPatch: Record<string, any> = {
+        selected_categories: categories,
+        buyer_onboarding_completed: true,
+      };
+      if (typeof req.body?.phone === 'string' && req.body.phone.trim()) {
+        onboardingPatch.phone = req.body.phone.trim().slice(0, 32);
+      }
+      if (typeof req.body?.location === 'string' && req.body.location.trim()) {
+        onboardingPatch.location = req.body.location.trim().slice(0, 100);
+      }
+      if (typeof req.body?.preferredCourier === 'string' && req.body.preferredCourier.trim()) {
+        onboardingPatch.preferred_courier = req.body.preferredCourier.trim().slice(0, 60);
+      }
+      const updated = await repo.updateUser(auth.userId, onboardingPatch);
+
+      if (auth.email) {
+        sendWelcomeEmail(auth.email, auth.fullName, auth.handle).catch(() => {});
+      }
+
+      return res.json({ ok: true, profile: mapUserRowToCurrentUser(updated) });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Onboarding update failed.' });
+    }
+  });
+
+  app.post('/api/seller/apply', async (req, res) => {
+    try {
+      const auth = await authenticateRequest(req);
+      if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
+      await ensureAuthUserInDb(auth);
+
+      const appBody = req.body || {};
+      const storeName = String(appBody.storeName || '').trim();
+      if (!storeName) {
+        return res.status(400).json({ ok: false, error: 'Store name is required.' });
+      }
+
+      const cleanIdNum = String(appBody.idNumber || '').replace(/\s+/g, '');
+      const cleanBankAcc = String(appBody.accountNumber || '').replace(/\s+/g, '');
+      const sanitizedStorefront = appBody.storefrontConfig
+        ? sanitizeStorefrontConfig(appBody.storefrontConfig)
+        : null;
+
+      let idDocumentUrl = '';
+      if (typeof appBody.idDocumentDataUrl === 'string' && appBody.idDocumentDataUrl.startsWith('data:image/')) {
+        const up = await uploadBase64ImageToR2({
+          dataUrl: appBody.idDocumentDataUrl,
+          folder: 'kyc',
+        });
+        if (up.ok && up.url) idDocumentUrl = up.url;
+      }
+
+      const applicationRecord = {
+        storeName,
+        storeBio: String(appBody.storeBio || '').slice(0, 600),
+        category: String(appBody.category || 'The Market'),
+        experience: String(appBody.experience || ''),
+        returnStreet: String(appBody.returnStreet || ''),
+        returnCity: String(appBody.returnCity || ''),
+        returnPostal: String(appBody.returnPostal || ''),
+        contactPhone: String(appBody.contactPhone || ''),
+        inventoryDescription: String(appBody.inventoryDescription || '').slice(0, 800),
+        idType: appBody.idType === 'passport' ? 'passport' : 'sa_id',
+        idNumberLast4: cleanIdNum.slice(-4),
+        idNumberMasked: cleanIdNum ? `••••••${cleanIdNum.slice(-4)}` : '',
+        bankName: String(appBody.bankName || ''),
+        accountNumberLast4: cleanBankAcc.slice(-4),
+        accountNumberMasked: cleanBankAcc ? `••••••${cleanBankAcc.slice(-4)}` : '',
+        hasIdDocument: Boolean(idDocumentUrl || appBody.hasIdDocument),
+        idDocumentUrl,
+        storefrontConfig: sanitizedStorefront,
+        submittedAt: new Date().toISOString(),
+      };
+
+      const updated = await repo.updateUser(auth.userId, {
+        seller_application_status: 'pending_admin_review',
+        seller_application: applicationRecord,
+        ...(sanitizedStorefront ? { storefront_config: sanitizedStorefront } : {}),
+        ...(appBody.contactPhone ? { phone: String(appBody.contactPhone).trim() } : {}),
+      });
+
+      return res.json({ ok: true, profile: mapUserRowToCurrentUser(updated) });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Seller application failed.' });
+    }
+  });
+
+  app.post('/api/seller/complete-onboarding', async (req, res) => {
+    try {
+      const auth = await authenticateRequest(req);
+      if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
+      const existing = await ensureAuthUserInDb(auth);
+      const isApproved = Boolean(
+        auth.isAdmin ||
+          existing?.is_seller_verified ||
+          existing?.seller_application_status === 'admin_verified' ||
+          existing?.seller_application_status === 'active_seller'
+      );
+      if (!isApproved) {
+        return res.status(403).json({
+          ok: false,
+          error: 'Admin verification is required before activating your Seller Studio.',
+        });
+      }
+
+      const sanitizedStorefront = req.body?.storefrontConfig
+        ? sanitizeStorefrontConfig(req.body.storefrontConfig)
+        : existing?.storefront_config || null;
+
+      const updated = await repo.updateUser(auth.userId, {
+        role: existing?.role === 'admin' ? 'admin' : 'seller',
+        is_seller: true,
+        is_seller_verified: true,
+        seller_application_status: 'active_seller',
+        seller_onboarding_completed: true,
+        ...(sanitizedStorefront ? { storefront_config: sanitizedStorefront } : {}),
+      });
+
+      return res.json({ ok: true, profile: mapUserRowToCurrentUser(updated) });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Failed to activate seller account.' });
+    }
+  });
+
+  app.delete('/api/profile/me', async (req, res) => {
+    try {
+      const auth = await authenticateRequest(req);
+      if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
+      await repo.deleteUser(auth.userId);
+      return res.json({ ok: true });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Failed to delete profile.' });
+    }
+  });
+
+  // =========================================================================
+  // 4. INVENTORY CATALOG (Neon PostgreSQL)
+  // =========================================================================
+  app.get('/api/inventory', async (req, res) => {
+    try {
+      const sellerHandle = req.query.sellerHandle ? String(req.query.sellerHandle) : undefined;
+      const items = await repo.listInventory(sellerHandle);
+      return res.json({ ok: true, items });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Failed to fetch inventory.' });
+    }
+  });
+
+  app.post('/api/inventory', async (req, res) => {
+    try {
+      const auth = await authenticateRequest(req);
+      const body = req.body || {};
+      if (!body.title || !String(body.title).trim()) {
+        return res.status(400).json({ ok: false, error: 'Item title is required.' });
+      }
+      const saved = await repo.saveInventoryItem({
+        ...body,
+        sellerId: auth.ok ? auth.userId : body.sellerId || null,
+        sellerHandle: body.sellerHandle || (auth.ok ? auth.handle : '@seller'),
+      });
+      return res.json({ ok: true, item: saved });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Failed to save inventory item.' });
+    }
+  });
+
+  app.patch('/api/inventory/:id', async (req, res) => {
+    try {
+      const id = String(req.params.id);
+      const items = await repo.listInventory();
+      const existing = items.find((i) => i.id === id);
+      if (!existing) {
+        return res.status(404).json({ ok: false, error: 'Item not found.' });
+      }
+      const updated = await repo.saveInventoryItem({ ...existing, ...req.body, id });
+      return res.json({ ok: true, item: updated });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Failed to update item.' });
+    }
+  });
+
+  app.delete('/api/inventory/:id', async (req, res) => {
+    try {
+      await repo.deleteInventoryItem(String(req.params.id));
+      return res.json({ ok: true });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Failed to delete item.' });
+    }
+  });
+
+  // =========================================================================
+  // 5. LIVE STREAMS & SHOWROOM CONTROL
+  // =========================================================================
+  app.get('/api/streams', async (_req, res) => {
+    try {
+      const streams = await repo.listStreams();
+      return res.json({ ok: true, streams });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Failed to load streams.' });
+    }
+  });
+
+  app.get('/api/streams/:id', async (req, res) => {
+    try {
+      const stream = await repo.getStreamById(String(req.params.id));
+      if (!stream) return res.status(404).json({ ok: false, error: 'Stream not found.' });
+      return res.json({ ok: true, stream });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Failed to fetch stream.' });
+    }
+  });
+
+  app.post('/api/streams', async (req, res) => {
+    try {
+      const auth = await authenticateRequest(req);
+      const body = req.body || {};
+      const saved = await repo.saveStream({
+        ...body,
+        sellerId: auth.ok ? auth.userId : body.sellerId || null,
+        creatorHandle: body.creatorHandle || (auth.ok ? auth.handle : '@seller'),
+        creatorName: body.creatorName || (auth.ok ? auth.fullName : 'Blaka Seller'),
+      });
+      return res.json({ ok: true, stream: saved });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Failed to save stream.' });
+    }
+  });
+
+  app.post('/api/streams/:id/start', async (req, res) => {
+    try {
+      const id = String(req.params.id);
+      const existing = await repo.getStreamById(id);
+      const body = req.body || {};
+      const saved = await repo.saveStream({
+        ...(existing || {}),
+        ...body,
+        id: existing?.id || id,
+        agoraChannelName: body.agoraChannelName || existing?.agoraChannelName || id,
+        isLive: true,
+      });
+      return res.json({ ok: true, stream: saved });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Failed to start stream.' });
+    }
+  });
+
+  app.post('/api/streams/:id/end', async (req, res) => {
+    try {
+      const id = String(req.params.id);
+      const existing = await repo.getStreamById(id);
+      if (existing) {
+        const updated = await repo.saveStream({ ...existing, isLive: false });
+        return res.json({ ok: true, stream: updated });
+      }
+      return res.json({ ok: true });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Failed to end stream.' });
+    }
+  });
+
+  app.post('/api/streams/:id/feature', async (req, res) => {
+    try {
+      const id = String(req.params.id);
+      const existing = await repo.getStreamById(id);
+      if (!existing) return res.status(404).json({ ok: false, error: 'Stream not found.' });
+      const item = req.body?.item || req.body || {};
+      const nextCurrentItem = {
+        ...existing.currentItem,
+        id: String(item.id || `lot-${Date.now()}`),
+        title: String(item.title || existing.currentItem?.title || 'Featured Lot'),
+        startingBid: Number(item.startingBid ?? item.price ?? 100),
+        currentBid: Number(item.currentBid ?? item.startingBid ?? item.price ?? 100),
+        price: Number(item.price ?? item.startingBid ?? 100),
+        highestBidder: '',
+        timerSeconds: Number(item.timerSeconds ?? 45),
+        isSold: false,
+        imageUrl: String(item.imageUrl || existing.thumbnailUrl || ''),
+        description: String(item.description || ''),
+        condition: String(item.condition || ''),
+        listingType: item.listingType === 'sell-only' ? 'sell-only' : 'auction',
+        biddingOpen: Boolean(item.biddingOpen),
+        nextItem: existing.currentItem?.nextItem || null,
+      };
+      const updated = await repo.saveStream({ ...existing, currentItem: nextCurrentItem });
+      return res.json({ ok: true, stream: updated });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Failed to feature item.' });
+    }
+  });
+
+  app.post('/api/streams/:id/next-item', async (req, res) => {
+    try {
+      const id = String(req.params.id);
+      const existing = await repo.getStreamById(id);
+      if (!existing) return res.status(404).json({ ok: false, error: 'Stream not found.' });
+      const nextItem = req.body?.nextItem ?? null;
+      const updated = await repo.saveStream({
+        ...existing,
+        currentItem: {
+          ...existing.currentItem,
+          nextItem,
+        },
+      });
+      return res.json({ ok: true, stream: updated });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Failed to update Up Next item.' });
+    }
+  });
+
+  app.post('/api/streams/:id/open-bidding', async (req, res) => {
+    try {
+      const id = String(req.params.id);
+      const existing = await repo.getStreamById(id);
+      if (!existing) return res.status(404).json({ ok: false, error: 'Stream not found.' });
+      const timerSeconds = Math.max(5, Number(req.body?.timerSeconds || 45));
+      const startingBid =
+        req.body?.startingBid != null
+          ? Number(req.body.startingBid)
+          : Number(existing.currentItem?.startingBid || 100);
+      const updated = await repo.saveStream({
+        ...existing,
+        currentItem: {
+          ...existing.currentItem,
+          biddingOpen: true,
+          isSold: false,
+          startingBid,
+          currentBid: Math.max(startingBid, Number(existing.currentItem?.currentBid || startingBid)),
+          timerSeconds,
+        },
+      });
+      return res.json({ ok: true, stream: updated });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Failed to open bidding.' });
+    }
+  });
+
+  app.post('/api/streams/:id/mark-sold', async (req, res) => {
+    try {
+      const id = String(req.params.id);
+      const existing = await repo.getStreamById(id);
+      const { winnerHandle, finalBidZAR, itemId, itemTitle, itemImageUrl } = req.body || {};
+
+      if (existing) {
+        await repo.saveStream({
+          ...existing,
+          currentItem: {
+            ...existing.currentItem,
+            isSold: true,
+            biddingOpen: false,
+            highestBidder: winnerHandle || existing.currentItem?.highestBidder || '',
+            currentBid: Number(finalBidZAR ?? existing.currentItem?.currentBid ?? 0),
+          },
+        });
+      }
+
+      if (itemId) {
+        const inv = await repo.listInventory();
+        const found = inv.find((i) => i.id === itemId);
+        if (found) {
+          await repo.saveInventoryItem({ ...found, isSold: true });
+        }
+        await repo.trackItemAnalyticsEvent({
+          itemId: String(itemId),
+          sellerHandle: existing?.creatorHandle || '',
+          eventType: 'sale',
+          amountZAR: Number(finalBidZAR || 0),
+        });
+      }
+
+      return res.json({
+        ok: true,
+        sold: {
+          streamId: id,
+          itemId,
+          itemTitle,
+          itemImageUrl,
+          winnerHandle,
+          finalBidZAR: Number(finalBidZAR || 0),
+        },
+      });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Failed to mark item sold.' });
+    }
+  });
+
+  // Stream Chats
+  app.get('/api/streams/:id/chats', async (req, res) => {
+    try {
+      const chats = await repo.listStreamChats(String(req.params.id));
+      return res.json({ ok: true, chats });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Failed to load chats.' });
+    }
+  });
+
+  app.post('/api/streams/:id/chats', async (req, res) => {
+    try {
+      const auth = await authenticateRequest(req);
+      const streamId = String(req.params.id);
+      const body = req.body || {};
+      const text = String(body.text || '').trim().slice(0, 400);
+      if (!text) return res.status(400).json({ ok: false, error: 'Message text is required.' });
+      const saved = await repo.addStreamChat({
+        streamId,
+        userId: auth.ok ? auth.userId : String(body.userId || ''),
+        username: String(body.username || (auth.ok ? auth.handle : '@guest')),
+        text,
+        isSystem: Boolean(body.isSystem),
+        isBid: Boolean(body.isBid),
+        isWin: Boolean(body.isWin),
+        bidAmount: body.bidAmount != null ? Number(body.bidAmount) : undefined,
+      });
+      return res.json({ ok: true, chat: saved });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Failed to post chat.' });
+    }
+  });
+
+  // =========================================================================
+  // 6. BIDS & TIMED AUCTIONS (Neon PostgreSQL)
+  // =========================================================================
+  app.get('/api/timed-auctions', async (_req, res) => {
+    try {
+      const auctions = await repo.listTimedAuctions();
+      return res.json({ ok: true, auctions });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Failed to load timed auctions.' });
+    }
+  });
+
+  app.post('/api/timed-auctions', async (req, res) => {
+    try {
+      const saved = await repo.saveTimedAuction(req.body || {});
+      return res.json({ ok: true, auction: saved });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Failed to save timed auction.' });
+    }
+  });
+
+  const handlePlaceBid = async (req: express.Request, res: express.Response) => {
+    try {
+      const auth = await authenticateRequest(req);
+      const body = req.body || {};
+      const amountZar = Number(body.amountZar ?? body.amount ?? body.bidAmount ?? 0);
+      if (!Number.isFinite(amountZar) || amountZar <= 0) {
+        return res.status(400).json({ ok: false, error: 'Valid bid amount in ZAR is required.' });
+      }
+      const bidderHandle = normalizeHandle(
+        body.bidderHandle || body.bidder || (auth.ok ? auth.handle : '@member')
+      );
+      const streamId = body.streamId ? String(body.streamId) : undefined;
+      const auctionId = body.auctionId ? String(body.auctionId) : undefined;
+      const itemId = body.itemId ? String(body.itemId) : undefined;
+      const bidType = String(body.bidType || (auctionId ? 'timed' : 'live'));
+
+      if (streamId) {
+        const stream = await repo.getStreamById(streamId);
+        if (stream) {
+          const currentBid = Number(stream.currentItem?.currentBid || 0);
+          if (amountZar <= currentBid && bidType === 'live') {
+            return res.status(409).json({
+              ok: false,
+              error: `Bid must be higher than current R ${currentBid.toLocaleString()}.`,
+              currentBid,
+            });
+          }
+          await repo.saveStream({
+            ...stream,
+            currentItem: {
+              ...stream.currentItem,
+              currentBid: Math.max(currentBid, amountZar),
+              highestBidder: bidderHandle,
+              timerSeconds: Math.max(Number(stream.currentItem?.timerSeconds || 15), 15),
+            },
+          });
+        }
+      }
+
+      if (auctionId) {
+        const auctions = await repo.listTimedAuctions();
+        const found = auctions.find((a) => a.id === auctionId);
+        if (found) {
+          if (amountZar <= found.currentBidZAR) {
+            return res.status(409).json({
+              ok: false,
+              error: `Bid must exceed R ${found.currentBidZAR.toLocaleString()}.`,
+              currentBid: found.currentBidZAR,
+            });
+          }
+          await repo.saveTimedAuction({
+            ...found,
+            currentBidZAR: amountZar,
+            highestBidder: bidderHandle,
+            bidsCount: found.bidsCount + 1,
+          });
+        }
+      }
+
+      const bid = await repo.recordBid({
+        streamId,
+        auctionId,
+        itemId,
+        bidderId: auth.ok ? auth.userId : undefined,
+        bidderHandle,
+        amountZar,
+        bidType,
+      });
+
+      if (itemId) {
+        await repo.trackItemAnalyticsEvent({
+          itemId,
+          eventType: 'bid',
+          amountZAR: amountZar,
+        });
+      }
+
+      return res.json({ ok: true, bid, currentBid: amountZar, highestBidder: bidderHandle });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Failed to place bid.' });
+    }
+  };
+
+  app.post('/api/bids', handlePlaceBid);
+  app.post('/api/bids/place', handlePlaceBid);
+
+  // =========================================================================
+  // 7. ORDERS & ESCROW CHECKOUT
+  // =========================================================================
+  app.get('/api/orders', async (req, res) => {
+    try {
+      const buyerHandle = req.query.buyerHandle ? String(req.query.buyerHandle) : undefined;
+      const sellerHandle = req.query.sellerHandle ? String(req.query.sellerHandle) : undefined;
+      const orders = await repo.listOrders({ buyerHandle, sellerHandle });
+      return res.json({ ok: true, orders });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Failed to load orders.' });
+    }
+  });
+
+  app.post('/api/checkout/complete', async (req, res) => {
+    try {
+      const auth = await authenticateRequest(req);
+      const body = req.body || {};
+      const order = await repo.saveOrder({
+        ...body,
+        buyerId: auth.ok ? auth.userId : null,
+        status: body.isDigital ? 'DELIVERED_RELEASED' : 'HELD_IN_ESCROW',
+      });
+
+      if (body.itemId) {
+        const items = await repo.listInventory();
+        const found = items.find((i) => i.id === body.itemId);
+        if (found) {
+          await repo.saveInventoryItem({ ...found, isSold: true });
+        }
+        await repo.trackItemAnalyticsEvent({
+          itemId: String(body.itemId),
+          sellerHandle: String(body.sellerHandle || ''),
+          eventType: 'sale',
+          amountZAR: Number(body.subtotalZAR ?? body.totalZAR ?? 0),
+        });
+      }
+
+      return res.json({
+        ok: true,
+        order,
+        digitalDownloadUrl: order.digital_download_url || '',
+      });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Checkout failed.' });
+    }
+  });
+
+  app.post('/api/orders/update-status', async (req, res) => {
+    try {
+      const { orderNumber, status, trackingNumber } = req.body || {};
+      if (!orderNumber) return res.status(400).json({ ok: false, error: 'orderNumber required.' });
+      const updated = await repo.updateOrderByNumber(String(orderNumber), {
+        status: status ? String(status) : undefined,
+        trackingNumber: trackingNumber !== undefined ? String(trackingNumber) : undefined,
+      });
+      if (!updated) return res.status(404).json({ ok: false, error: 'Order not found.' });
+      return res.json({ ok: true, order: updated });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Order update failed.' });
+    }
+  });
+
+  app.post('/api/orders/digital-download', async (req, res) => {
+    try {
+      const { orderNumber } = req.body || {};
+      const orders = await repo.listOrders();
+      const found = orders.find(
+        (o: any) => o.order_number === orderNumber || o.id === orderNumber
+      );
+      if (!found) return res.status(404).json({ ok: false, error: 'Order not found.' });
+      return res.json({
+        ok: true,
+        downloadUrl: found.digital_download_url || '',
+        itemTitle: found.item_title,
+      });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Download link unavailable.' });
+    }
+  });
+
+  // =========================================================================
+  // 8. DIRECT MESSAGES & ESCROW DISPUTES
+  // =========================================================================
+  app.get('/api/messages', async (req, res) => {
+    try {
+      const auth = await authenticateRequest(req);
+      const threadKey = req.query.threadKey ? String(req.query.threadKey) : undefined;
+      const participantHandle = auth.ok
+        ? auth.handle
+        : req.query.handle
+        ? String(req.query.handle)
+        : undefined;
+      const messages = await repo.listDirectMessages({ threadKey, participantHandle });
+      return res.json({ ok: true, messages });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Failed to load messages.' });
+    }
+  });
+
+  app.post('/api/messages/send', async (req, res) => {
+    try {
+      const auth = await authenticateRequest(req);
+      const { threadKey, recipientHandle, lotTitle, priceZar, body, senderHandle } = req.body || {};
+      if (!threadKey || !body || !String(body).trim()) {
+        return res.status(400).json({ ok: false, error: 'threadKey and message body are required.' });
+      }
+      const saved = await repo.addDirectMessage({
+        threadKey: String(threadKey),
+        senderId: auth.ok ? auth.userId : '',
+        senderHandle: String(senderHandle || (auth.ok ? auth.handle : '@member')),
+        recipientHandle: String(recipientHandle || '@seller'),
+        lotTitle: String(lotTitle || ''),
+        priceZar: Number(priceZar || 0),
+        body: String(body).trim().slice(0, 1200),
+      });
+      return res.json({ ok: true, message: saved });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Failed to send message.' });
+    }
+  });
+
+  app.get('/api/disputes', async (_req, res) => {
+    try {
+      const disputes = await repo.listDisputes();
+      return res.json({ ok: true, disputes });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Failed to fetch disputes.' });
+    }
+  });
+
+  app.post('/api/disputes/resolve', async (req, res) => {
+    try {
+      const admin = await requireAdmin(req, res);
+      if (!admin) return;
+      const { disputeId, resolution } = req.body || {};
+      if (!disputeId) return res.status(400).json({ ok: false, error: 'disputeId required.' });
+      await repo.resolveDispute(String(disputeId), String(resolution || 'Resolved'));
+      return res.json({ ok: true });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Failed to resolve dispute.' });
+    }
+  });
+
+  // =========================================================================
+  // 9. STOREFRONT CONFIG, ITEM ANALYTICS & PLATFORM REVIEWS
+  // =========================================================================
+  app.get('/api/storefront/:identifier', async (req, res) => {
+    try {
+      const identifier = decodeURIComponent(String(req.params.identifier || '')).trim();
+      const user = await repo.getUserByHandleOrId(identifier);
+      if (!user) {
+        return res.json({ ok: true, storefrontConfig: null, seller: null });
+      }
+      return res.json({
+        ok: true,
+        storefrontConfig: user.storefront_config || null,
+        seller: {
+          id: user.id,
+          name: user.full_name,
+          handle: normalizeHandle(user.handle),
+          bio: user.bio || '',
+          avatarUrl: user.avatar_url || '',
+          bannerUrl: user.storefront_banner || '',
+          verificationBadge: user.verification_badge || '',
+        },
+      });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Storefront lookup failed.' });
+    }
+  });
+
+  app.get('/api/item-analytics', async (req, res) => {
+    try {
+      const sellerHandle = req.query.sellerHandle ? String(req.query.sellerHandle) : undefined;
+      const itemId = req.query.itemId ? String(req.query.itemId) : undefined;
+      const records = await repo.listItemAnalytics({ sellerHandle, itemId });
+      return res.json({ ok: true, records });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Failed to load analytics.' });
+    }
+  });
+
+  app.post('/api/item-analytics/event', async (req, res) => {
+    try {
+      const { itemId, sellerHandle, eventType, amountZAR } = req.body || {};
+      if (!itemId || !eventType) {
+        return res.status(400).json({ ok: false, error: 'itemId and eventType are required.' });
+      }
+      const allowed = new Set([
+        'view',
+        'storefront_view',
+        'live_view',
+        'click',
+        'save',
+        'share',
+        'bid',
+        'sale',
+      ]);
+      if (!allowed.has(String(eventType))) {
+        return res.status(400).json({ ok: false, error: 'Invalid eventType.' });
+      }
+      const updated = await repo.trackItemAnalyticsEvent({
+        itemId: String(itemId),
+        sellerHandle: sellerHandle ? String(sellerHandle) : undefined,
+        eventType: eventType as any,
+        amountZAR: amountZAR != null ? Number(amountZAR) : undefined,
+      });
+      return res.json({ ok: true, record: updated });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Analytics tracking failed.' });
+    }
+  });
+
+  app.get('/api/platform-reviews', async (_req, res) => {
+    try {
+      const reviews = await repo.listPlatformReviews();
+      return res.json({ ok: true, reviews });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Failed to load reviews.' });
+    }
+  });
+
+  app.post('/api/platform-reviews', async (req, res) => {
+    try {
+      const auth = await authenticateRequest(req);
+      const { authorName, authorHandle, authorRole, rating, headline, comment } = req.body || {};
+      if (!authorName || !comment || String(comment).trim().length < 5) {
+        return res.status(400).json({ ok: false, error: 'Name and review comment are required.' });
+      }
+      const review = await repo.addPlatformReview({
+        userId: auth.ok ? auth.userId : '',
+        authorName: String(authorName).slice(0, 80),
+        authorHandle: authorHandle ? String(authorHandle).slice(0, 60) : auth.ok ? auth.handle : '',
+        authorRole: ['Buyer', 'Seller', 'Collector'].includes(String(authorRole))
+          ? (authorRole as 'Buyer' | 'Seller' | 'Collector')
+          : 'Buyer',
+        rating: Number(rating || 5),
+        headline: String(headline || '').slice(0, 120),
+        comment: String(comment).slice(0, 1200),
+      });
+      return res.json({ ok: true, review });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Failed to save review.' });
+    }
+  });
+
+  // =========================================================================
+  // 10. FOOTER CMS & CONTACT US (Resend + Neon)
+  // =========================================================================
+  app.get('/api/footer/careers', async (_req, res) => {
+    try {
+      const items = await repo.listCareers(true);
+      return res.json({ ok: true, items });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message });
+    }
+  });
+
+  app.get('/api/footer/faqs', async (_req, res) => {
+    try {
+      const items = await repo.listFaqs(true);
+      return res.json({ ok: true, items });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message });
+    }
+  });
+
+  app.get('/api/footer/press', async (_req, res) => {
+    try {
+      const items = await repo.listPress(true);
+      return res.json({ ok: true, items });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message });
+    }
+  });
+
+  app.post('/api/footer/contact', async (req, res) => {
+    try {
+      const { name, email, subject, category, message } = req.body || {};
+      if (!name || !email || !subject || !message) {
+        return res.status(400).json({ ok: false, error: 'All contact fields are required.' });
+      }
+      const saved = await repo.addContactMessage({
+        name: String(name).slice(0, 100),
+        email: String(email).slice(0, 120),
+        subject: String(subject).slice(0, 160),
+        category: String(category || 'General').slice(0, 60),
+        message: String(message).slice(0, 3000),
+      });
+      const emailResult = await sendContactNotificationEmail({
+        name: saved.name,
+        email: saved.email,
+        subject: saved.subject,
+        category: saved.category,
+        message: saved.message,
+      });
+      return res.json({ ok: true, item: saved, emailDelivered: emailResult.ok });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Failed to submit message.' });
+    }
+  });
+
+  app.get('/api/admin/footer-content', async (req, res) => {
+    const admin = await requireAdmin(req, res);
+    if (!admin) return;
+    try {
+      const [careers, faqs, press, contact] = await Promise.all([
+        repo.listCareers(false),
+        repo.listFaqs(false),
+        repo.listPress(false),
+        repo.listContactMessages(),
+      ]);
+      return res.json({ ok: true, careers, faqs, press, contact });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message });
+    }
+  });
+
+  app.post('/api/admin/footer-content/:resource', async (req, res) => {
+    const admin = await requireAdmin(req, res);
+    if (!admin) return;
+    try {
+      const resource = String(req.params.resource) as 'careers' | 'faqs' | 'press' | 'contact';
+      if (!['careers', 'faqs', 'press', 'contact'].includes(resource)) {
+        return res.status(400).json({ ok: false, error: 'Invalid resource.' });
+      }
+      const action = (req.body?.action || 'create') as 'create' | 'update' | 'delete';
+      const data = await repo.mutateFooterResource(resource, action, req.body?.payload || req.body || {});
+      return res.json({ ok: true, data });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message });
+    }
+  });
+
+  // =========================================================================
+  // 11. ADMIN AUTH & OPERATIONS (Clerk / Signed Admin Token + Neon + Brevo)
+  // =========================================================================
+  app.post('/api/auth/admin-login', async (req, res) => {
+    try {
+      const identifier = String(req.body?.email || req.body?.handle || '').trim().toLowerCase();
+      const password = String(req.body?.password || '').trim();
+      const expectedEmail = getPrimaryAdminEmail();
+      const expectedHandle = getPrimaryAdminHandle();
+      const expectedSecret = String(process.env.ADMIN_ACCESS_SECRET || '').trim();
+
+      if (!expectedSecret) {
+        return res.status(503).json({
+          ok: false,
+          error:
+            'Admin direct login secret is not configured. Sign in via Clerk with @tr16945 (tr16945@gmail.com) or set ADMIN_ACCESS_SECRET in Settings > Secrets.',
+        });
+      }
+
+      const idMatch = isPrimaryAdminIdentity(identifier, identifier);
+      const a = Buffer.from(password);
+      const b = Buffer.from(expectedSecret);
+      const passMatch = a.length === b.length && crypto.timingSafeEqual(a, b);
+
+      if (!idMatch || !passMatch) {
+        return res.status(401).json({ ok: false, error: 'Invalid admin credentials.' });
+      }
+
+      const token = issueAdminServerToken(expectedEmail, expectedHandle);
+      return res.json({
+        ok: true,
+        token,
+        user: {
+          id: 'admin-server',
+          name: 'Blaka Admin',
+          handle: expectedHandle,
+          email: expectedEmail,
+          avatar: '',
+          role: 'admin',
+          itemsWonCount: 0,
+          watchlistCount: 0,
+          followingCount: 0,
+          isSeller: true,
+          isSellerVerified: true,
+          emailVerified: true,
+          buyerOnboardingCompleted: true,
+          sellerOnboardingCompleted: true,
+          sellerApplicationStatus: 'active_seller',
+        },
+      });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Admin login failed.' });
+    }
+  });
+
+  app.post('/api/admin/db/push-schema', async (req, res) => {
+    const admin = await requireAdmin(req, res);
+    if (!admin) return;
+    try {
+      const result = await pushNeonSchema({ force: true });
+      const tables = await repo.getTableHealth();
+      return res.status(result.ok ? 200 : 500).json({ ...result, tables });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Schema push failed.' });
+    }
+  });
+
+  app.get('/api/admin/health', async (req, res) => {
+    const admin = await requireAdmin(req, res);
+    if (!admin) return;
+    try {
+      const tables = await repo.getTableHealth();
+      const brevo = getBrevoConfig();
+      return res.json({
+        ok: true,
+        database: isNeonConfigured() ? 'Neon PostgreSQL' : 'Local Preview Store',
+        storage: isR2Configured() ? 'Cloudflare R2' : 'Local Preview Uploads',
+        email: brevo.configured
+          ? brevo.mode === 'smtp'
+            ? `Brevo SMTP (${brevo.smtpHost}:${brevo.smtpPort})`
+            : 'Brevo Transactional API'
+          : 'Unconfigured',
+        tables,
+      });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message });
+    }
+  });
+
+  app.get('/api/admin/users', async (req, res) => {
+    const admin = await requireAdmin(req, res);
+    if (!admin) return;
+    try {
+      const rows = await repo.listUsers();
+      return res.json({ ok: true, users: rows.map(mapUserRowToPlatformUser) });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message });
+    }
+  });
+
+  app.post('/api/admin/action', async (req, res) => {
+    const admin = await requireAdmin(req, res);
+    if (!admin) return;
+
+    try {
+      const { action, payload = {} } = req.body || {};
+
+      if (action === 'review_seller_application') {
+        const userId = String(payload.userId || '');
+        const decision = String(payload.decision || 'approve');
+        const reason = String(payload.reason || '').trim();
+        const user = await repo.getUserById(userId);
+        if (!user) return res.status(404).json({ ok: false, error: 'User not found.' });
+
+        if (decision === 'approve') {
+          const updated = await repo.updateUser(userId, {
+            role: user.role === 'admin' ? 'admin' : 'seller',
+            is_seller: true,
+            is_seller_verified: true,
+            seller_application_status: 'admin_verified',
+            verification_badge: 'Verified Seller',
+            seller_application: {
+              ...(user.seller_application || {}),
+              reviewedAt: new Date().toISOString(),
+              reviewedBy: admin.handle,
+            },
+          });
+
+          const emailRes = user.email
+            ? await sendSellerApprovalEmail(
+                user.email,
+                user.full_name,
+                user.seller_application?.storeName
+              )
+            : { ok: false, error: 'User has no email address' };
+
+          return res.json({
+            ok: true,
+            user: mapUserRowToPlatformUser(updated),
+            emailSent: emailRes.ok,
+            emailError: emailRes.ok ? undefined : emailRes.error,
+          });
+        } else {
+          const updated = await repo.updateUser(userId, {
+            is_seller_verified: false,
+            seller_application_status: 'rejected',
+            seller_application: {
+              ...(user.seller_application || {}),
+              reviewedAt: new Date().toISOString(),
+              reviewedBy: admin.handle,
+              rejectionReason: reason,
+            },
+          });
+
+          const emailRes = user.email
+            ? await sendSellerRejectionEmail(user.email, user.full_name, reason)
+            : { ok: false, error: 'User has no email address' };
+
+          return res.json({
+            ok: true,
+            user: mapUserRowToPlatformUser(updated),
+            emailSent: emailRes.ok,
+          });
+        }
+      }
+
+      if (action === 'update_user') {
+        const userId = String(payload.userId || '');
+        const existingUser = await repo.getUserById(userId);
+        const patch: Record<string, any> = {};
+        if (payload.role) patch.role = String(payload.role).toLowerCase();
+        if (payload.status) patch.account_status = String(payload.status);
+        if (payload.isSeller !== undefined) patch.is_seller = Boolean(payload.isSeller);
+        if (payload.isSellerVerified !== undefined) {
+          patch.is_seller_verified = Boolean(payload.isSellerVerified);
+        }
+        if (payload.warningStrikes !== undefined) {
+          patch.warning_strikes = Number(payload.warningStrikes);
+        }
+        if (payload.fullName) patch.full_name = String(payload.fullName);
+        if (payload.handle) patch.handle = String(payload.handle);
+        if (payload.email) patch.email = String(payload.email).toLowerCase();
+        if (payload.phone !== undefined) patch.phone = String(payload.phone);
+        if (payload.location !== undefined) patch.location = String(payload.location);
+        const updated = await repo.updateUser(userId, patch);
+
+        // If seller approval was just toggled ON, send Brevo seller approval email
+        let emailSent = false;
+        let emailError: string | undefined;
+        if (
+          payload.isSellerVerified === true &&
+          !existingUser?.is_seller_verified &&
+          updated?.email
+        ) {
+          const emailRes = await sendSellerApprovalEmail(
+            updated.email,
+            updated.full_name,
+            updated.seller_application?.storeName
+          );
+          emailSent = emailRes.ok;
+          emailError = emailRes.ok ? undefined : emailRes.error;
+        }
+
+        return res.json({
+          ok: true,
+          user: updated ? mapUserRowToPlatformUser(updated) : null,
+          emailSent,
+          emailError,
+        });
+      }
+
+      if (action === 'delete_user') {
+        await repo.deleteUser(String(payload.userId || ''));
+        return res.json({ ok: true });
+      }
+
+      if (action === 'toggle_stream_live') {
+        const stream = await repo.getStreamById(String(payload.streamId || ''));
+        if (!stream) return res.status(404).json({ ok: false, error: 'Stream not found.' });
+        const updated = await repo.saveStream({ ...stream, isLive: Boolean(payload.isLive) });
+        return res.json({ ok: true, stream: updated });
+      }
+
+      if (action === 'update_order_status') {
+        const updated = await repo.updateOrderByNumber(String(payload.orderNumber || payload.orderId || ''), {
+          status: payload.status ? String(payload.status) : undefined,
+          trackingNumber: payload.trackingNumber,
+        });
+        return res.json({ ok: true, order: updated });
+      }
+
+      if (action === 'delete_order') {
+        await repo.deleteOrder(String(payload.orderId || payload.orderNumber || ''));
+        return res.json({ ok: true });
+      }
+
+      if (action === 'read_table') {
+        const table = String(payload.table || '');
+        if (table === 'users' || table === 'profiles') {
+          return res.json({ ok: true, rows: await repo.listUsers() });
+        }
+        if (table === 'inventory_items') {
+          return res.json({ ok: true, rows: await repo.listInventory() });
+        }
+        if (table === 'live_streams') {
+          return res.json({ ok: true, rows: await repo.listStreams() });
+        }
+        if (table === 'timed_auctions') {
+          return res.json({ ok: true, rows: await repo.listTimedAuctions() });
+        }
+        if (table === 'orders') {
+          return res.json({ ok: true, rows: await repo.listOrders() });
+        }
+        if (table === 'platform_reviews') {
+          return res.json({ ok: true, rows: await repo.listPlatformReviews() });
+        }
+        if (table === 'item_analytics') {
+          return res.json({ ok: true, rows: await repo.listItemAnalytics() });
+        }
+        if (table === 'escrow_disputes') {
+          return res.json({ ok: true, rows: await repo.listDisputes() });
+        }
+        return res.json({ ok: true, rows: [] });
+      }
+
+      if (action === 'list_storage') {
+        return res.json({
+          ok: true,
+          provider: isR2Configured() ? 'Cloudflare R2' : 'Local Preview Uploads',
+          bucket: process.env.R2_BUCKET_NAME || 'blaka-media',
+          objects: listLocalUploads(),
+        });
+      }
+
+      if (action === 'remove_storage') {
+        const names: string[] = Array.isArray(payload.names) ? payload.names : [];
+        let removed = 0;
+        for (const n of names) {
+          if (removeLocalUpload(n)) removed++;
+        }
+        return res.json({ ok: true, removed });
+      }
+
+      return res.status(400).json({ ok: false, error: `Unknown admin action: ${action}` });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Admin action failed.' });
+    }
+  });
+
+  // =========================================================================
+  // 12. BREVO EMAIL STATUS & TEST ENDPOINTS (SMTP + Transactional API)
+  // =========================================================================
+  app.get('/api/email/status', (_req, res) => {
+    const cfg = getBrevoConfig();
+    res.json({
+      ok: true,
+      provider: 'brevo',
+      mode: cfg.mode,
+      configured: cfg.configured,
+      smtpConfigured: cfg.smtpConfigured,
+      apiConfigured: cfg.apiConfigured,
+      smtpHost: cfg.smtpHost,
+      smtpPort: cfg.smtpPort,
+      smtpUser: cfg.smtpUser,
+      from: cfg.from,
+    });
+  });
+
+  app.post('/api/email/test', async (req, res) => {
+    const admin = await requireAdmin(req, res);
+    if (!admin) return;
+    const to = String(req.body?.to || admin.email || '').trim();
+    const result = await sendBrevoEmail({
+      to,
+      subject: 'Blaka Brevo Email Test',
+      html: `<p>Your Blaka transactional email service via <strong>Brevo (brevo.com)</strong> is active for ${escapeHtml(to)}.</p>`,
+      text: `Your Blaka transactional email service via Brevo (brevo.com) is active for ${to}.`,
+    });
+    return res.status(result.ok ? 200 : 500).json(result);
+  });
+
+  // =========================================================================
+  // 13. AGORA RTC SHORT-LIVED TOKEN GENERATOR
+  // =========================================================================
+  app.post('/api/agora/token', async (req, res) => {
+    try {
+      const appId = String(process.env.AGORA_APP_ID || process.env.VITE_AGORA_APP_ID || '').trim();
+      const appCertificate = String(process.env.AGORA_APP_CERTIFICATE || '').trim();
+
+      if (!appId || !/^[0-9a-fA-F]{32}$/.test(appId)) {
+        return res.status(503).json({
+          ok: false,
+          error:
+            'Agora live streaming is not configured yet. Set AGORA_APP_ID and VITE_AGORA_APP_ID in Settings > Secrets.',
+        });
+      }
+
+      const rawChannel = String(req.body?.channelName || req.body?.channel || '').trim();
+      const channelName =
+        rawChannel.replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 64) ||
+        String(process.env.VITE_AGORA_CHANNEL || 'blaka-live').trim();
+      const requestedRole = String(req.body?.role || 'audience').toLowerCase();
+      const isHost = requestedRole === 'host' || requestedRole === 'publisher';
+
+      if (isHost) {
+        const auth = await authenticateRequest(req);
+        if (!auth.ok) {
+          return res.status(auth.status).json({
+            ok: false,
+            error: 'Sign in as a verified seller to request a live broadcast token.',
+          });
+        }
+      }
+
+      const requestedUid = Number(req.body?.uid);
+      const numericUid =
+        Number.isInteger(requestedUid) && requestedUid > 0 && requestedUid <= 2147483647
+          ? requestedUid
+          : Math.floor(100000 + Math.random() * 899999);
+
+      if (appCertificate && /^[0-9a-fA-F]{32}$/.test(appCertificate)) {
+        const expiresInSeconds = 3600;
+        const rtcRole = isHost ? RtcRole.PUBLISHER : RtcRole.SUBSCRIBER;
+        const token = RtcTokenBuilder.buildTokenWithUid(
+          appId,
+          appCertificate,
+          channelName,
+          numericUid,
+          rtcRole,
+          expiresInSeconds,
+          expiresInSeconds
+        );
+        return res.json({
+          ok: true,
+          appId,
+          channelName,
+          uid: numericUid,
+          role: isHost ? 'host' : 'audience',
+          token,
+          expiresIn: expiresInSeconds,
+          expiresAt: new Date(Date.now() + expiresInSeconds * 1000).toISOString(),
+          tokenMode: 'signed',
+        });
+      }
+
+      return res.json({
+        ok: true,
+        appId,
+        channelName,
+        uid: numericUid,
+        role: isHost ? 'host' : 'audience',
+        token: null,
+        expiresIn: 0,
+        expiresAt: null,
+        tokenMode: 'testing_no_cert',
+      });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Agora token error.' });
+    }
+  });
+
+  // =========================================================================
+  // 14. SERVER-SIDE GEMINI AI SCANNER & OPS RESEARCH
+  // =========================================================================
+  app.post('/api/scanner/analyze', async (req, res) => {
+    try {
+      const ai = createServerGeminiClient();
+      if (!ai) {
+        return res.status(503).json({
+          ok: false,
+          error: 'AI Scanner requires GEMINI_API_KEY in Settings > Secrets.',
+        });
+      }
+
+      const rawImage = String(req.body?.image || '').trim();
+      const description = String(req.body?.description || '').trim();
+      const mode: 'Collectibles' | 'Clearout' =
+        req.body?.mode === 'Clearout' ? 'Clearout' : 'Collectibles';
+
+      if (!rawImage) {
+        return res.status(400).json({ ok: false, error: 'An item photo is required.' });
+      }
+
+      let mimeType = 'image/jpeg';
+      let base64Data = rawImage;
+      const match = rawImage.match(/^data:(.*?);base64,(.*)$/);
+      if (match) {
+        mimeType = match[1] || 'image/jpeg';
+        base64Data = match[2];
+      }
+
+      const promptText = `You are a South African collectibles appraiser and marketplace analyst.
+Analyze the attached photo. Mode: ${mode}. User notes: "${description || 'None'}".
+Respond ONLY with raw JSON:
+{
+  "exact_item_name": "Full identified item name",
+  "reference_number_found": "Reference or 'Not visible'",
+  "source_data": "Brief comps summary",
+  "estimated_value_zar": "R 4,500 - R 6,200",
+  "clearout_auction_start": "R 450",
+  "best_bundling_strategy": "Single Grail Lot",
+  "confidence_score": "High",
+  "market_demand": "High",
+  "hype_message": "Concise factual highlight",
+  "comps": [{ "title": "Comparable sale", "priceZAR": 5200, "condition": "Mint" }]
+}`;
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: {
+          parts: [{ inlineData: { mimeType, data: base64Data } }, { text: promptText }],
+        },
+        config: { tools: [{ googleSearch: {} }] },
+      });
+
+      const rawText = String(response.text || '').trim();
+      const cleanedJson = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+      const jsonMatch = cleanedJson.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) {
+        return res.status(502).json({ ok: false, error: 'Could not parse AI appraisal output.' });
+      }
+
+      const parsed = JSON.parse(jsonMatch[0]);
+      const exactName = String(parsed.exact_item_name || description || 'Identified Item').trim();
+      const rawVal = String(parsed.estimated_value_zar || 'R 1,500 - R 2,500').trim();
+      const estimatedValueZar = rawVal.includes('R') ? rawVal : `R ${rawVal}`;
+      const comps = Array.isArray(parsed.comps)
+        ? parsed.comps.slice(0, 5).map((c: any, idx: number) => ({
+            id: `comp-${Date.now()}-${idx}`,
+            title: String(c.title || exactName),
+            priceZAR: Math.round(Number(c.priceZAR || 0)),
+            condition: String(c.condition || 'Market comparable'),
+          }))
+        : [];
+
+      const resultPayload =
+        mode === 'Collectibles'
+          ? {
+              mode: 'Collectibles' as const,
+              is_collectible: true,
+              item_name: exactName,
+              exact_item_name: exactName,
+              reference_number_found: String(parsed.reference_number_found || 'Not visible'),
+              source_data: String(parsed.source_data || 'Live ZAR market analysis'),
+              estimated_value_zar: estimatedValueZar,
+              estimated_value: estimatedValueZar,
+              confidence_score: String(parsed.confidence_score || 'Medium'),
+              market_demand: String(parsed.market_demand || 'High'),
+              hype_message: String(parsed.hype_message || 'Ready for Blaka listing.'),
+              upsell_cta: 'List on Blaka Now',
+              imagePreview: rawImage,
+              description,
+              scrapedComps: comps,
+            }
+          : {
+              mode: 'Clearout' as const,
+              item_type: exactName,
+              exact_item_name: exactName,
+              estimated_retail_value: estimatedValueZar,
+              clearout_auction_start: String(parsed.clearout_auction_start || 'R 150'),
+              best_bundling_strategy: String(parsed.best_bundling_strategy || 'Single Lot'),
+              hype_message: String(parsed.hype_message || 'Fast clearout candidate.'),
+              upsell_cta: 'Launch Clearout Drop',
+              imagePreview: rawImage,
+              description,
+              source_data: String(parsed.source_data || 'Live ZAR clearout comps'),
+              confidence_score: String(parsed.confidence_score || 'Medium'),
+              scrapedComps: comps,
+            };
+
+      return res.json({ ok: true, result: resultPayload });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'AI appraisal failed.' });
+    }
+  });
+
+  app.post('/api/ops/research', async (req, res) => {
+    try {
+      const ai = createServerGeminiClient();
+      if (!ai) {
+        return res.status(503).json({
+          ok: false,
+          error: 'GEMINI_API_KEY is not configured in Settings > Secrets.',
+        });
+      }
+      const query = String(req.body?.query || '').trim();
+      if (!query) return res.status(400).json({ ok: false, error: 'Query is required.' });
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: query,
+        config: { tools: [{ googleSearch: {} }] },
+      });
+      return res.json({ ok: true, text: String(response.text || '') });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Research failed.' });
+    }
+  });
+
+  // =========================================================================
+  // 15. VITE DEV MIDDLEWARE / PRODUCTION STATIC DIST
+  // =========================================================================
+  if (process.env.NODE_ENV !== 'production') {
+    const vite = await createViteServer({
+      server: { middlewareMode: true, hmr: false },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distPath = path.resolve(process.cwd(), 'dist');
+    app.use(express.static(distPath));
+    app.get('*', (_req, res) => {
+      res.sendFile(path.join(distPath, 'index.html'));
+    });
+  }
+
+  app.listen(PORT, '0.0.0.0', () => {
+    const brevo = getBrevoConfig();
+    console.log(
+      `[Blaka] Server listening on http://localhost:${PORT} (DB: ${
+        isNeonConfigured() ? 'Neon PostgreSQL' : 'Local Preview'
+      }, Storage: ${isR2Configured() ? 'Cloudflare R2' : 'Local Uploads'}, Email: ${
+        brevo.configured ? `Brevo (${brevo.mode})` : 'Unconfigured'
+      })`
+    );
+  });
+}
+
+startServer().catch((err) => {
+  console.error('[Blaka] Failed to start server:', err);
+  process.exit(1);
+});

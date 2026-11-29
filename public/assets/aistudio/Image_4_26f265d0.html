@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><title>ATELIER LIVE</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100%;margin:0;padding:0;min-height:100%;}body{overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "on-secondary-fixed-variant": "#474746", "surface-container": "#eeeeee", "surface": "#f9f9f9", "primary-fixed": "#e2e2e2", "on-tertiary-container": "#848484", "secondary": "#5f5e5e", "inverse-surface": "#2f3131", "surface-container-highest": "#e2e2e2", "surface-container-low": "#f3f3f3", "primary-container": "#1b1b1b", "tertiary-fixed": "#e3e2e2", "on-secondary-fixed": "#1c1b1b", "on-secondary-container": "#636262", "surface-tint": "#5e5e5e", "on-secondary": "#ffffff", "error-container": "#ffdad6", "secondary-fixed": "#e5e2e1", "on-tertiary": "#ffffff", "tertiary": "#000000", "surface-container-lowest": "#ffffff", "on-tertiary-fixed": "#1b1c1c", "on-error": "#ffffff", "on-background": "#1a1c1c", "outline": "#7e7576", "on-tertiary-fixed-variant": "#464747", "error": "#ba1a1a", "tertiary-fixed-dim": "#c7c6c6", "tertiary-container": "#1b1c1c", "surface-dim": "#dadada", "background": "#f9f9f9", "surface-container-high": "#e8e8e8", "secondary-container": "#e2dfde", "on-primary-fixed": "#1b1b1b", "primary-fixed-dim": "#c6c6c6", "on-surface": "#1a1c1c", "on-primary": "#ffffff", "on-primary-container": "#848484", "primary": "#000000", "secondary-fixed-dim": "#c8c6c5", "inverse-primary": "#c6c6c6", "surface-bright": "#f9f9f9", "on-surface-variant": "#4c4546", "surface-variant": "#e2e2e2", "on-error-container": "#93000a", "inverse-on-surface": "#f1f1f1", "on-primary-fixed-variant": "#474747", "outline-variant": "#cfc4c5" }, borderRadius: { "DEFAULT": "1rem", "lg": "2rem", "xl": "3rem", "full": "9999px" }, spacing: { "margin-desktop": "2.5rem", "margin": "1.25rem", "space-xs": "0.25rem", "space-sm": "0.5rem", "space-lg": "1.5rem", "space-md": "1rem", "gutter": "1rem", "space-xl": "2.5rem", "gutter-desktop": "1.5rem" }, fontFamily: { "headline-lg": ["Plus Jakarta Sans"], "body-sm": ["Plus Jakarta Sans"], "body-md": ["Plus Jakarta Sans"], "headline-xl-mobile": ["Plus Jakarta Sans"], "headline-xl": ["Plus Jakarta Sans"], "numeric-price-md": ["Plus Jakarta Sans"], "display-lg": ["Plus Jakarta Sans"], "display-lg-mobile": ["Plus Jakarta Sans"], "label-lg": ["Plus Jakarta Sans"], "headline-md": ["Plus Jakarta Sans"], "numeric-price-lg": ["Plus Jakarta Sans"], "label-sm": ["Plus Jakarta Sans"], "body-lg": ["Plus Jakarta Sans"], "label-md": ["Plus Jakarta Sans"] }, fontSize: { "headline-lg": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "body-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0em", "fontWeight": "400" }], "body-md": ["14px", { "lineHeight": "20px", "letterSpacing": "0em", "fontWeight": "400" }], "headline-xl-mobile": ["26px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "headline-xl": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.03em", "fontWeight": "700" }], "numeric-price-md": ["18px", { "lineHeight": "22px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "display-lg": ["48px", { "lineHeight": "52px", "letterSpacing": "-0.04em", "fontWeight": "800" }], "display-lg-mobile": ["36px", { "lineHeight": "40px", "letterSpacing": "-0.03em", "fontWeight": "800" }], "label-lg": ["14px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "600" }], "headline-md": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }], "numeric-price-lg": ["28px", { "lineHeight": "32px", "letterSpacing": "-0.03em", "fontWeight": "800" }], "label-sm": ["10px", { "lineHeight": "12px", "letterSpacing": "0.08em", "fontWeight": "700" }], "body-lg": ["16px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "400" }], "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.04em", "fontWeight": "600" }] } } } };</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body-md text-on-surface antialiased min-h-screen flex flex-col selection:bg-primary selection:text-on-primary"><header class="fixed top-0 inset-x-0 z-50 pt-safe bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-margin flex items-center justify-between"><div class="flex items-center gap-space-sm"><span class="font-headline-lg text-headline-lg tracking-tight text-primary uppercase">ATELIER</span><span class="font-label-sm text-label-sm bg-primary text-on-primary px-space-sm py-0.5 rounded-full">LIVE</span></div><div class="flex items-center gap-space-sm"><button aria-label="Search catalog" class="w-11 h-11 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container active:scale-95 transition-all"><span class="material-symbols-outlined text-[22px]">search</span></button><button aria-label="Notifications" class="w-11 h-11 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container active:scale-95 transition-all"><span class="material-symbols-outlined text-[22px]">notifications</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center ml-space-xs"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex-1 w-full bg-surface pt-16 pb-28"><div class="flex flex-col w-full">
+<div class="px-margin flex flex-col gap-space-lg pt-space-md">
+<!-- Creator Profile Header Card -->
+<section class="bg-surface-container-lowest rounded-lg p-space-lg shadow-[0_20px_40px_-15px_rgba(0,0,0,0.08),0_0_1px_1px_rgba(0,0,0,0.04)] flex flex-col gap-space-md">
+<!-- Top Profile Row: Avatar & Primary Metadata -->
+<div class="flex items-start gap-space-md">
+<!-- Grayscale Avatar with subtle depth -->
+<div class="relative w-20 h-20 rounded-full overflow-hidden bg-surface-container shrink-0 shadow-[0_4px_12px_rgba(0,0,0,0.06)]">
+<img class="w-full h-full object-cover grayscale contrast-125" data-alt="Editorial black and white studio portrait of Helen Travor, a sculptor with focused gaze and sculpted features, high-contrast chiaroscuro lighting, soft shadows, pure monochrome palette, high fashion atelier photography style, clean minimal background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBXrk9ZUyYv2KnMWJ4UqhpWZ2OXbhUzo4oshUQFDtU_WtEadwTfcqTF5IPtpIjTLZV5-Y_a1AjK9o_nf9vK-1vb-VkdA6jukXDJbeEHyD2Ooonfc5Ska9J4tiLopJybY0p40gUUfRBD1d-U5BPiciuPKoMRGgRgmqoipM8flmYH1V-ftvLFtJB8T1NE3Aj8LP-7PAiDstESdJaoLlpK8DfFLa6tZNNyCVVR50EXIdbh8Pz-kgTQLM73fg"/>
+</div>
+<!-- Identity and Verification -->
+<div class="flex flex-col flex-1 min-w-0 pt-0.5">
+<div class="flex items-center gap-space-xs">
+<h1 class="font-headline-xl-mobile text-headline-xl-mobile text-on-surface truncate">Helen Travor</h1>
+<span aria-label="Verified Creator" class="material-symbols-outlined text-[18px] text-primary" style="font-variation-settings: 'FILL' 1;">verified</span>
+</div>
+<span class="font-label-md text-label-md text-secondary">@helen_sculpts</span>
+<!-- Rating & Collector Metrics -->
+<div class="flex items-center gap-space-sm mt-space-xs text-on-surface">
+<div class="flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[15px] text-primary" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-label-md text-label-md font-bold text-on-surface">4.9</span>
+</div>
+<span class="text-outline-variant font-label-sm">•</span>
+<span class="font-label-md text-label-md text-secondary">1.1k Reviews</span>
+<span class="text-outline-variant font-label-sm">•</span>
+<span class="font-label-md text-label-md text-on-surface font-semibold">14.2k Collectors</span>
+</div>
+</div>
+</div>
+<!-- Bio -->
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+        Lead 3D sculptor and digital creator. Articulated resin casts &amp; phygital drops in Cape Town &amp; Berlin.
+      </p>
+<!-- Primary & Dual Action Buttons -->
+<div class="flex flex-col gap-space-sm pt-space-xs">
+<button class="w-full h-12 rounded-full bg-primary text-on-primary font-label-lg text-label-lg flex items-center justify-center gap-space-xs active:scale-[0.98] transition-all shadow-[0_4px_14px_rgba(0,0,0,0.15)]" id="follow-btn" onclick="toggleFollow(this)">
+<span class="material-symbols-outlined text-[18px]" id="follow-icon">add</span>
+<span id="follow-label">Follow</span>
+</button>
+<div class="grid grid-cols-2 gap-space-sm">
+<button class="h-11 rounded-full bg-primary-container text-on-primary font-label-md text-label-md flex items-center justify-center gap-space-xs active:scale-[0.98] transition-all shadow-[0_4px_12px_rgba(0,0,0,0.08)]">
+<span class="material-symbols-outlined text-[17px]">chat_bubble</span>
+<span>Message</span>
+</button>
+<button class="h-11 rounded-full bg-surface-container-low text-on-surface font-label-md text-label-md flex items-center justify-center gap-space-xs active:scale-[0.98] transition-all hover:bg-surface-container" id="tip-btn" onclick="triggerTipFeedback(this)">
+<span class="material-symbols-outlined text-[17px] text-primary" style="font-variation-settings: 'FILL' 1;">paid</span>
+<span>Tip Me</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Atelier Tabs Filter -->
+<div class="flex items-center gap-space-xs p-1 rounded-full bg-surface-container-low">
+<button class="tab-btn flex-1 py-2 rounded-full font-label-md text-label-md text-center transition-all bg-primary text-on-primary shadow-[0_4px_12px_rgba(0,0,0,0.12)]" onclick="switchTab(this, 'shop-view')">
+        Shop
+      </button>
+<button class="tab-btn flex-1 py-2 rounded-full font-label-md text-label-md text-center text-on-surface-variant hover:text-on-surface transition-all" onclick="switchTab(this, 'shows-view')">
+        Shows
+      </button>
+<button class="tab-btn flex-1 py-2 rounded-full font-label-md text-label-md text-center text-on-surface-variant hover:text-on-surface transition-all" onclick="switchTab(this, 'reviews-view')">
+        Reviews
+      </button>
+</div>
+<!-- Live Drops & Upcoming Shows Carousel -->
+<section class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+<h2 class="font-headline-md text-headline-md text-on-surface">Upcoming Live Drops</h2>
+</div>
+<span class="font-label-sm text-label-sm uppercase text-secondary">2 Scheduled</span>
+</div>
+<!-- Horizontal Cards Scroll Track -->
+<div class="flex gap-space-md overflow-x-auto pb-2 -mx-margin px-margin scrollbar-none snap-x snap-mandatory">
+<!-- Drop Card 1 -->
+<div class="snap-start shrink-0 w-[270px] bg-surface-container-lowest rounded-lg p-space-md flex flex-col justify-between shadow-[0_20px_40px_-15px_rgba(0,0,0,0.08),0_0_1px_1px_rgba(0,0,0,0.04)]">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<span class="bg-primary text-on-primary font-label-sm text-label-sm px-2.5 py-0.5 rounded-full">DROP 01</span>
+<span class="font-label-sm text-label-sm text-secondary uppercase font-semibold">15 Lots</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface mt-space-xs line-clamp-1">Project VORTEX Live Drop</h3>
+<div class="flex items-center gap-1.5 text-secondary mt-0.5">
+<span class="material-symbols-outlined text-[15px]">event</span>
+<span class="font-body-sm text-body-sm">Friday 8PM SAST</span>
+</div>
+</div>
+<div class="pt-space-md">
+<button class="w-full h-9 rounded-full bg-surface-container-high text-on-surface font-label-sm text-label-sm flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all hover:bg-surface-container-highest" onclick="toggleReminder(this)">
+<span class="material-symbols-outlined text-[14px]">notifications</span>
+<span>Set Reminder</span>
+</button>
+</div>
+</div>
+<!-- Drop Card 2 -->
+<div class="snap-start shrink-0 w-[270px] bg-surface-container-lowest rounded-lg p-space-md flex flex-col justify-between shadow-[0_20px_40px_-15px_rgba(0,0,0,0.08),0_0_1px_1px_rgba(0,0,0,0.04)]">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<span class="bg-primary text-on-primary font-label-sm text-label-sm px-2.5 py-0.5 rounded-full">DROP 02</span>
+<span class="font-label-sm text-label-sm text-secondary uppercase font-semibold">8 Lots</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface mt-space-xs line-clamp-1">Cyber Neko Resin Finish</h3>
+<div class="flex items-center gap-1.5 text-secondary mt-0.5">
+<span class="material-symbols-outlined text-[15px]">event</span>
+<span class="font-body-sm text-body-sm">Sunday 6PM SAST</span>
+</div>
+</div>
+<div class="pt-space-md">
+<button class="w-full h-9 rounded-full bg-surface-container-high text-on-surface font-label-sm text-label-sm flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all hover:bg-surface-container-highest" onclick="toggleReminder(this)">
+<span class="material-symbols-outlined text-[14px]">notifications</span>
+<span>Set Reminder</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- Available Works 2-Column Product Grid -->
+<section class="flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<h2 class="font-headline-md text-headline-md text-on-surface">Atelier Catalog</h2>
+<span class="font-label-md text-label-md text-secondary">Filtered: In Stock</span>
+</div>
+<div class="grid grid-cols-2 gap-space-md">
+<!-- Product Card 1 -->
+<div class="bg-surface-container-lowest rounded-lg overflow-hidden flex flex-col shadow-[0_20px_40px_-15px_rgba(0,0,0,0.08),0_0_1px_1px_rgba(0,0,0,0.04)] group">
+<div class="relative aspect-square w-full bg-surface-container overflow-hidden">
+<img class="w-full h-full object-cover grayscale contrast-125 group-hover:scale-105 transition-transform duration-500" data-alt="Editorial still life photograph of Warrior Bust 02, high detail matte black cast resin 3D sculpture on a polished concrete pedestal, dramatic side rim light, deep shadows, ultra-clean studio lighting, museum exhibition minimalism, luxury aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAMuYAyAPLu3Hzr3edux8f4Igpsav__A073-Ogn-2ggHO7Ff5ZLpPbeGR7U5xaIgqTPBAuhLxWsQ4FvdLyxy9wZ87g595gyLhbxmQkm6oV8-vE0GLFhW9MbBydqBr7ZEVMGK8C2QQ0PHiANNRAGKP0cuyee51htn_-yhy3q4-QvVRMhTXkRDSG5d04Hup4iDpP5w_1B0rPw8hlBHR-rXgh9rN7siNGxtpMdtr3Na6OO8KeJzLCRbDkpQg"/>
+<span class="absolute top-2 left-2 bg-primary/80 backdrop-blur-md text-on-primary font-label-sm text-label-sm px-2 py-0.5 rounded-full">Edition of 20</span>
+</div>
+<div class="p-space-md flex flex-col gap-space-xs flex-1 justify-between">
+<div>
+<h3 class="font-label-lg text-label-lg text-on-surface line-clamp-1">Warrior Bust #02</h3>
+<p class="font-body-sm text-body-sm text-secondary">Hand-finished resin</p>
+</div>
+<div class="flex items-center justify-between pt-space-xs">
+<span class="font-numeric-price-md text-numeric-price-md text-primary">R450</span>
+<button aria-label="Collect Warrior Bust #02" class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center active:scale-90 transition-transform shadow-[0_2px_8px_rgba(0,0,0,0.15)]" onclick="quickCollect(this, 'Warrior Bust #02', 'R450')">
+<span class="material-symbols-outlined text-[16px]">add</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Product Card 2 -->
+<div class="bg-surface-container-lowest rounded-lg overflow-hidden flex flex-col shadow-[0_20px_40px_-15px_rgba(0,0,0,0.08),0_0_1px_1px_rgba(0,0,0,0.04)] group">
+<div class="relative aspect-square w-full bg-surface-container overflow-hidden">
+<img class="w-full h-full object-cover grayscale contrast-125 group-hover:scale-105 transition-transform duration-500" data-alt="Monochrome artistic product photo of Monolith VII, geometric brutalist architectural sculpture crafted in cast translucent black epoxy, sharp linear bevels, soft ambient shadow, gallery setting, high contrast studio lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAVoPu44SoaKSYOleh55h8UK0ELYSViUjrNfBb4wElaJ6Ps1mFprXjI0-8pk0pE7UpyVElh3OT6AGUMQJ7Cr5Dt8oqMe3XUbPfFzQTPUGAprzBhW2UbUdJ_sSAepEbggFlGtvtHmBJt1sCDAM1z6Q5ru93gIy5jeNetiQdBTo1fOebP09Mx5MCrtotbIkp23yJE_S7TY0YQtsomNfzsmuQ5eh0pRNFs7ynfuW6iMhqFzjpB6JgL0ui4Fw"/>
+<span class="absolute top-2 left-2 bg-primary/80 backdrop-blur-md text-on-primary font-label-sm text-label-sm px-2 py-0.5 rounded-full">1 of 5</span>
+</div>
+<div class="p-space-md flex flex-col gap-space-xs flex-1 justify-between">
+<div>
+<h3 class="font-label-lg text-label-lg text-on-surface line-clamp-1">Monolith VII</h3>
+<p class="font-body-sm text-body-sm text-secondary">Cast epoxy &amp; steel</p>
+</div>
+<div class="flex items-center justify-between pt-space-xs">
+<span class="font-numeric-price-md text-numeric-price-md text-primary">R890</span>
+<button aria-label="Collect Monolith VII" class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center active:scale-90 transition-transform shadow-[0_2px_8px_rgba(0,0,0,0.15)]" onclick="quickCollect(this, 'Monolith VII', 'R890')">
+<span class="material-symbols-outlined text-[16px]">add</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Product Card 3 -->
+<div class="bg-surface-container-lowest rounded-lg overflow-hidden flex flex-col shadow-[0_20px_40px_-15px_rgba(0,0,0,0.08),0_0_1px_1px_rgba(0,0,0,0.04)] group">
+<div class="relative aspect-square w-full bg-surface-container overflow-hidden">
+<img class="w-full h-full object-cover grayscale contrast-125 group-hover:scale-105 transition-transform duration-500" data-alt="Monochrome studio portrait of an articulated resin doll hand holding a polished silver sphere, precision mechanical joints, stark white backdrop, high contrast shadows, cybernetic anatomical sculpture." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD-4REIwyfLJWbDUGIyKveA82EYzh3k_BGnAC2UIMZI-ROuIOc3TY9eCVFwEfvjszqklAZ6tYjhHrBVItBTNckMrUMcpDAqq_mFqFzfXqWr6telrXB1idAAqm4NHqllfP6_Qfe81qIiOWfWfHGHVYgZJOrwUXIUG_kKg6GnTTMJCqPpwrSdWHxhJC6AmNptq51TJgqXoHfcEa-P42njo0HVFvDxVaJBbCYdYpD540c5w2-3Zrqoiabaiw"/>
+<span class="absolute top-2 left-2 bg-primary/80 backdrop-blur-md text-on-primary font-label-sm text-label-sm px-2 py-0.5 rounded-full">Exclusive</span>
+</div>
+<div class="p-space-md flex flex-col gap-space-xs flex-1 justify-between">
+<div>
+<h3 class="font-label-lg text-label-lg text-on-surface line-clamp-1">Articulated Hand</h3>
+<p class="font-body-sm text-body-sm text-secondary">SLA Resin prototype</p>
+</div>
+<div class="flex items-center justify-between pt-space-xs">
+<span class="font-numeric-price-md text-numeric-price-md text-primary">R1,200</span>
+<button aria-label="Collect Articulated Hand" class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center active:scale-90 transition-transform shadow-[0_2px_8px_rgba(0,0,0,0.15)]" onclick="quickCollect(this, 'Articulated Hand', 'R1,200')">
+<span class="material-symbols-outlined text-[16px]">add</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Product Card 4 -->
+<div class="bg-surface-container-lowest rounded-lg overflow-hidden flex flex-col shadow-[0_20px_40px_-15px_rgba(0,0,0,0.08),0_0_1px_1px_rgba(0,0,0,0.04)] group">
+<div class="relative aspect-square w-full bg-surface-container overflow-hidden">
+<img class="w-full h-full object-cover grayscale contrast-125 group-hover:scale-105 transition-transform duration-500" data-alt="Black and white fine art photography of an obsidian totemic artifact, ribbed texture, minimalist organic contours, lit by a singular vertical light strip, luxury physical sculpture, dark room ambiance." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA_rQGSrypsbI7-WsgwZ97yIqSdJ0ipxxvrWr4llLU6G5KLbpDpMoWQyMd6UT9-z4dKFYHwXbFZR52cfvj3odrz-x5atdgwlEUXu4thUe5nYm5XuY_U9QagXPscZk1-bwnlfcwkXzAkGP2qjB36vSim6soSAeX9z9Y86TsQ0TsEXjS6k1ZDOJWAEo1PzG4_gkIbXAHQ8HOsCnIFy14XNdBbYFlbU__U1uVo1jZLrvBS0ZMnkv5VodM1tA"/>
+<span class="absolute top-2 left-2 bg-primary/80 backdrop-blur-md text-on-primary font-label-sm text-label-sm px-2 py-0.5 rounded-full">Unique</span>
+</div>
+<div class="p-space-md flex flex-col gap-space-xs flex-1 justify-between">
+<div>
+<h3 class="font-label-lg text-label-lg text-on-surface line-clamp-1">Totem Relic 03</h3>
+<p class="font-body-sm text-body-sm text-secondary">Basalt composite</p>
+</div>
+<div class="flex items-center justify-between pt-space-xs">
+<span class="font-numeric-price-md text-numeric-price-md text-primary">R620</span>
+<button aria-label="Collect Totem Relic 03" class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center active:scale-90 transition-transform shadow-[0_2px_8px_rgba(0,0,0,0.15)]" onclick="quickCollect(this, 'Totem Relic 03', 'R620')">
+<span class="material-symbols-outlined text-[16px]">add</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Empty State Delight Prompt (Reviews / Shows alternate preview) -->
+<div class="hidden bg-surface-container-lowest p-space-lg rounded-lg text-center flex-col items-center gap-space-xs shadow-[0_20px_40px_-15px_rgba(0,0,0,0.08),0_0_1px_1px_rgba(0,0,0,0.04)] mb-space-lg" id="tab-notification-banner">
+<span class="material-symbols-outlined text-[32px] text-primary">auto_awesome</span>
+<h4 class="font-headline-md text-headline-md text-on-surface">Curated Archive</h4>
+<p class="font-body-sm text-body-sm text-secondary max-w-xs">All past physical exhibitions are minted into digital certificates for verified collectors.</p>
+</div>
+</div>
+<!-- Toast Notification Overlay for Tactile Feedback -->
+<div class="fixed top-20 inset-x-0 mx-auto w-max max-w-[90%] pointer-events-none opacity-0 translate-y-[-8px] transition-all duration-300 z-50 flex items-center gap-space-xs px-space-md py-2.5 rounded-full bg-primary text-on-primary shadow-[0_20px_40px_-10px_rgba(0,0,0,0.2)]" id="toast">
+<span class="material-symbols-outlined text-[16px]" id="toast-icon">check_circle</span>
+<span class="font-label-md text-label-md" id="toast-text">Action completed</span>
+</div>
+</div>
+<script>
+  function showToast(message, icon = 'check_circle') {
+    const toast = document.getElementById('toast');
+    const toastText = document.getElementById('toast-text');
+    const toastIcon = document.getElementById('toast-icon');
+    if (!toast || !toastText) return;
+
+    toastText.textContent = message;
+    toastIcon.textContent = icon;
+    toast.classList.remove('opacity-0', 'translate-y-[-8px]');
+    toast.classList.add('opacity-100', 'translate-y-0');
+
+    setTimeout(() => {
+      toast.classList.remove('opacity-100', 'translate-y-0');
+      toast.classList.add('opacity-0', 'translate-y-[-8px]');
+    }, 2400);
+  }
+
+  function toggleFollow(button) {
+    const label = document.getElementById('follow-label');
+    const icon = document.getElementById('follow-icon');
+    const isFollowing = label.textContent.trim() === 'Following';
+
+    if (isFollowing) {
+      label.textContent = 'Follow';
+      icon.textContent = 'add';
+      button.className = 'w-full h-12 rounded-full bg-primary text-on-primary font-label-lg text-label-lg flex items-center justify-center gap-space-xs active:scale-[0.98] transition-all shadow-[0_4px_14px_rgba(0,0,0,0.15)]';
+      showToast('Unfollowed Helen Travor', 'person_remove');
+    } else {
+      label.textContent = 'Following';
+      icon.textContent = 'check';
+      button.className = 'w-full h-12 rounded-full bg-surface-container-high text-on-surface font-label-lg text-label-lg flex items-center justify-center gap-space-xs active:scale-[0.98] transition-all';
+      showToast('Added to your Atelier watchlist');
+    }
+  }
+
+  function triggerTipFeedback(button) {
+    button.classList.add('scale-95');
+    setTimeout(() => button.classList.remove('scale-95'), 150);
+    showToast('Sent R50 tip to @helen_sculpts', 'favorite');
+  }
+
+  function toggleReminder(button) {
+    const isSet = button.dataset.reminded === 'true';
+    const textSpan = button.querySelector('span:last-child');
+    const iconSpan = button.querySelector('span:first-child');
+
+    if (isSet) {
+      button.dataset.reminded = 'false';
+      textSpan.textContent = 'Set Reminder';
+      iconSpan.textContent = 'notifications';
+      button.className = 'w-full h-9 rounded-full bg-surface-container-high text-on-surface font-label-sm text-label-sm flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all hover:bg-surface-container-highest';
+      showToast('Live drop reminder removed', 'notifications_off');
+    } else {
+      button.dataset.reminded = 'true';
+      textSpan.textContent = 'Reminder Set';
+      iconSpan.textContent = 'notifications_active';
+      button.className = 'w-full h-9 rounded-full bg-primary text-on-primary font-label-sm text-label-sm flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all';
+      showToast('Reminder saved for Friday 8PM SAST', 'notifications_active');
+    }
+  }
+
+  function quickCollect(button, title, price) {
+    button.classList.add('scale-125');
+    setTimeout(() => button.classList.remove('scale-125'), 180);
+    showToast(`Added ${title} (${price}) to bag`, 'shopping_bag');
+  }
+
+  function switchTab(clickedBtn, targetTab) {
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.className = 'tab-btn flex-1 py-2 rounded-full font-label-md text-label-md text-center text-on-surface-variant hover:text-on-surface transition-all';
+    });
+
+    clickedBtn.className = 'tab-btn flex-1 py-2 rounded-full font-label-md text-label-md text-center transition-all bg-primary text-on-primary shadow-[0_4px_12px_rgba(0,0,0,0.12)]';
+
+    const banner = document.getElementById('tab-notification-banner');
+    if (targetTab !== 'shop-view') {
+      banner.classList.remove('hidden');
+      banner.classList.add('flex');
+    } else {
+      banner.classList.add('hidden');
+      banner.classList.remove('flex');
+    }
+  }
+</script></main><nav class="fixed bottom-4 inset-x-0 z-50 px-margin pb-safe pointer-events-none" data-active-classes="bg-primary text-on-primary shadow-[0_8px_20px_rgba(0,0,0,0.18)]"><div class="mx-auto max-w-md h-16 rounded-full bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.08),0_0_1px_1px_rgba(0,0,0,0.04)] px-space-xs flex items-center justify-around pointer-events-auto"><a class="flex items-center gap-space-xs px-space-md py-2.5 rounded-full text-on-surface-variant hover:text-on-surface transition-all active:scale-95 min-h-[44px]" data-path="home-feed" href="#"><span class="material-symbols-outlined text-[20px]">home</span><span class="font-label-md text-label-md">Home</span></a><a class="flex items-center gap-space-xs px-space-md py-2.5 rounded-full text-on-surface-variant hover:text-on-surface transition-all active:scale-95 min-h-[44px]" data-path="curated-explore" href="#"><span class="material-symbols-outlined text-[20px]">explore</span><span class="font-label-md text-label-md">Explore</span></a><a class="flex items-center gap-space-xs px-space-md py-2.5 rounded-full text-on-surface-variant hover:text-on-surface transition-all active:scale-95 min-h-[44px]" data-path="live-auctions-hub" href="#"><span class="material-symbols-outlined text-[20px]">sensors</span><span class="font-label-md text-label-md">Live</span></a><a class="flex items-center gap-space-xs px-space-md py-2.5 rounded-full text-on-surface-variant hover:text-on-surface transition-all active:scale-95 min-h-[44px]" data-path="boutique-catalog" href="#"><span class="material-symbols-outlined text-[20px]">shopping_bag</span><span class="font-label-md text-label-md">Shop</span></a><a aria-current="page" class="flex items-center gap-space-xs px-space-md py-2.5 rounded-full transition-all active:scale-95 min-h-[44px] bg-primary text-on-primary shadow-[0_8px_20px_rgba(0,0,0,0.18)]" data-path="collector-profile" href="#"><span class="material-symbols-outlined text-[20px]">person</span><span class="font-label-md text-label-md">Profile</span></a></div></nav></body></html>

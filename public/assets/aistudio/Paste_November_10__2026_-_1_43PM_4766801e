@@ -1,0 +1,504 @@
+-- =========================================================================
+-- SHOP4X SUPABASE PRODUCTION DATABASE SCHEMA & INITIAL DATA
+-- Includes User Profiles, Live Video Streams, Timed Auctions, Inventory,
+-- Escrow Orders, Bids, Scraped Comps & Stream Chats
+-- Safe & Idempotent:
+--  1. Uses CREATE TABLE IF NOT EXISTS for fresh setups
+--  2. Uses ALTER TABLE ... ADD COLUMN IF NOT EXISTS for existing tables
+--  3. Drops duplicate policies before recreating (Prevents Error 42710)
+--  4. Reloads PostgREST schema cache to ensure columns are immediately visible
+-- =========================================================================
+
+-- Enable required extensions
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+
+-- =========================================================================
+-- 1. USERS & PROFILES TABLE
+-- =========================================================================
+CREATE TABLE IF NOT EXISTS public.profiles (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    email TEXT UNIQUE NOT NULL,
+    full_name TEXT NOT NULL,
+    handle TEXT UNIQUE NOT NULL,
+    avatar_url TEXT DEFAULT 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200',
+    role TEXT CHECK (role IN ('buyer', 'seller', 'admin')) DEFAULT 'buyer',
+    is_seller BOOLEAN DEFAULT FALSE,
+    is_seller_verified BOOLEAN DEFAULT FALSE,
+    verification_badge TEXT DEFAULT 'Community Member',
+    bio TEXT DEFAULT '',
+    banner_url TEXT DEFAULT 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200',
+    rating NUMERIC(3, 2) DEFAULT 5.00,
+    reviews_count INT DEFAULT 0,
+    sales_count INT DEFAULT 0,
+    items_sold INT DEFAULT 0,
+    followers_count INT DEFAULT 0,
+    location TEXT DEFAULT 'South Africa (ZAR)',
+    phone TEXT DEFAULT '',
+    phone_number TEXT DEFAULT '',
+    is_dragon_city_vendor BOOLEAN DEFAULT FALSE,
+    warning_strikes INT DEFAULT 0,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+-- Ensure all columns exist on public.profiles even if created previously
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS full_name TEXT;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS name TEXT;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS handle TEXT;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS email TEXT;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS avatar_url TEXT DEFAULT 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200';
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS role TEXT DEFAULT 'buyer';
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS is_seller BOOLEAN DEFAULT FALSE;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS is_seller_verified BOOLEAN DEFAULT FALSE;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS verification_badge TEXT DEFAULT 'Community Member';
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS bio TEXT DEFAULT '';
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS banner_url TEXT DEFAULT 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200';
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS rating NUMERIC(3, 2) DEFAULT 5.00;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS reviews_count INT DEFAULT 0;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS sales_count INT DEFAULT 0;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS items_sold INT DEFAULT 0;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS followers_count INT DEFAULT 0;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS location TEXT DEFAULT 'South Africa (ZAR)';
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS phone TEXT DEFAULT '';
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS phone_number TEXT DEFAULT '';
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS is_dragon_city_vendor BOOLEAN DEFAULT FALSE;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS warning_strikes INT DEFAULT 0;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now());
+
+-- Reload schema cache in PostgREST
+NOTIFY pgrst, 'reload schema';
+
+-- =========================================================================
+-- 2. LIVE STREAMS TABLE (Agora RTC Live Shopping Broadcasts)
+-- =========================================================================
+CREATE TABLE IF NOT EXISTS public.live_streams (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    creator_name TEXT NOT NULL,
+    creator_avatar TEXT,
+    creator_handle TEXT,
+    category TEXT NOT NULL,
+    subcategory TEXT,
+    macro_category TEXT NOT NULL,
+    thumbnail_url TEXT NOT NULL,
+    viewer_count INT DEFAULT 0,
+    followers_count INT DEFAULT 0,
+    is_live BOOLEAN DEFAULT TRUE,
+    hype_boosts INT DEFAULT 0,
+    agora_channel_name TEXT,
+    current_item JSONB,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+-- Crucial: Ensure all columns exist on public.live_streams (Fixes Error 42703: column creator_handle does not exist)
+ALTER TABLE public.live_streams ADD COLUMN IF NOT EXISTS creator_name TEXT;
+ALTER TABLE public.live_streams ADD COLUMN IF NOT EXISTS creator_avatar TEXT;
+ALTER TABLE public.live_streams ADD COLUMN IF NOT EXISTS creator_handle TEXT;
+ALTER TABLE public.live_streams ADD COLUMN IF NOT EXISTS category TEXT;
+ALTER TABLE public.live_streams ADD COLUMN IF NOT EXISTS subcategory TEXT;
+ALTER TABLE public.live_streams ADD COLUMN IF NOT EXISTS macro_category TEXT;
+ALTER TABLE public.live_streams ADD COLUMN IF NOT EXISTS thumbnail_url TEXT;
+ALTER TABLE public.live_streams ADD COLUMN IF NOT EXISTS viewer_count INT DEFAULT 0;
+ALTER TABLE public.live_streams ADD COLUMN IF NOT EXISTS followers_count INT DEFAULT 0;
+ALTER TABLE public.live_streams ADD COLUMN IF NOT EXISTS is_live BOOLEAN DEFAULT TRUE;
+ALTER TABLE public.live_streams ADD COLUMN IF NOT EXISTS hype_boosts INT DEFAULT 0;
+ALTER TABLE public.live_streams ADD COLUMN IF NOT EXISTS agora_channel_name TEXT;
+ALTER TABLE public.live_streams ADD COLUMN IF NOT EXISTS current_item JSONB;
+ALTER TABLE public.live_streams ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now());
+
+-- Compatibility view for queries using 'streams' (drop if it was a table previously)
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_tables WHERE schemaname = 'public' AND tablename = 'streams') THEN
+    DROP TABLE public.streams CASCADE;
+  END IF;
+END $$;
+CREATE OR REPLACE VIEW public.streams AS SELECT * FROM public.live_streams;
+
+-- =========================================================================
+-- 3. TIMED AUCTIONS TABLE (Scheduled Drop Clocks & Pre-Bids)
+-- =========================================================================
+CREATE TABLE IF NOT EXISTS public.timed_auctions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    title TEXT NOT NULL,
+    description TEXT,
+    starting_bid_zar NUMERIC(12, 2) NOT NULL,
+    current_bid_zar NUMERIC(12, 2) NOT NULL,
+    reserve_price_zar NUMERIC(12, 2) DEFAULT 0,
+    highest_bidder TEXT,
+    highest_bidder_avatar TEXT,
+    bids_count INT DEFAULT 0,
+    start_time TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()),
+    end_time TIMESTAMP WITH TIME ZONE NOT NULL,
+    is_ended BOOLEAN DEFAULT FALSE,
+    is_sold BOOLEAN DEFAULT FALSE,
+    image_url TEXT NOT NULL,
+    macro_category TEXT NOT NULL,
+    category TEXT NOT NULL,
+    subcategory TEXT,
+    seller_id TEXT,
+    seller_name TEXT NOT NULL,
+    seller_handle TEXT NOT NULL,
+    seller_avatar TEXT,
+    seller_rating NUMERIC(3, 2) DEFAULT 5.0,
+    condition TEXT DEFAULT 'Brand New / Sealed',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+-- Ensure all columns exist on public.timed_auctions
+ALTER TABLE public.timed_auctions ADD COLUMN IF NOT EXISTS title TEXT;
+ALTER TABLE public.timed_auctions ADD COLUMN IF NOT EXISTS description TEXT;
+ALTER TABLE public.timed_auctions ADD COLUMN IF NOT EXISTS starting_bid_zar NUMERIC(12, 2);
+ALTER TABLE public.timed_auctions ADD COLUMN IF NOT EXISTS current_bid_zar NUMERIC(12, 2);
+ALTER TABLE public.timed_auctions ADD COLUMN IF NOT EXISTS reserve_price_zar NUMERIC(12, 2) DEFAULT 0;
+ALTER TABLE public.timed_auctions ADD COLUMN IF NOT EXISTS highest_bidder TEXT;
+ALTER TABLE public.timed_auctions ADD COLUMN IF NOT EXISTS highest_bidder_avatar TEXT;
+ALTER TABLE public.timed_auctions ADD COLUMN IF NOT EXISTS bids_count INT DEFAULT 0;
+ALTER TABLE public.timed_auctions ADD COLUMN IF NOT EXISTS start_time TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now());
+ALTER TABLE public.timed_auctions ADD COLUMN IF NOT EXISTS end_time TIMESTAMP WITH TIME ZONE;
+ALTER TABLE public.timed_auctions ADD COLUMN IF NOT EXISTS is_ended BOOLEAN DEFAULT FALSE;
+ALTER TABLE public.timed_auctions ADD COLUMN IF NOT EXISTS is_sold BOOLEAN DEFAULT FALSE;
+ALTER TABLE public.timed_auctions ADD COLUMN IF NOT EXISTS image_url TEXT;
+ALTER TABLE public.timed_auctions ADD COLUMN IF NOT EXISTS macro_category TEXT;
+ALTER TABLE public.timed_auctions ADD COLUMN IF NOT EXISTS category TEXT;
+ALTER TABLE public.timed_auctions ADD COLUMN IF NOT EXISTS subcategory TEXT;
+ALTER TABLE public.timed_auctions ADD COLUMN IF NOT EXISTS seller_id TEXT;
+ALTER TABLE public.timed_auctions ADD COLUMN IF NOT EXISTS seller_name TEXT;
+ALTER TABLE public.timed_auctions ADD COLUMN IF NOT EXISTS seller_handle TEXT;
+ALTER TABLE public.timed_auctions ADD COLUMN IF NOT EXISTS seller_avatar TEXT;
+ALTER TABLE public.timed_auctions ADD COLUMN IF NOT EXISTS seller_rating NUMERIC(3, 2) DEFAULT 5.0;
+ALTER TABLE public.timed_auctions ADD COLUMN IF NOT EXISTS condition TEXT DEFAULT 'Brand New / Sealed';
+ALTER TABLE public.timed_auctions ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now());
+
+-- =========================================================================
+-- 4. INVENTORY ITEMS (Catalog & Studio Products)
+-- =========================================================================
+CREATE TABLE IF NOT EXISTS public.inventory_items (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    seller_handle TEXT,
+    title TEXT NOT NULL,
+    description TEXT,
+    category TEXT NOT NULL,
+    subcategory TEXT,
+    macro_category TEXT NOT NULL,
+    type TEXT CHECK (type IN ('Physical', 'Digital')) DEFAULT 'Physical',
+    stock_type TEXT CHECK (stock_type IN ('1-of-1', 'Bulk')) DEFAULT '1-of-1',
+    stock_count INT DEFAULT 1,
+    price_zar NUMERIC(12, 2) NOT NULL,
+    starting_bid_zar NUMERIC(12, 2),
+    reserve_price_zar NUMERIC(12, 2),
+    current_highest_bid_zar NUMERIC(12, 2),
+    highest_bidder TEXT,
+    is_timed_auction BOOLEAN DEFAULT FALSE,
+    is_pre_bid_allowed BOOLEAN DEFAULT TRUE,
+    is_sold BOOLEAN DEFAULT FALSE,
+    image_url TEXT NOT NULL,
+    digital_download_url TEXT,
+    condition_grade TEXT DEFAULT 'Mint Condition',
+    attributes JSONB DEFAULT '{}'::jsonb,
+    listing_type TEXT DEFAULT 'auction',
+    scheduled_date TEXT,
+    scheduled_time TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+-- Ensure all columns exist on public.inventory_items
+ALTER TABLE public.inventory_items ADD COLUMN IF NOT EXISTS seller_handle TEXT;
+ALTER TABLE public.inventory_items ADD COLUMN IF NOT EXISTS title TEXT;
+ALTER TABLE public.inventory_items ADD COLUMN IF NOT EXISTS description TEXT;
+ALTER TABLE public.inventory_items ADD COLUMN IF NOT EXISTS category TEXT;
+ALTER TABLE public.inventory_items ADD COLUMN IF NOT EXISTS subcategory TEXT;
+ALTER TABLE public.inventory_items ADD COLUMN IF NOT EXISTS macro_category TEXT;
+ALTER TABLE public.inventory_items ADD COLUMN IF NOT EXISTS type TEXT DEFAULT 'Physical';
+ALTER TABLE public.inventory_items ADD COLUMN IF NOT EXISTS stock_type TEXT DEFAULT '1-of-1';
+ALTER TABLE public.inventory_items ADD COLUMN IF NOT EXISTS stock_count INT DEFAULT 1;
+ALTER TABLE public.inventory_items ADD COLUMN IF NOT EXISTS price_zar NUMERIC(12, 2);
+ALTER TABLE public.inventory_items ADD COLUMN IF NOT EXISTS starting_bid_zar NUMERIC(12, 2);
+ALTER TABLE public.inventory_items ADD COLUMN IF NOT EXISTS reserve_price_zar NUMERIC(12, 2);
+ALTER TABLE public.inventory_items ADD COLUMN IF NOT EXISTS current_highest_bid_zar NUMERIC(12, 2);
+ALTER TABLE public.inventory_items ADD COLUMN IF NOT EXISTS highest_bidder TEXT;
+ALTER TABLE public.inventory_items ADD COLUMN IF NOT EXISTS is_timed_auction BOOLEAN DEFAULT FALSE;
+ALTER TABLE public.inventory_items ADD COLUMN IF NOT EXISTS is_pre_bid_allowed BOOLEAN DEFAULT TRUE;
+ALTER TABLE public.inventory_items ADD COLUMN IF NOT EXISTS is_sold BOOLEAN DEFAULT FALSE;
+ALTER TABLE public.inventory_items ADD COLUMN IF NOT EXISTS image_url TEXT;
+ALTER TABLE public.inventory_items ADD COLUMN IF NOT EXISTS digital_download_url TEXT;
+ALTER TABLE public.inventory_items ADD COLUMN IF NOT EXISTS condition_grade TEXT DEFAULT 'Mint Condition';
+ALTER TABLE public.inventory_items ADD COLUMN IF NOT EXISTS attributes JSONB DEFAULT '{}'::jsonb;
+ALTER TABLE public.inventory_items ADD COLUMN IF NOT EXISTS listing_type TEXT DEFAULT 'auction';
+ALTER TABLE public.inventory_items ADD COLUMN IF NOT EXISTS scheduled_date TEXT;
+ALTER TABLE public.inventory_items ADD COLUMN IF NOT EXISTS scheduled_time TEXT;
+ALTER TABLE public.inventory_items ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now());
+
+-- =========================================================================
+-- 5. REAL-TIME BIDS TABLE
+-- =========================================================================
+CREATE TABLE IF NOT EXISTS public.bids (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    auction_id TEXT,
+    item_id TEXT,
+    stream_id TEXT,
+    bidder_name TEXT NOT NULL,
+    bidder_handle TEXT NOT NULL,
+    amount_zar NUMERIC(12, 2) NOT NULL,
+    is_winning BOOLEAN DEFAULT FALSE,
+    is_pre_bid BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+-- Ensure all columns exist on public.bids
+ALTER TABLE public.bids ADD COLUMN IF NOT EXISTS auction_id TEXT;
+ALTER TABLE public.bids ADD COLUMN IF NOT EXISTS item_id TEXT;
+ALTER TABLE public.bids ADD COLUMN IF NOT EXISTS stream_id TEXT;
+ALTER TABLE public.bids ADD COLUMN IF NOT EXISTS bidder_name TEXT;
+ALTER TABLE public.bids ADD COLUMN IF NOT EXISTS bidder_handle TEXT;
+ALTER TABLE public.bids ADD COLUMN IF NOT EXISTS amount_zar NUMERIC(12, 2);
+ALTER TABLE public.bids ADD COLUMN IF NOT EXISTS is_winning BOOLEAN DEFAULT FALSE;
+ALTER TABLE public.bids ADD COLUMN IF NOT EXISTS is_pre_bid BOOLEAN DEFAULT FALSE;
+ALTER TABLE public.bids ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now());
+
+-- =========================================================================
+-- 6. ESCROW ORDERS & PARCELS (The Courier Guy & PUDO Lockers)
+-- =========================================================================
+CREATE TABLE IF NOT EXISTS public.orders (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    order_number TEXT UNIQUE NOT NULL,
+    buyer_name TEXT NOT NULL,
+    buyer_handle TEXT NOT NULL,
+    seller_name TEXT NOT NULL,
+    seller_handle TEXT NOT NULL,
+    item_title TEXT NOT NULL,
+    item_image_url TEXT,
+    subtotal_zar NUMERIC(12, 2) NOT NULL,
+    shipping_cost_zar NUMERIC(12, 2) DEFAULT 0,
+    escrow_fee_zar NUMERIC(12, 2) NOT NULL,
+    total_zar NUMERIC(12, 2) NOT NULL,
+    carrier TEXT DEFAULT 'The Courier Guy',
+    shipping_address_or_locker TEXT NOT NULL,
+    tracking_number TEXT,
+    status TEXT CHECK (status IN ('HELD_IN_ESCROW', 'SHIPPED', 'DELIVERED_RELEASED', 'DISPUTED')) DEFAULT 'HELD_IN_ESCROW',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+-- Ensure all columns exist on public.orders
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS order_number TEXT;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS buyer_name TEXT;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS buyer_handle TEXT;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS seller_name TEXT;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS seller_handle TEXT;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS item_title TEXT;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS item_image_url TEXT;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS subtotal_zar NUMERIC(12, 2);
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS shipping_cost_zar NUMERIC(12, 2) DEFAULT 0;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS escrow_fee_zar NUMERIC(12, 2);
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS total_zar NUMERIC(12, 2);
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS carrier TEXT DEFAULT 'The Courier Guy';
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS shipping_address_or_locker TEXT;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS tracking_number TEXT;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'HELD_IN_ESCROW';
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now());
+
+-- =========================================================================
+-- 7. ESCROW DISPUTE ARBITRATION TABLE
+-- =========================================================================
+CREATE TABLE IF NOT EXISTS public.escrow_disputes (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    order_number TEXT NOT NULL,
+    opened_by TEXT NOT NULL,
+    issue_description TEXT NOT NULL,
+    dispute_amount_zar NUMERIC(12, 2) NOT NULL,
+    status TEXT CHECK (status IN ('Under Mediation', 'Refund Buyer', 'Release to Seller')) DEFAULT 'Under Mediation',
+    admin_notes TEXT,
+    resolved_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+-- Ensure all columns exist on public.escrow_disputes
+ALTER TABLE public.escrow_disputes ADD COLUMN IF NOT EXISTS order_number TEXT;
+ALTER TABLE public.escrow_disputes ADD COLUMN IF NOT EXISTS opened_by TEXT;
+ALTER TABLE public.escrow_disputes ADD COLUMN IF NOT EXISTS issue_description TEXT;
+ALTER TABLE public.escrow_disputes ADD COLUMN IF NOT EXISTS dispute_amount_zar NUMERIC(12, 2);
+ALTER TABLE public.escrow_disputes ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'Under Mediation';
+ALTER TABLE public.escrow_disputes ADD COLUMN IF NOT EXISTS admin_notes TEXT;
+ALTER TABLE public.escrow_disputes ADD COLUMN IF NOT EXISTS resolved_at TIMESTAMP WITH TIME ZONE;
+ALTER TABLE public.escrow_disputes ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now());
+
+-- =========================================================================
+-- 8. LIVE STREAM CHAT & MODERATION
+-- =========================================================================
+CREATE TABLE IF NOT EXISTS public.stream_chats (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    stream_id TEXT NOT NULL,
+    username TEXT NOT NULL,
+    user_handle TEXT,
+    user_avatar TEXT,
+    text TEXT NOT NULL,
+    is_system BOOLEAN DEFAULT FALSE,
+    is_bid BOOLEAN DEFAULT FALSE,
+    bid_amount NUMERIC(12, 2),
+    is_winner_notification BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+-- Ensure all columns exist on public.stream_chats
+ALTER TABLE public.stream_chats ADD COLUMN IF NOT EXISTS stream_id TEXT;
+ALTER TABLE public.stream_chats ADD COLUMN IF NOT EXISTS username TEXT;
+ALTER TABLE public.stream_chats ADD COLUMN IF NOT EXISTS user_handle TEXT;
+ALTER TABLE public.stream_chats ADD COLUMN IF NOT EXISTS user_avatar TEXT;
+ALTER TABLE public.stream_chats ADD COLUMN IF NOT EXISTS text TEXT;
+ALTER TABLE public.stream_chats ADD COLUMN IF NOT EXISTS is_system BOOLEAN DEFAULT FALSE;
+ALTER TABLE public.stream_chats ADD COLUMN IF NOT EXISTS is_bid BOOLEAN DEFAULT FALSE;
+ALTER TABLE public.stream_chats ADD COLUMN IF NOT EXISTS bid_amount NUMERIC(12, 2);
+ALTER TABLE public.stream_chats ADD COLUMN IF NOT EXISTS is_winner_notification BOOLEAN DEFAULT FALSE;
+ALTER TABLE public.stream_chats ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now());
+
+-- =========================================================================
+-- 9. SCRAPED MARKET COMPS & APPRAISAL CACHE
+-- =========================================================================
+CREATE TABLE IF NOT EXISTS public.scraped_market_comps (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    query_or_url TEXT NOT NULL,
+    exact_model TEXT,
+    reference_number TEXT,
+    average_comp_zar NUMERIC(12, 2),
+    low_zar NUMERIC(12, 2),
+    high_zar NUMERIC(12, 2),
+    comps JSONB,
+    source_count INT DEFAULT 0,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+-- Ensure all columns exist on public.scraped_market_comps
+ALTER TABLE public.scraped_market_comps ADD COLUMN IF NOT EXISTS query_or_url TEXT;
+ALTER TABLE public.scraped_market_comps ADD COLUMN IF NOT EXISTS exact_model TEXT;
+ALTER TABLE public.scraped_market_comps ADD COLUMN IF NOT EXISTS reference_number TEXT;
+ALTER TABLE public.scraped_market_comps ADD COLUMN IF NOT EXISTS average_comp_zar NUMERIC(12, 2);
+ALTER TABLE public.scraped_market_comps ADD COLUMN IF NOT EXISTS low_zar NUMERIC(12, 2);
+ALTER TABLE public.scraped_market_comps ADD COLUMN IF NOT EXISTS high_zar NUMERIC(12, 2);
+ALTER TABLE public.scraped_market_comps ADD COLUMN IF NOT EXISTS comps JSONB;
+ALTER TABLE public.scraped_market_comps ADD COLUMN IF NOT EXISTS source_count INT DEFAULT 0;
+ALTER TABLE public.scraped_market_comps ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now());
+
+-- Reload schema cache in PostgREST before running RLS & policies
+NOTIFY pgrst, 'reload schema';
+
+-- =========================================================================
+-- ENABLE ROW LEVEL SECURITY (RLS) & SAFE POLICIES (IDEMPOTENT)
+-- =========================================================================
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.live_streams ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.timed_auctions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.inventory_items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.bids ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.escrow_disputes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.stream_chats ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.scraped_market_comps ENABLE ROW LEVEL SECURITY;
+
+-- Clean up existing policies safely so no 42710 "policy already exists" error occurs
+DROP POLICY IF EXISTS "Public read profiles" ON public.profiles;
+DROP POLICY IF EXISTS "Public insert profiles" ON public.profiles;
+DROP POLICY IF EXISTS "Public update profiles" ON public.profiles;
+DROP POLICY IF EXISTS "Profiles are viewable by everyone" ON public.profiles;
+
+DROP POLICY IF EXISTS "Public read live_streams" ON public.live_streams;
+DROP POLICY IF EXISTS "Public insert live_streams" ON public.live_streams;
+DROP POLICY IF EXISTS "Public update live_streams" ON public.live_streams;
+
+DROP POLICY IF EXISTS "Public read timed_auctions" ON public.timed_auctions;
+DROP POLICY IF EXISTS "Public insert timed_auctions" ON public.timed_auctions;
+DROP POLICY IF EXISTS "Public update timed_auctions" ON public.timed_auctions;
+
+DROP POLICY IF EXISTS "Public read inventory_items" ON public.inventory_items;
+DROP POLICY IF EXISTS "Public insert inventory_items" ON public.inventory_items;
+DROP POLICY IF EXISTS "Public update inventory_items" ON public.inventory_items;
+
+DROP POLICY IF EXISTS "Public read bids" ON public.bids;
+DROP POLICY IF EXISTS "Public insert bids" ON public.bids;
+
+DROP POLICY IF EXISTS "Public read orders" ON public.orders;
+DROP POLICY IF EXISTS "Public insert orders" ON public.orders;
+DROP POLICY IF EXISTS "Public update orders" ON public.orders;
+
+DROP POLICY IF EXISTS "Public read stream_chats" ON public.stream_chats;
+DROP POLICY IF EXISTS "Public insert stream_chats" ON public.stream_chats;
+
+DROP POLICY IF EXISTS "Public read scraped_comps" ON public.scraped_market_comps;
+DROP POLICY IF EXISTS "Public insert scraped_comps" ON public.scraped_market_comps;
+
+-- Create Permissive Safe Policies
+CREATE POLICY "Public read profiles" ON public.profiles FOR SELECT USING (true);
+CREATE POLICY "Public insert profiles" ON public.profiles FOR INSERT WITH CHECK (true);
+CREATE POLICY "Public update profiles" ON public.profiles FOR UPDATE USING (true);
+
+CREATE POLICY "Public read live_streams" ON public.live_streams FOR SELECT USING (true);
+CREATE POLICY "Public insert live_streams" ON public.live_streams FOR INSERT WITH CHECK (true);
+CREATE POLICY "Public update live_streams" ON public.live_streams FOR UPDATE USING (true);
+
+CREATE POLICY "Public read timed_auctions" ON public.timed_auctions FOR SELECT USING (true);
+CREATE POLICY "Public insert timed_auctions" ON public.timed_auctions FOR INSERT WITH CHECK (true);
+CREATE POLICY "Public update timed_auctions" ON public.timed_auctions FOR UPDATE USING (true);
+
+CREATE POLICY "Public read inventory_items" ON public.inventory_items FOR SELECT USING (true);
+CREATE POLICY "Public insert inventory_items" ON public.inventory_items FOR INSERT WITH CHECK (true);
+CREATE POLICY "Public update inventory_items" ON public.inventory_items FOR UPDATE USING (true);
+
+CREATE POLICY "Public read bids" ON public.bids FOR SELECT USING (true);
+CREATE POLICY "Public insert bids" ON public.bids FOR INSERT WITH CHECK (true);
+
+CREATE POLICY "Public read orders" ON public.orders FOR SELECT USING (true);
+CREATE POLICY "Public insert orders" ON public.orders FOR INSERT WITH CHECK (true);
+CREATE POLICY "Public update orders" ON public.orders FOR UPDATE USING (true);
+
+CREATE POLICY "Public read stream_chats" ON public.stream_chats FOR SELECT USING (true);
+CREATE POLICY "Public insert stream_chats" ON public.stream_chats FOR INSERT WITH CHECK (true);
+
+CREATE POLICY "Public read scraped_comps" ON public.scraped_market_comps FOR SELECT USING (true);
+CREATE POLICY "Public insert scraped_comps" ON public.scraped_market_comps FOR INSERT WITH CHECK (true);
+
+-- =========================================================================
+-- INITIAL SEED DATA (Populates default profiles, streams, auctions, inventory, and orders)
+-- =========================================================================
+-- 1. Profiles
+INSERT INTO public.profiles (email, full_name, handle, role, is_seller, is_seller_verified, verification_badge, avatar_url, bio, rating, sales_count, reviews_count)
+VALUES 
+  ('thulani@shop4x.co.za', 'Thulani Ramaphosa', '@thulaniram', 'buyer', FALSE, TRUE, 'TOP_COLLECTOR', 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200', 'Collector of rare timepieces, limited footwear, and historical relics in Cape Town.', 5.0, 0, 14),
+  ('helen@shop4x.co.za', 'Helen Travor', '@helen_sculpts', 'seller', TRUE, TRUE, 'VERIFIED_STUDIO', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200', 'Resin master sculptor, 3D prototype designer, and live streaming creator on Shop4X.', 4.95, 42, 38),
+  ('admin@shop4x.co.za', 'Shop4X Operations Admin', '@admin_chief', 'admin', TRUE, TRUE, 'PLATFORM_SUPERUSER', 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=200', 'Shop4X Super Admin overseeing dispute resolution, live Agora broadcasts, and ZAR escrow payouts.', 5.0, 120, 95),
+  ('jake@shop4x.co.za', 'Jake Stone', '@jake_vintage', 'seller', TRUE, TRUE, 'CURATOR', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200', 'Curator of antiquities, original oil commission paintings, and vault artifacts.', 4.88, 19, 15),
+  ('dragon@dragoncityjhb.co.za', 'Dragon City Bulk Mart', '@dragon_city_wholesaler', 'seller', TRUE, TRUE, 'DRAGON_CITY_VENDOR', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200', 'Direct warehouse distributor from Dragon City JHB. Pallet pulls, audio lots, smartphone accessories.', 4.82, 340, 180)
+ON CONFLICT (handle) DO UPDATE SET full_name = EXCLUDED.full_name;
+
+-- 2. Live Streams
+INSERT INTO public.live_streams (creator_name, creator_avatar, creator_handle, category, subcategory, macro_category, thumbnail_url, viewer_count, followers_count, is_live, hype_boosts, agora_channel_name, current_item)
+VALUES
+  ('The Vintage Grail Vault', 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150', '@grail_vault_za', 'Collactables', 'Trading Cards', 'vault', 'https://images.unsplash.com/photo-1613771404784-3a5686aa2be3?w=600', 420, 14200, TRUE, 8400, 'stream-1', '{"id":"lot-v-1","title":"1999 Base Set Booster Pack Heavy Unweighed (Charizard Art)","startingBid":4500,"currentBid":12500,"highestBidder":"ash_ketchum_99","timerSeconds":18,"imageUrl":"https://images.unsplash.com/photo-1613771404784-3a5686aa2be3?w=600"}'),
+  ('Cape Luxury Timepieces', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150', '@cape_luxury', 'Collactables', 'Timepieces & Luxury', 'vault', 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=600', 610, 8900, TRUE, 14500, 'stream-watch-1', '{"id":"lot-v-2","title":"1974 Rolex Submariner Ref. 5513 Meters First Original Patina","startingBid":95000,"currentBid":135000,"highestBidder":"cape_luxury_watch","timerSeconds":32,"imageUrl":"https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=600"}'),
+  ('Jake Stone Studio', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150', '@jake_vintage', 'Creatives', 'Original Commissions', 'spark', 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=600', 1200, 1200, TRUE, 29400, 'stream-jake-stone', '{"id":"lot-jake-1","title":"Greek Mythology Dual-Tone Master Sculpture 1-of-1","startingBid":950000,"currentBid":2650000,"highestBidder":"afterglow_collector","timerSeconds":45,"imageUrl":"https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=600"}'),
+  ('Helen Travor Studio', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150', '@helen_sculpts', 'Creatives', '3D & Physical Prototypes', 'spark', 'https://images.unsplash.com/photo-1563089145-599997674d42?w=600', 295, 9400, TRUE, 6200, 'stream-2', '{"id":"lot-s-1","title":"Warrior Bust #02 - Cold Cast Black Resin + Instant STL","startingBid":450,"currentBid":1450,"highestBidder":"cyber_collector","timerSeconds":24,"imageUrl":"https://images.unsplash.com/photo-1563089145-599997674d42?w=600"}'),
+  ('Dragon City Bulk Mart', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150', '@dragon_city_wholesaler', 'The Market', 'Accessories', 'market_live', 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=600', 560, 12400, TRUE, 11200, 'stream-3', '{"id":"lot-m-1","title":"Dragon City Pallet Mystery Pull #44 (Smart Devices)","startingBid":300,"currentBid":1850,"highestBidder":"bargain_hunter_jhb","timerSeconds":19,"imageUrl":"https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=600"}');
+
+-- 3. Timed Auctions
+INSERT INTO public.timed_auctions (title, description, starting_bid_zar, current_bid_zar, reserve_price_zar, highest_bidder, bids_count, end_time, is_ended, is_sold, image_url, macro_category, category, subcategory, seller_name, seller_handle, seller_rating, condition)
+VALUES
+  ('1999 Shadowless Holo Charizard #4 BGS 9.5 Gem Mint', 'Holy grail Pokémon card. Pristine sub-grades with zero foil scratching or edge whitening.', 25000, 78500, 80000, 'cali45', 28, now() + interval '2 days', FALSE, FALSE, 'https://images.unsplash.com/photo-1613771404784-3a5686aa2be3?w=800', 'vault', 'Collactables', 'Trading Cards', 'The Vintage Grail Vault', '@grail_vault_za', 5.0, 'BGS 9.5 Gem Mint'),
+  ('1974 Rolex Submariner Ref. 5513 Maxi Dial Vintage', 'Original matte Maxi dial with rich pumpkin patina markers. Serviced with original box.', 95000, 135000, 140000, 'cape_luxury_watch', 19, now() + interval '3 days', FALSE, FALSE, 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=800', 'vault', 'Collactables', 'Timepieces & Luxury', 'The Vintage Grail Vault', '@grail_vault_za', 5.0, 'Vintage / Serviced'),
+  ('Warrior Mecha V2 SLA Resin Sculpture 1-of-1 + 8K STL Master', 'Physical hand-painted resin prototype (1:6 scale) plus instant digital unlock for the verified 8K 3D print file bundle.', 1800, 3450, 3000, 'cyber_collector', 16, now() + interval '1 day', FALSE, FALSE, 'https://images.unsplash.com/photo-1563089145-599997674d42?w=800', 'spark', 'Creatives', '3D & Physical Prototypes', 'Helen Travor Studio', '@helen_sculpts', 4.95, 'Brand New Phygital Master'),
+  ('Dragon City Unsorted Vendor Carton #08 (45 Peripherals)', 'Sealed wholesale carton straight from Dragon City wholesale depot. Contains earbuds, charging hubs, and wireless audio.', 2500, 4800, 4500, 'reseller_king_za', 11, now() + interval '4 days', FALSE, FALSE, 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=800', 'market_live', 'The Market', 'Wholesale & Bulk Lots', 'Dragon City Bulk Mart', '@dragon_city_wholesaler', 4.82, 'Factory Sealed Wholesale Carton'),
+  ('Textile Waste Selvedge Denim Bale (50kg Upcycling Lots)', 'Raw indigo heavy denim offcuts gathered from factory runs. Perfect for reworked jeans, tote bags, and sustainable fashion.', 1200, 2650, 2500, 'upcycle_artisan', 13, now() + interval '2 days', FALSE, FALSE, 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=800', 'clearout', 'Clearout', 'Textile Waste & Upcycling', 'Clearout Rescue Hub', '@deadstock_rescue_hub', 4.9, 'Unsorted Factory Remnant Scrap');
+
+-- 4. Inventory Items
+INSERT INTO public.inventory_items (seller_handle, title, description, category, subcategory, macro_category, type, stock_type, stock_count, price_zar, starting_bid_zar, reserve_price_zar, is_timed_auction, is_pre_bid_allowed, is_sold, image_url, digital_download_url, condition_grade)
+VALUES
+  ('@grail_vault_za', '1999 Base Set Booster Pack Heavy (Charizard Art)', 'Factory sealed vintage booster pack. Provenance verified through certified unweighed box break.', 'Collactables', 'Trading Cards', 'vault', 'Physical', '1-of-1', 1, 12500, 4500, 11000, TRUE, TRUE, FALSE, 'https://images.unsplash.com/photo-1613771404784-3a5686aa2be3?w=500', NULL, 'Mint Factory Sealed'),
+  ('@helen_sculpts', 'Warrior Bust #02 Cold Cast Resin + 8K STL Print File', 'Limited edition physical resin statue accompanied by immediate digital download link for 3D slicing.', 'Creatives', '3D & Physical Prototypes', 'spark', 'Digital', '1-of-1', 1, 1450, 500, 1200, TRUE, TRUE, FALSE, 'https://images.unsplash.com/photo-1563089145-599997674d42?w=500', 'https://shop4x.live/download/warrior-bust-02.zip', '1-of-1 Signed Master'),
+  ('@dragon_city_wholesaler', 'Dragon City Bluetooth 5.4 Earbuds Wholesale Pack (10 Units)', 'Factory boxed active noise canceling wireless earbuds. Verified working stock.', 'The Market', 'Wholesale & Bulk Lots', 'market_live', 'Physical', 'Bulk', 45, 1800, NULL, NULL, FALSE, FALSE, FALSE, 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=500', NULL, 'Brand New in Packaging'),
+  ('@deadstock_rescue_hub', 'Raw Selvedge Denim Upcycling Bale (30kg Remnants)', 'Premium heavyweight Japanese selvedge denim scrap bales rescued from cutting room waste.', 'Clearout', 'Textile Waste & Upcycling', 'clearout', 'Physical', 'Bulk', 8, 1150, NULL, NULL, FALSE, FALSE, FALSE, 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=500', NULL, 'Unused Textile Scrap'),
+  ('@helen_sculpts', 'Monolith VII Cast Epoxy Brutalist Centerpiece', 'Geometric brutalist architectural sculpture crafted in cast translucent black epoxy.', 'Creatives', 'Indie Digital Art & Media', 'spark', 'Physical', '1-of-1', 1, 2400, 1200, 2200, TRUE, TRUE, FALSE, 'https://images.unsplash.com/photo-1579783902614-a3fb3927b675?w=500', NULL, '1-of-1 Original Piece');
+
+-- 5. Escrow Orders
+INSERT INTO public.orders (order_number, buyer_name, buyer_handle, seller_name, seller_handle, item_title, item_image_url, subtotal_zar, shipping_cost_zar, escrow_fee_zar, total_zar, carrier, shipping_address_or_locker, tracking_number, status)
+VALUES
+  ('ORD-ZA-89101', 'Thulani Ramaphosa', '@thulaniram', 'Helen Travor Studio', '@helen_sculpts', 'Warrior Bust #02 Cold Cast Resin', 'https://images.unsplash.com/photo-1563089145-599997674d42?w=500', 1450, 120, 72.50, 1642.50, 'The Courier Guy', 'PUDO Locker #4481 - Rosebank Mall JHB', 'TCG-ZA-992144', 'HELD_IN_ESCROW'),
+  ('ORD-ZA-89102', 'Jake Stone', '@jake_vintage', 'Dragon City Bulk Mart', '@dragon_city_wholesaler', 'Bluetooth Earbuds Carton Lot', 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=500', 1800, 150, 90.00, 2040.00, 'The Courier Guy', '12 Kloof Street, Gardens, Cape Town', 'TCG-ZA-881023', 'SHIPPED');
+
+-- Final notification to PostgREST to reload schema cache
+NOTIFY pgrst, 'reload schema';
