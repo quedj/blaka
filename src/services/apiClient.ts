@@ -138,6 +138,13 @@ const API_BASE_URL = RAW_API_BASE
 
 function resolveApiUrl(url: string): string {
   if (/^https?:\/\//i.test(url)) return url;
+  // When running locally against the integrated Express + Vite server, prefer same-origin /api
+  if (
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ) {
+    return url.startsWith('/') ? url : `/${url}`;
+  }
   if (!API_BASE_URL) return url;
   return `${API_BASE_URL}${url.startsWith('/') ? url : `/${url}`}`;
 }

@@ -114,6 +114,7 @@ export default function MobileExploreStack({
   const deckItems: MobileVideoItem[] = BRAND_SHOWCASE_REELS;
 
   const [activeIndex, setActiveIndex] = useState(0);
+  const [loadedVideoIndices, setLoadedVideoIndices] = useState<Set<number>>(() => new Set([0]));
   const [isMuted, setIsMuted] = useState(true);
   const [videoProgress, setVideoProgress] = useState(0);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
@@ -132,6 +133,12 @@ export default function MobileExploreStack({
 
   useEffect(() => {
     setVideoProgress(0);
+    setLoadedVideoIndices((prev) => {
+      if (prev.has(activeIndex)) return prev;
+      const next = new Set(prev);
+      next.add(activeIndex);
+      return next;
+    });
     videoRefs.current.forEach((vid, idx) => {
       if (!vid) return;
       if (idx === activeIndex) {
@@ -263,7 +270,7 @@ export default function MobileExploreStack({
 
   return (
     <section
-      className="w-full bg-[#E4FCD6] text-[#0A0A0A] relative overflow-hidden select-none"
+      className="w-full min-h-[calc(100dvh-52px)] bg-[#E4FCD6] text-[#0A0A0A] relative overflow-hidden select-none flex flex-col justify-center"
       aria-label="BLAKA Live Video Showcase"
     >
       {/* Dynamic flowing green energy ribbons & soft glow across the hero backdrop */}
@@ -295,11 +302,11 @@ export default function MobileExploreStack({
         aria-hidden="true"
       />
 
-      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-8 pt-1 sm:pt-2 pb-8 sm:pb-10 flex flex-col items-center text-center">
+      <div className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-8 pt-4 sm:pt-5 pb-10 sm:pb-12 flex flex-col items-center text-center">
         {/* ========================================================= */}
         {/* CENTERED BOLD HEADLINE DIRECTLY ABOVE THE VIDEO STAGE     */}
         {/* ========================================================= */}
-        <div key={activeItem.id} className="max-w-2xl mx-auto mb-2 sm:mb-3 animate-blaka-slide-up">
+        <div key={activeItem.id} className="max-w-2xl mx-auto mt-[3px] mb-3 sm:mb-4 animate-blaka-slide-up">
           <h1 className="text-2xl sm:text-4xl lg:text-[42px] font-black tracking-tight text-[#0A0A0A] leading-[1.05]">
             {activeItem.headline}
           </h1>
@@ -308,7 +315,7 @@ export default function MobileExploreStack({
         {/* ========================================================= */}
         {/* CENTERED 9:16 VIDEO STAGE + ORBITING JOBURG PEOPLE        */}
         {/* ========================================================= */}
-        <div className="relative w-full max-w-[600px] flex flex-col items-center justify-center py-1 sm:py-2">
+        <div className="relative w-full max-w-[600px] mt-[3px] flex flex-col items-center justify-center py-1 sm:py-2">
           {/* Vivid Lime Green Organic Centerpiece Backdrop */}
           <div
             className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[260px] sm:w-[330px] lg:w-[360px] h-[310px] sm:h-[385px] lg:h-[415px] rounded-[44px] sm:rounded-[56px] bg-[#7CE84E] shadow-[inset_0_2px_0_rgba(255,255,255,0.45)]"
@@ -337,6 +344,7 @@ export default function MobileExploreStack({
             <img
               src="/assets/aistudio/joburg_seller_sneakers.png"
               alt="Johannesburg sneaker seller"
+              decoding="async"
               className="h-[80px] sm:h-[104px] lg:h-[118px] w-auto object-contain drop-shadow-[0_14px_20px_rgba(10,10,10,0.3)]"
             />
             <span className="-mt-1.5 px-2.5 py-0.5 rounded-full bg-[#0A0A0A] text-[#7CE84E] text-[9px] sm:text-[10px] font-black uppercase tracking-wider shadow-md">
@@ -352,6 +360,7 @@ export default function MobileExploreStack({
             <img
               src="/assets/aistudio/joburg_buyer_bidding.png"
               alt="Johannesburg live auction buyer"
+              decoding="async"
               className="h-[78px] sm:h-[102px] lg:h-[114px] w-auto object-contain drop-shadow-[0_14px_20px_rgba(10,10,10,0.28)]"
             />
             <span className="-mt-1.5 px-2.5 py-0.5 rounded-full bg-[#14532D] text-white text-[9px] sm:text-[10px] font-black uppercase tracking-wider shadow-md">
@@ -367,6 +376,7 @@ export default function MobileExploreStack({
             <img
               src="/assets/aistudio/joburg_seller_artist.png"
               alt="Johannesburg artisan seller"
+              decoding="async"
               className="h-[80px] sm:h-[104px] lg:h-[118px] w-auto object-contain drop-shadow-[0_14px_20px_rgba(10,10,10,0.3)]"
             />
             <span className="-mt-1.5 px-2.5 py-0.5 rounded-full bg-[#0A0A0A] text-[#7CE84E] text-[9px] sm:text-[10px] font-black uppercase tracking-wider shadow-md">
@@ -382,6 +392,7 @@ export default function MobileExploreStack({
             <img
               src="/assets/aistudio/joburg_buyer_collector.png"
               alt="Johannesburg winning buyer"
+              decoding="async"
               className="h-[78px] sm:h-[102px] lg:h-[114px] w-auto object-contain drop-shadow-[0_14px_20px_rgba(10,10,10,0.28)]"
             />
             <span className="-mt-1.5 px-2.5 py-0.5 rounded-full bg-[#14532D] text-white text-[9px] sm:text-[10px] font-black uppercase tracking-wider shadow-md">
@@ -483,9 +494,11 @@ export default function MobileExploreStack({
                         ref={(el) => {
                           videoRefs.current[index] = el;
                         }}
+                        src={isCurrent || loadedVideoIndices.has(index) ? item.videoSrc : undefined}
                         autoPlay={isCurrent}
                         muted={isMuted}
                         playsInline
+                        preload={isCurrent ? 'auto' : 'none'}
                         loop={false}
                         onEnded={() => {
                           if (index === activeIndex) {
@@ -502,9 +515,7 @@ export default function MobileExploreStack({
                         }}
                         poster={item.fallbackPoster || undefined}
                         className="w-full h-full object-cover object-center"
-                      >
-                        <source src={item.videoSrc} type="video/mp4" />
-                      </video>
+                      />
                     ) : (
                       <div className="relative w-full h-full bg-[#0A0A0A]">
                         {item.fallbackPoster && (

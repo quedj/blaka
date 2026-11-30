@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import {
   UserRole,
   AppView,
@@ -22,40 +22,43 @@ import {
 } from './types';
 import { Sparkles } from 'lucide-react';
 import BuyerHome from './components/BuyerHome';
-import TimedAuctions from './components/TimedAuctions';
-import StorefrontView from './components/StorefrontView';
-import BuyerLiveRoom from './components/BuyerLiveRoom';
-import BuyerCheckout from './components/BuyerCheckout';
-import SellerStudio from './components/SellerStudio';
-import SellerLiveStream from './components/SellerLiveStream';
-import SellerAddItem from './components/SellerAddItem';
-import AdminDashboard from './components/AdminDashboard';
-import DigitalOpsLab from './components/DigitalOpsLab';
-import ProfilePage from './components/ProfilePage';
-import ScannerView from './components/ScannerView';
-import ResultView from './components/ResultView';
-import TipModal from './components/TipModal';
-import CodeHub from './components/CodeHub';
 import OnboardingFlow from './components/OnboardingFlow';
-import ComingSoonView from './components/ComingSoonView';
-import CreativesExploreView from './components/CreativesExploreView';
 import NavDrawer from './components/NavDrawer';
 import AuthModal from './components/AuthModal';
 import AuthPage, { AuthRedirectBanner } from './components/AuthPage';
 import { UserButton } from '@clerk/react';
-import AdminLoginPage from './components/AdminLoginPage';
-import LiveStreamPreflightTestModal from './components/LiveStreamPreflightTestModal';
-import WinnerSellerChatModal from './components/WinnerSellerChatModal';
-import HelpCenter from './components/HelpCenter';
-import AIScannerGuide from './components/AIScannerGuide';
-import BuyerProtection from './components/BuyerProtection';
-import ContactUs from './components/ContactUs';
-import AboutUs from './components/AboutUs';
-import Careers from './components/Careers';
-import Press from './components/Press';
-import TermsOfService from './components/TermsOfService';
-import PrivacyPolicy from './components/PrivacyPolicy';
-import PlatformReviewsModal from './components/PlatformReviewsModal';
+
+// Lazy-load heavy non-landing views (including Agora WebRTC SDK & Admin/Seller studios)
+// so initial landing page bundle stays lean and fast.
+const TimedAuctions = lazy(() => import('./components/TimedAuctions'));
+const StorefrontView = lazy(() => import('./components/StorefrontView'));
+const BuyerLiveRoom = lazy(() => import('./components/BuyerLiveRoom'));
+const BuyerCheckout = lazy(() => import('./components/BuyerCheckout'));
+const SellerStudio = lazy(() => import('./components/SellerStudio'));
+const SellerLiveStream = lazy(() => import('./components/SellerLiveStream'));
+const SellerAddItem = lazy(() => import('./components/SellerAddItem'));
+const AdminDashboard = lazy(() => import('./components/AdminDashboard'));
+const DigitalOpsLab = lazy(() => import('./components/DigitalOpsLab'));
+const ProfilePage = lazy(() => import('./components/ProfilePage'));
+const ScannerView = lazy(() => import('./components/ScannerView'));
+const ResultView = lazy(() => import('./components/ResultView'));
+const TipModal = lazy(() => import('./components/TipModal'));
+const CodeHub = lazy(() => import('./components/CodeHub'));
+const ComingSoonView = lazy(() => import('./components/ComingSoonView'));
+const CreativesExploreView = lazy(() => import('./components/CreativesExploreView'));
+const AdminLoginPage = lazy(() => import('./components/AdminLoginPage'));
+const LiveStreamPreflightTestModal = lazy(() => import('./components/LiveStreamPreflightTestModal'));
+const WinnerSellerChatModal = lazy(() => import('./components/WinnerSellerChatModal'));
+const HelpCenter = lazy(() => import('./components/HelpCenter'));
+const AIScannerGuide = lazy(() => import('./components/AIScannerGuide'));
+const BuyerProtection = lazy(() => import('./components/BuyerProtection'));
+const ContactUs = lazy(() => import('./components/ContactUs'));
+const AboutUs = lazy(() => import('./components/AboutUs'));
+const Careers = lazy(() => import('./components/Careers'));
+const Press = lazy(() => import('./components/Press'));
+const TermsOfService = lazy(() => import('./components/TermsOfService'));
+const PrivacyPolicy = lazy(() => import('./components/PrivacyPolicy'));
+const PlatformReviewsModal = lazy(() => import('./components/PlatformReviewsModal'));
 import {
   useAppAuth,
   deriveHandleFromClerkUser,
@@ -123,20 +126,18 @@ function mergeUsersWithShowcase(realUsers: PlatformUser[]): PlatformUser[] {
   ];
 }
 
-import {
-  BrowsePage,
-  InboxPage,
-  ReferFriendsPage,
-  BecomeSellerPage,
-  PaymentsShippingPage,
-  SavedPage,
-  OffersPage,
-  PurchasesPage,
-  AccountHealthPage,
-  FriendsPage,
-  AccountSettingsPage,
-  HelpLegalPage,
-} from './components/SubPages';
+const BrowsePage = lazy(() => import('./components/SubPages').then((m) => ({ default: m.BrowsePage })));
+const InboxPage = lazy(() => import('./components/SubPages').then((m) => ({ default: m.InboxPage })));
+const ReferFriendsPage = lazy(() => import('./components/SubPages').then((m) => ({ default: m.ReferFriendsPage })));
+const BecomeSellerPage = lazy(() => import('./components/SubPages').then((m) => ({ default: m.BecomeSellerPage })));
+const PaymentsShippingPage = lazy(() => import('./components/SubPages').then((m) => ({ default: m.PaymentsShippingPage })));
+const SavedPage = lazy(() => import('./components/SubPages').then((m) => ({ default: m.SavedPage })));
+const OffersPage = lazy(() => import('./components/SubPages').then((m) => ({ default: m.OffersPage })));
+const PurchasesPage = lazy(() => import('./components/SubPages').then((m) => ({ default: m.PurchasesPage })));
+const AccountHealthPage = lazy(() => import('./components/SubPages').then((m) => ({ default: m.AccountHealthPage })));
+const FriendsPage = lazy(() => import('./components/SubPages').then((m) => ({ default: m.FriendsPage })));
+const AccountSettingsPage = lazy(() => import('./components/SubPages').then((m) => ({ default: m.AccountSettingsPage })));
+const HelpLegalPage = lazy(() => import('./components/SubPages').then((m) => ({ default: m.HelpLegalPage })));
 
 interface ToastState {
   show: boolean;
@@ -2017,6 +2018,13 @@ export default function App() {
       )}
 
       {/* Main View Display Area */}
+      <Suspense
+        fallback={
+          <div className="flex-1 flex items-center justify-center bg-[#E4FCD6]/40">
+            <div className="w-8 h-8 rounded-full border-3 border-[#14532D]/20 border-t-[#14532D] animate-spin" />
+          </div>
+        }
+      >
       <main className="flex-1 overflow-hidden relative flex flex-col">
         {role === 'buyer' &&
           currentUser.buyerOnboardingCompleted === false &&
@@ -3718,6 +3726,7 @@ export default function App() {
         </span>
         <span className="text-xs font-bold">{toast.message}</span>
       </div>
+      </Suspense>
     </div>
   );
 }

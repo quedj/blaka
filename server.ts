@@ -2,6 +2,7 @@ import 'dotenv/config';
 import express from 'express';
 import crypto from 'crypto';
 import fs from 'fs';
+import https from 'https';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
 import agoraTokenPkg from 'agora-token';
@@ -37,6 +38,7 @@ import {
   sendWelcomeEmail,
   sendSellerApprovalEmail,
   sendSellerRejectionEmail,
+  sendAccountDeletedEmail,
   sendContactNotificationEmail,
   escapeHtml,
 } from './server/brevoEmail';
@@ -126,7 +128,7 @@ function sanitizeStorefrontConfig(raw: any): any {
 
 async function ensureAuthUserInDb(auth: Awaited<ReturnType<typeof authenticateRequest>>) {
   if (!auth.ok || auth.isServerAdminToken) return null;
-  return repo.upsertUserFromAuth({
+  const { user, isNew } = await repo.upsertUserFromAuthWithStatus({
     userId: auth.userId,
     email: auth.email,
     fullName: auth.fullName,
@@ -134,6 +136,16 @@ async function ensureAuthUserInDb(auth: Awaited<ReturnType<typeof authenticateRe
     avatarUrl: auth.avatarUrl,
     isAdmin: auth.isAdmin,
   });
+  if (isNew && user?.email) {
+    sendWelcomeEmail(
+      user.email,
+      user.full_name || auth.fullName,
+      user.handle || auth.handle
+    ).catch((err) => {
+      console.error('[Brevo] Signup welcome automation error:', err?.message || err);
+    });
+  }
+  return user;
 }
 
 async function requireAdmin(req: express.Request, res: express.Response) {
@@ -156,6 +168,37 @@ async function requireAdmin(req: express.Request, res: express.Response) {
 async function startServer() {
   const app = express();
   const PORT = Number(process.env.PORT || 3000);
+
+  // Trust reverse proxy headers (Cloudflare / Render / Railway / Nginx) for HTTPS detection
+  app.set('trust proxy', 1);
+  app.disable('x-powered-by');
+
+  // Enforce HTTPS in production (when behind a TLS-terminating proxy) + baseline security headers
+  app.use((req, res, next) => {
+    const forwardedProto = String(req.headers['x-forwarded-proto'] || '')
+      .split(',')[0]
+      .trim()
+      .toLowerCase();
+    const isSecure = Boolean(req.secure || forwardedProto === 'https');
+    const host = String(req.headers.host || '').toLowerCase();
+    const isLocalHost =
+      host.startsWith('localhost') ||
+      host.startsWith('127.0.0.1') ||
+      host.startsWith('[::1]');
+
+    if (process.env.NODE_ENV === 'production' && !isSecure && !isLocalHost && host) {
+      return res.redirect(301, `https://${req.headers.host}${req.originalUrl}`);
+    }
+
+    if (isSecure) {
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
+    }
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=()');
+    next();
+  });
 
   app.use(express.json({ limit: '16mb' }));
   app.use(express.urlencoded({ extended: true, limit: '16mb' }));
@@ -221,9 +264,13 @@ async function startServer() {
   // =========================================================================
   // 1. HEALTH & STACK STATUS
   // =========================================================================
-  app.get('/api/health', (_req, res) => {
+  app.get('/api/health', (req, res) => {
     const brevo = getBrevoConfig();
     const neonSchema = getNeonSchemaStatus();
+    const forwardedProto = String(req.headers['x-forwarded-proto'] || '')
+      .split(',')[0]
+      .trim()
+      .toLowerCase();
     res.json({
       ok: true,
       service: 'blaka-api',
@@ -246,6 +293,7 @@ async function startServer() {
         brevoMode: brevo.mode,
         brevoSmtpHost: brevo.smtpHost,
         brevoSmtpPort: brevo.smtpPort,
+        httpsActive: Boolean(req.secure || forwardedProto === 'https'),
         primaryAdminHandle: getPrimaryAdminHandle(),
       },
       timestamp: new Date().toISOString(),
@@ -341,12 +389,36 @@ async function startServer() {
   app.get('/api/profile/me', handleGetAuthoritativeProfile);
   app.post('/api/profile/me', handleGetAuthoritativeProfile);
 
-  app.get('/api/profiles', async (_req, res) => {
+  app.get('/api/profiles', async (req, res) => {
     try {
+      const auth = await authenticateRequest(req);
+      let isAdminCaller = Boolean(auth.ok && (auth.isAdmin || auth.isServerAdminToken));
+      if (!isAdminCaller && auth.ok) {
+        const callerRow = await repo.getUserById(auth.userId);
+        if (callerRow && String(callerRow.role).toLowerCase() === 'admin') {
+          isAdminCaller = true;
+        }
+      }
       const rows = await repo.listUsers();
+      const mapped = rows.map((row) => {
+        const profile = mapUserRowToPlatformUser(row);
+        if (isAdminCaller) return profile;
+        return {
+          ...profile,
+          email: '',
+          phone: '',
+          sellerApplication: profile.sellerApplication
+            ? {
+                storeName: profile.sellerApplication.storeName,
+                storeBio: profile.sellerApplication.storeBio,
+                category: profile.sellerApplication.category,
+              }
+            : null,
+        };
+      });
       return res.json({
         ok: true,
-        profiles: rows.map(mapUserRowToPlatformUser),
+        profiles: mapped,
       });
     } catch (err: any) {
       return res.status(500).json({ ok: false, error: err?.message || 'Failed to load profiles.' });
@@ -423,10 +495,6 @@ async function startServer() {
         onboardingPatch.preferred_courier = req.body.preferredCourier.trim().slice(0, 60);
       }
       const updated = await repo.updateUser(auth.userId, onboardingPatch);
-
-      if (auth.email) {
-        sendWelcomeEmail(auth.email, auth.fullName, auth.handle).catch(() => {});
-      }
 
       return res.json({ ok: true, profile: mapUserRowToCurrentUser(updated) });
     } catch (err: any) {
@@ -537,8 +605,21 @@ async function startServer() {
     try {
       const auth = await authenticateRequest(req);
       if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
+      const existingUser = await repo.getUserById(auth.userId);
       await repo.deleteUser(auth.userId);
-      return res.json({ ok: true });
+
+      const targetEmail = existingUser?.email || auth.email;
+      let emailSent = false;
+      if (targetEmail) {
+        const emailRes = await sendAccountDeletedEmail(
+          targetEmail,
+          existingUser?.full_name || auth.fullName,
+          existingUser?.handle || auth.handle
+        );
+        emailSent = emailRes.ok;
+      }
+
+      return res.json({ ok: true, emailSent });
     } catch (err: any) {
       return res.status(500).json({ ok: false, error: err?.message || 'Failed to delete profile.' });
     }
@@ -1481,8 +1562,23 @@ async function startServer() {
       }
 
       if (action === 'delete_user') {
-        await repo.deleteUser(String(payload.userId || ''));
-        return res.json({ ok: true });
+        const userId = String(payload.userId || '');
+        const existingUser = await repo.getUserById(userId);
+        await repo.deleteUser(userId);
+
+        let emailSent = false;
+        let emailError: string | undefined;
+        if (existingUser?.email) {
+          const emailRes = await sendAccountDeletedEmail(
+            existingUser.email,
+            existingUser.full_name,
+            existingUser.handle
+          );
+          emailSent = emailRes.ok;
+          emailError = emailRes.ok ? undefined : emailRes.error;
+        }
+
+        return res.json({ ok: true, emailSent, emailError });
       }
 
       if (action === 'toggle_stream_live') {
@@ -1574,6 +1670,18 @@ async function startServer() {
       smtpPort: cfg.smtpPort,
       smtpUser: cfg.smtpUser,
       from: cfg.from,
+      listAutomationsOnly: cfg.listAutomationsOnly,
+      templates: {
+        welcome: cfg.welcomeTemplateId,
+        sellers: cfg.sellersTemplateId,
+        deleted: cfg.deletedTemplateId,
+      },
+      lists: {
+        welcome: cfg.welcomeListId,
+        sellers: cfg.sellersListId,
+        deleted: cfg.deletedListId,
+        allUsers: cfg.allUsersListId,
+      },
     });
   });
 
@@ -1818,22 +1926,56 @@ Respond ONLY with raw JSON:
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distPath));
+    app.use(
+      express.static(distPath, {
+        maxAge: '7d',
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith('index.html')) {
+            res.setHeader('Cache-Control', 'no-cache');
+          }
+        },
+      })
+    );
     app.get('*', (_req, res) => {
+      res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const httpsKeyPath = String(process.env.HTTPS_KEY_PATH || '').trim();
+  const httpsCertPath = String(process.env.HTTPS_CERT_PATH || '').trim();
+  const hasNativeTls = Boolean(
+    httpsKeyPath &&
+      httpsCertPath &&
+      fs.existsSync(httpsKeyPath) &&
+      fs.existsSync(httpsCertPath)
+  );
+
+  const onListening = () => {
     const brevo = getBrevoConfig();
+    const protocol = hasNativeTls ? 'https' : 'http';
     console.log(
-      `[Blaka] Server listening on http://localhost:${PORT} (DB: ${
-        isNeonConfigured() ? 'Neon PostgreSQL' : 'Local Preview'
-      }, Storage: ${isR2Configured() ? 'Cloudflare R2' : 'Local Uploads'}, Email: ${
-        brevo.configured ? `Brevo (${brevo.mode})` : 'Unconfigured'
-      })`
+      `[Blaka] Server listening on ${protocol}://localhost:${PORT} (TLS: ${
+        hasNativeTls ? 'Native HTTPS' : 'Proxy-terminated'
+      }, DB: ${isNeonConfigured() ? 'Neon PostgreSQL' : 'Local Preview'}, Storage: ${
+        isR2Configured() ? 'Cloudflare R2' : 'Local Uploads'
+      }, Email: ${brevo.configured ? `Brevo (${brevo.mode})` : 'Unconfigured'})`
     );
-  });
+  };
+
+  if (hasNativeTls) {
+    https
+      .createServer(
+        {
+          key: fs.readFileSync(httpsKeyPath),
+          cert: fs.readFileSync(httpsCertPath),
+        },
+        app
+      )
+      .listen(PORT, '0.0.0.0', onListening);
+  } else {
+    app.listen(PORT, '0.0.0.0', onListening);
+  }
 }
 
 startServer().catch((err) => {

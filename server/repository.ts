@@ -238,14 +238,14 @@ async function withNeon<T>(
 
 export const repo = {
   // ---------------- USERS / PROFILES ----------------
-  async upsertUserFromAuth(auth: {
+  async upsertUserFromAuthWithStatus(auth: {
     userId: string;
     email: string;
     fullName: string;
     handle: string;
     avatarUrl?: string;
     isAdmin?: boolean;
-  }) {
+  }): Promise<{ user: any; isNew: boolean }> {
     const cleanHandle = normalizeHandle(auth.handle);
     const cleanEmail = String(auth.email || '').trim().toLowerCase();
     const primaryAdminEmail = String(process.env.ADMIN_EMAIL || 'tr16945@gmail.com')
@@ -289,7 +289,7 @@ export const repo = {
             WHERE id = ${row.id}
             RETURNING *
           `;
-          return updated[0] || row;
+          return { user: updated[0] || row, isNew: false };
         }
         const inserted = await sql`
           INSERT INTO users (
@@ -307,7 +307,7 @@ export const repo = {
           )
           RETURNING *
         `;
-        return inserted[0];
+        return { user: inserted[0], isNew: true };
       },
       () => {
         const store = readLocalStore();
@@ -335,7 +335,7 @@ export const repo = {
           existing.updated_at = new Date().toISOString();
           store.users[existing.id] = existing;
           writeLocalStore(store);
-          return existing;
+          return { user: existing, isNew: false };
         }
         const created = {
           id: auth.userId,
@@ -374,9 +374,21 @@ export const repo = {
         };
         store.users[auth.userId] = created;
         writeLocalStore(store);
-        return created;
+        return { user: created, isNew: true };
       }
     );
+  },
+
+  async upsertUserFromAuth(auth: {
+    userId: string;
+    email: string;
+    fullName: string;
+    handle: string;
+    avatarUrl?: string;
+    isAdmin?: boolean;
+  }) {
+    const { user } = await this.upsertUserFromAuthWithStatus(auth);
+    return user;
   },
 
   async getUserById(userId: string) {

@@ -608,7 +608,7 @@ export function InboxPage({ onNavigate, showToast, currentUser }: SubPageProps) 
 export function ReferFriendsPage({ onNavigate, showToast, currentUser }: SubPageProps) {
   const [copied, setCopied] = useState(false);
   const cleanHandle = (currentUser?.handle || 'member').replace(/^@/, '').toLowerCase() || 'member';
-  const referralLink = `${typeof window !== 'undefined' ? window.location.origin : 'https://shop4x.live'}/?invite=${cleanHandle}`;
+  const referralLink = `${typeof window !== 'undefined' ? window.location.origin : 'https://blaka.co.za'}/?invite=${cleanHandle}`;
 
   const handleCopy = () => {
     navigator.clipboard?.writeText(referralLink);

@@ -145,7 +145,7 @@ export default function AgoraSettingsModal({
               type="text"
               value={channelInput}
               onChange={(e) => setChannelInput(e.target.value)}
-              placeholder="e.g. shop4x-live-drop"
+              placeholder="e.g. blaka-live-drop"
               className="w-full text-xs font-mono px-3 py-2 bg-neutral-100 border border-neutral-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500"
             />
           </div>

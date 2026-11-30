@@ -3,12 +3,12 @@ import { UserRole, AppView, CurrentUser, LiveStream, PlatformReview } from '../t
 import { MACRO_CATEGORIES } from '../services/mockBackend';
 import {
   ArrowRight,
-  ArrowUpRight,
   Store,
   Share2,
   Star,
 } from 'lucide-react';
 import MobileExploreStack from './MobileExploreStack';
+import HowBuyingWorksSection from './HowBuyingWorksSection';
 import SiteFooter from './SiteFooter';
 
 interface OnboardingFlowProps {
@@ -437,67 +437,20 @@ export default function OnboardingFlow({
         </section>
 
         {/* ========================================================= */}
-        {/* SECTION 4: HOW BUYING WORKS                               */}
+        {/* SECTION 4: HOW BUYING WORKS (Fanned Deck UI + Hover)      */}
         {/* ========================================================= */}
-        <section
-          id="how-it-works"
-          className="w-full bg-[#E4FCD6]/60 py-16 sm:py-24 px-5 sm:px-10 lg:px-16 border-t border-[#14532D]/10"
-        >
-          <div className="max-w-6xl mx-auto space-y-10">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div className="space-y-2">
-                <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[#14532D]">
-                  How Buying Works
-                </p>
-                <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-[#0A0A0A]">
-                  Four steps from stream to doorstep
-                </h2>
-              </div>
-              <p className="text-xs sm:text-sm text-[#14532D]/85 max-w-md font-medium">
-                Transparent bidding rules, verified auction rooms, and automated courier tracking across South Africa.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {[
-                {
-                  step: '01',
-                  title: 'Create Your Account',
-                  desc: 'Sign up free as a Buyer with email or Google, verify your inbox, and set your preferred SA courier.',
-                },
-                {
-                  step: '02',
-                  title: 'Browse Live Rooms',
-                  desc: 'Watch live video streams openly anytime and see what is Up Next before bidding opens.',
-                },
-                {
-                  step: '03',
-                  title: 'Escrow & Courier Dispatch',
-                  desc: 'When you win, funds lock safely in escrow while the seller ships via PUDO Smart Locker or The Courier Guy.',
-                },
-                {
-                  step: '04',
-                  title: 'Inspect & Confirm Delivery',
-                  desc: 'Check your parcel on arrival to release seller funds—or apply anytime to host your own live drops.',
-                },
-              ].map((item) => (
-                <div
-                  key={item.step}
-                  className="bg-white rounded-3xl border border-[#14532D]/12 p-6 flex flex-col justify-between space-y-4 hover:border-[#0A0A0A] transition-colors"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-xl font-black text-[#14532D]">{item.step}</span>
-                    <ArrowUpRight className="w-4 h-4 text-[#14532D]/60" />
-                  </div>
-                  <div className="space-y-1.5">
-                    <h3 className="text-sm font-black text-[#0A0A0A]">{item.title}</h3>
-                    <p className="text-xs text-neutral-600 leading-relaxed">{item.desc}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+        <HowBuyingWorksSection
+          isAuthenticated={isAuthenticated}
+          onPrimaryAction={() => {
+            if (isAuthenticated) {
+              onNavigate('home');
+            } else if (onOpenSignup) {
+              onOpenSignup();
+            } else {
+              onNavigate('signup');
+            }
+          }}
+        />
 
         {/* ========================================================= */}
         {/* SECTION 5: PLATFORM REVIEWS (HIDDEN UNTIL >= 1 REVIEW)    */}

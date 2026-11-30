@@ -209,7 +209,7 @@ export default function BuyerCheckout({
 
   const handleShareWinCard = () => {
     navigator.clipboard?.writeText(
-      `🏆 I just won ${activeItem.title} on Blaka for R ${activeItem.price.toLocaleString()}! Where X marks the rare grail find: https://shop4x.live`
+      `🏆 I just won ${activeItem.title} on Blaka for R ${activeItem.price.toLocaleString()}! Shop live South African drops: https://blaka.co.za`
     );
     showToast('Win Card summary copied to clipboard! Share on X / WhatsApp.', 'share');
   };

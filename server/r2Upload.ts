@@ -67,6 +67,18 @@ async function putObjectToR2(
 ): Promise<R2UploadServerResult> {
   const cfg = getR2Config();
   let host = `${cfg.accountId}.r2.cloudflarestorage.com`;
+  if (/^https?:\/\//i.test(cfg.accountId) || cfg.accountId.includes('.r2.cloudflarestorage.com')) {
+    try {
+      const parsedAcc = new URL(
+        /^https?:\/\//i.test(cfg.accountId) ? cfg.accountId : `https://${cfg.accountId}`
+      );
+      if (parsedAcc.hostname.endsWith('.r2.cloudflarestorage.com')) {
+        host = parsedAcc.hostname;
+      }
+    } catch {
+      // fall back to default R2 host
+    }
+  }
   if (cfg.endpoint) {
     try {
       const parsed = new URL(

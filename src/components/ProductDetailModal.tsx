@@ -40,7 +40,7 @@ export default function ProductDetailModal({
 
   const handleShare = () => {
     if (navigator.clipboard) {
-      navigator.clipboard.writeText(`https://shop4x.live/lot/${lot.id}`);
+      navigator.clipboard.writeText(`https://blaka.co.za/lot/${lot.id}`);
       showToast('Lot link copied to clipboard!', 'share');
     }
   };

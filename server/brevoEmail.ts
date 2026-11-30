@@ -11,7 +11,17 @@ export interface BrevoEmailParams {
 export interface BrevoEmailResult {
   ok: boolean;
   id?: string;
-  provider: 'brevo-smtp' | 'brevo-api' | 'unconfigured';
+  provider: 'brevo-smtp' | 'brevo-api' | 'brevo-automation' | 'unconfigured';
+  templateId?: number;
+  listSynced?: boolean;
+  listSyncError?: string;
+  error?: string;
+}
+
+export interface BrevoContactSyncResult {
+  ok: boolean;
+  listIds: number[];
+  unlinkedListIds?: number[];
   error?: string;
 }
 
@@ -22,6 +32,22 @@ export function escapeHtml(input: unknown): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+function parseOptionalPositiveInt(value: unknown): number | null {
+  const num = Number(String(value ?? '').trim());
+  if (!Number.isInteger(num) || num <= 0) return null;
+  return num;
+}
+
+function splitFullName(fullName?: string): { firstName: string; lastName: string } {
+  const cleaned = String(fullName || '').trim().replace(/\s+/g, ' ');
+  if (!cleaned) return { firstName: '', lastName: '' };
+  const parts = cleaned.split(' ');
+  return {
+    firstName: parts[0] || '',
+    lastName: parts.slice(1).join(' '),
+  };
 }
 
 function parseFromHeader(rawFrom: string): { name: string; email: string } {
@@ -68,6 +94,25 @@ export function getBrevoConfig() {
       'Blaka <noreply@blaka.co.za>'
   ).trim();
 
+  // Brevo lifecycle lists & templates
+  const welcomeListId =
+    parseOptionalPositiveInt(process.env.BREVO_WELCOME_LIST_ID) ??
+    parseOptionalPositiveInt(process.env.BREVO_NEW_ACCOUNTS_LIST_ID);
+  const welcomeTemplateId = parseOptionalPositiveInt(process.env.BREVO_WELCOME_TEMPLATE_ID);
+
+  const sellersListId = parseOptionalPositiveInt(process.env.BREVO_SELLERS_LIST_ID);
+  const sellersTemplateId = parseOptionalPositiveInt(process.env.BREVO_SELLERS_TEMPLATE_ID);
+
+  const deletedListId = parseOptionalPositiveInt(process.env.BREVO_DELETED_LIST_ID);
+  const deletedTemplateId = parseOptionalPositiveInt(process.env.BREVO_DELETED_TEMPLATE_ID);
+
+  const allUsersListId = parseOptionalPositiveInt(process.env.BREVO_ALL_USERS_LIST_ID);
+
+  const listAutomationsOnly =
+    String(process.env.BREVO_LIST_AUTOMATIONS_ONLY || '')
+      .trim()
+      .toLowerCase() === 'true';
+
   const smtpConfigured = Boolean(smtpHost && smtpUser && smtpPass.length > 5);
   const apiConfigured = apiKey.length > 5;
   const configured = smtpConfigured || apiConfigured;
@@ -88,6 +133,14 @@ export function getBrevoConfig() {
     smtpPass,
     apiKey,
     from,
+    welcomeListId,
+    welcomeTemplateId,
+    sellersListId,
+    sellersTemplateId,
+    deletedListId,
+    deletedTemplateId,
+    allUsersListId,
+    listAutomationsOnly,
   };
 }
 
@@ -181,6 +234,184 @@ async function sendViaBrevoApi(
   }
 }
 
+export async function syncBrevoContact(params: {
+  email: string;
+  name?: string;
+  listIds?: Array<number | null | undefined>;
+  unlinkListIds?: Array<number | null | undefined>;
+  attributes?: Record<string, string | number | boolean>;
+}): Promise<BrevoContactSyncResult> {
+  const cfg = getBrevoConfig();
+  const cleanEmail = String(params.email || '').trim().toLowerCase();
+  const listIds = Array.from(
+    new Set((params.listIds || []).filter((id): id is number => typeof id === 'number' && id > 0))
+  );
+  const unlinkListIds = Array.from(
+    new Set(
+      (params.unlinkListIds || []).filter(
+        (id): id is number => typeof id === 'number' && id > 0 && !listIds.includes(id)
+      )
+    )
+  );
+
+  if (!cfg.apiConfigured) {
+    return {
+      ok: false,
+      listIds,
+      error: 'BREVO_API_KEY is not configured; contact list sync skipped.',
+    };
+  }
+  if (!cleanEmail) {
+    return { ok: false, listIds, error: 'Contact email is required.' };
+  }
+
+  const { firstName, lastName } = splitFullName(params.name);
+  const attributes: Record<string, string | number | boolean> = {
+    ...(firstName ? { FIRSTNAME: firstName } : {}),
+    ...(lastName ? { LASTNAME: lastName } : {}),
+    ...(params.attributes || {}),
+  };
+
+  let addOk = listIds.length === 0;
+  let addError: string | undefined;
+
+  if (listIds.length > 0 || Object.keys(attributes).length > 0) {
+    try {
+      const res = await fetch('https://api.brevo.com/v3/contacts', {
+        method: 'POST',
+        headers: {
+          'api-key': cfg.apiKey,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          email: cleanEmail,
+          updateEnabled: true,
+          ...(Object.keys(attributes).length > 0 ? { attributes } : {}),
+          ...(listIds.length > 0 ? { listIds } : {}),
+        }),
+      });
+
+      if (res.ok || res.status === 204) {
+        addOk = true;
+      } else {
+        const data = await res.json().catch(() => ({}));
+        addOk = false;
+        addError = data?.message || data?.code || `Brevo Contacts API returned HTTP ${res.status}`;
+      }
+    } catch (err: any) {
+      addOk = false;
+      addError = err?.message || 'Network error while syncing Brevo contact.';
+    }
+  }
+
+  const unlinked: number[] = [];
+  if (unlinkListIds.length > 0) {
+    try {
+      const res = await fetch(
+        `https://api.brevo.com/v3/contacts/${encodeURIComponent(cleanEmail)}`,
+        {
+          method: 'PUT',
+          headers: {
+            'api-key': cfg.apiKey,
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            ...(Object.keys(attributes).length > 0 ? { attributes } : {}),
+            unlinkListIds,
+          }),
+        }
+      );
+      if (res.ok || res.status === 204) {
+        unlinked.push(...unlinkListIds);
+      }
+    } catch {
+      // Non-fatal: contact may not exist yet in Brevo
+    }
+  }
+
+  return {
+    ok: addOk,
+    listIds,
+    ...(unlinked.length > 0 ? { unlinkedListIds: unlinked } : {}),
+    ...(addError ? { error: addError } : {}),
+  };
+}
+
+export async function sendBrevoTemplateEmail(params: {
+  to: string;
+  name?: string;
+  templateId: number;
+  params?: Record<string, unknown>;
+  replyTo?: string;
+}): Promise<BrevoEmailResult> {
+  const cfg = getBrevoConfig();
+  if (!cfg.apiConfigured) {
+    return {
+      ok: false,
+      provider: 'unconfigured',
+      templateId: params.templateId,
+      error: 'BREVO_API_KEY is required to send Brevo template emails.',
+    };
+  }
+
+  const cleanTo = String(params.to || '').trim();
+  if (!cleanTo) {
+    return {
+      ok: false,
+      provider: 'brevo-api',
+      templateId: params.templateId,
+      error: 'Recipient email address is required.',
+    };
+  }
+
+  try {
+    const sender = parseFromHeader(cfg.from);
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': cfg.apiKey,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        sender,
+        to: [{ email: cleanTo, ...(params.name ? { name: params.name } : {}) }],
+        templateId: params.templateId,
+        ...(params.params && Object.keys(params.params).length > 0
+          ? { params: params.params }
+          : {}),
+        ...(params.replyTo ? { replyTo: { email: params.replyTo } } : {}),
+      }),
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return {
+        ok: false,
+        provider: 'brevo-api',
+        templateId: params.templateId,
+        error: data?.message || data?.code || `Brevo Template API returned HTTP ${res.status}`,
+      };
+    }
+
+    return {
+      ok: true,
+      id: data?.messageId ? String(data.messageId) : undefined,
+      provider: 'brevo-api',
+      templateId: params.templateId,
+    };
+  } catch (err: any) {
+    return {
+      ok: false,
+      provider: 'brevo-api',
+      templateId: params.templateId,
+      error: err?.message || 'Network error while calling Brevo Template API.',
+    };
+  }
+}
+
 export async function sendBrevoEmail(params: BrevoEmailParams): Promise<BrevoEmailResult> {
   const cfg = getBrevoConfig();
   if (!cfg.configured) {
@@ -224,56 +455,187 @@ export async function sendBrevoEmail(params: BrevoEmailParams): Promise<BrevoEma
   };
 }
 
-export async function sendWelcomeEmail(to: string, name: string, handle: string) {
-  const safeName = escapeHtml(name || 'Collector');
-  const safeHandle = escapeHtml(handle || '@member');
-  const appUrl = escapeHtml(process.env.APP_URL || 'https://blaka.co.za');
+async function dispatchLifecycleAutomation(options: {
+  to: string;
+  name?: string;
+  listIds: Array<number | null | undefined>;
+  unlinkListIds?: Array<number | null | undefined>;
+  templateId: number | null;
+  templateParams: Record<string, unknown>;
+  fallbackEmail: BrevoEmailParams;
+}): Promise<BrevoEmailResult> {
+  const cfg = getBrevoConfig();
+  const hasListTargets = options.listIds.some((id) => typeof id === 'number' && id > 0);
+  const hasUnlinkTargets = (options.unlinkListIds || []).some(
+    (id) => typeof id === 'number' && id > 0
+  );
 
-  return sendBrevoEmail({
+  let listSync: BrevoContactSyncResult | null = null;
+  if (cfg.apiConfigured && (hasListTargets || hasUnlinkTargets)) {
+    listSync = await syncBrevoContact({
+      email: options.to,
+      name: options.name,
+      listIds: options.listIds,
+      unlinkListIds: options.unlinkListIds,
+    });
+  }
+
+  // When Brevo list-entry automations already send the email and the contact was added to the list,
+  // skip sending a second direct transactional email to prevent duplicates.
+  if (cfg.listAutomationsOnly && hasListTargets && listSync?.ok) {
+    return {
+      ok: true,
+      provider: 'brevo-automation',
+      listSynced: true,
+    };
+  }
+
+  // Prefer the configured Brevo Template ID via Transactional API v3
+  if (cfg.apiConfigured && options.templateId) {
+    const tplRes = await sendBrevoTemplateEmail({
+      to: options.to,
+      name: options.name,
+      templateId: options.templateId,
+      params: options.templateParams,
+    });
+    if (tplRes.ok) {
+      return {
+        ...tplRes,
+        listSynced: listSync?.ok,
+        ...(listSync && !listSync.ok ? { listSyncError: listSync.error } : {}),
+      };
+    }
+  }
+
+  // Fallback to Brevo SMTP relay / inline HTML if template ID is unset or API call fails
+  const fallbackRes = await sendBrevoEmail(options.fallbackEmail);
+  return {
+    ...fallbackRes,
+    listSynced: listSync?.ok,
+    ...(listSync && !listSync.ok ? { listSyncError: listSync.error } : {}),
+  };
+}
+
+export async function sendWelcomeEmail(to: string, name: string, handle: string) {
+  const cfg = getBrevoConfig();
+  const displayName = name || 'Collector';
+  const { firstName } = splitFullName(displayName);
+  const safeName = escapeHtml(displayName);
+  const safeHandle = escapeHtml(handle || '@member');
+  const rawAppUrl = process.env.APP_URL || 'https://blaka.co.za';
+  const appUrl = escapeHtml(rawAppUrl);
+
+  return dispatchLifecycleAutomation({
     to,
-    subject: 'Welcome to Blaka — Your Account is Ready',
-    html: `
-      <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #0a0a0a;">
-        <h2 style="color: #14532D; margin-bottom: 12px;">Welcome to Blaka, ${safeName}!</h2>
-        <p style="font-size: 14px; line-height: 1.6;">
-          Your buyer profile <strong>${safeHandle}</strong> is active. You can now watch live South African drops, place escrow-protected bids in ZAR, and explore seller storefronts.
-        </p>
-        <p style="margin-top: 20px;">
-          <a href="${appUrl}" style="display:inline-block;background:#14532D;color:#ffffff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:bold;">
-            Open Blaka Marketplace
-          </a>
-        </p>
-      </div>
-    `,
-    text: `Welcome to Blaka, ${name || 'Collector'} (${handle})! Visit ${process.env.APP_URL || 'https://blaka.co.za'} to start exploring live drops.`,
+    name: displayName,
+    listIds: [cfg.welcomeListId, cfg.allUsersListId],
+    templateId: cfg.welcomeTemplateId,
+    templateParams: {
+      name: displayName,
+      firstName: firstName || displayName,
+      handle: handle || '@member',
+      appUrl: rawAppUrl,
+      url: rawAppUrl,
+    },
+    fallbackEmail: {
+      to,
+      subject: 'Welcome to Blaka — Your Account is Ready',
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #0a0a0a;">
+          <h2 style="color: #14532D; margin-bottom: 12px;">Welcome to Blaka, ${safeName}!</h2>
+          <p style="font-size: 14px; line-height: 1.6;">
+            Your buyer profile <strong>${safeHandle}</strong> is active. You can now watch live South African drops, place escrow-protected bids in ZAR, and explore seller storefronts.
+          </p>
+          <p style="margin-top: 20px;">
+            <a href="${appUrl}" style="display:inline-block;background:#14532D;color:#ffffff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:bold;">
+              Open Blaka Marketplace
+            </a>
+          </p>
+        </div>
+      `,
+      text: `Welcome to Blaka, ${displayName} (${handle})! Visit ${rawAppUrl} to start exploring live drops.`,
+    },
   });
 }
 
 export async function sendSellerApprovalEmail(to: string, name: string, storeName?: string) {
-  const safeName = escapeHtml(name || 'Seller');
+  const cfg = getBrevoConfig();
+  const displayName = name || 'Seller';
+  const { firstName } = splitFullName(displayName);
+  const safeName = escapeHtml(displayName);
   const safeStore = escapeHtml(storeName || 'Your Blaka Storefront');
-  const appUrl = escapeHtml(process.env.APP_URL || 'https://blaka.co.za');
+  const rawAppUrl = process.env.APP_URL || 'https://blaka.co.za';
+  const appUrl = escapeHtml(rawAppUrl);
 
-  return sendBrevoEmail({
+  return dispatchLifecycleAutomation({
     to,
-    subject: 'You are Approved to Sell on Blaka!',
-    html: `
-      <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #0a0a0a;">
-        <h2 style="color: #14532D; margin-bottom: 12px;">Congratulations, ${safeName}!</h2>
-        <p style="font-size: 14px; line-height: 1.6;">
-          Your seller application for <strong>${safeStore}</strong> has been approved by the Blaka verification team.
-        </p>
-        <p style="font-size: 14px; line-height: 1.6;">
-          You now have full access to <strong>Seller Studio</strong>, custom storefront templates, live auction scheduling, and instant ZAR catalog listings.
-        </p>
-        <p style="margin-top: 20px;">
-          <a href="${appUrl}" style="display:inline-block;background:#14532D;color:#ffffff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:bold;">
-            Launch Seller Studio
-          </a>
-        </p>
-      </div>
-    `,
-    text: `Congratulations ${name || 'Seller'}! Your seller application for ${storeName || 'your storefront'} has been approved on Blaka.`,
+    name: displayName,
+    listIds: [cfg.sellersListId],
+    templateId: cfg.sellersTemplateId,
+    templateParams: {
+      name: displayName,
+      firstName: firstName || displayName,
+      storeName: storeName || 'Your Blaka Storefront',
+      appUrl: rawAppUrl,
+      url: rawAppUrl,
+    },
+    fallbackEmail: {
+      to,
+      subject: 'You are Approved to Sell on Blaka!',
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #0a0a0a;">
+          <h2 style="color: #14532D; margin-bottom: 12px;">Congratulations, ${safeName}!</h2>
+          <p style="font-size: 14px; line-height: 1.6;">
+            Your seller application for <strong>${safeStore}</strong> has been approved by the Blaka verification team.
+          </p>
+          <p style="font-size: 14px; line-height: 1.6;">
+            You now have full access to <strong>Seller Studio</strong>, custom storefront templates, live auction scheduling, and instant ZAR catalog listings.
+          </p>
+          <p style="margin-top: 20px;">
+            <a href="${appUrl}" style="display:inline-block;background:#14532D;color:#ffffff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:bold;">
+              Launch Seller Studio
+            </a>
+          </p>
+        </div>
+      `,
+      text: `Congratulations ${displayName}! Your seller application for ${storeName || 'your storefront'} has been approved on Blaka.`,
+    },
+  });
+}
+
+export async function sendAccountDeletedEmail(to: string, name?: string, handle?: string) {
+  const cfg = getBrevoConfig();
+  const displayName = name || 'Member';
+  const { firstName } = splitFullName(displayName);
+  const safeName = escapeHtml(displayName);
+  const rawAppUrl = process.env.APP_URL || 'https://blaka.co.za';
+
+  return dispatchLifecycleAutomation({
+    to,
+    name: displayName,
+    listIds: [cfg.deletedListId],
+    unlinkListIds: [cfg.welcomeListId, cfg.sellersListId, cfg.allUsersListId],
+    templateId: cfg.deletedTemplateId,
+    templateParams: {
+      name: displayName,
+      firstName: firstName || displayName,
+      handle: handle || '',
+      appUrl: rawAppUrl,
+      url: rawAppUrl,
+    },
+    fallbackEmail: {
+      to,
+      subject: 'Sad to see you leave Blaka',
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #0a0a0a;">
+          <h2 style="color: #0a0a0a; margin-bottom: 12px;">Goodbye, ${safeName}</h2>
+          <p style="font-size: 14px; line-height: 1.6;">
+            Your Blaka account has been deleted as requested. We're sad to see you go — you're always welcome back anytime.
+          </p>
+        </div>
+      `,
+      text: `Goodbye ${displayName}. Your Blaka account has been deleted. You're always welcome back anytime.`,
+    },
   });
 }
 
