@@ -496,7 +496,7 @@ export const DEFAULT_LIVE_STREAMS: LiveStream[] = [
     category: 'The Market',
     subcategory: "Men's Apparel",
     macroCategory: 'market_live',
-    thumbnailUrl: '/assets/aistudio/Seller_showing_vintage_jacket_e011b7c3_1080p_c632b291.mp4',
+    thumbnailUrl: 'https://pub-f9b4281225b243478dd20017894c3cab.r2.dev/showcase/Seller_showing_vintage_jacket_e011b7c3_1080p_c632b291.mp4',
     viewerCount: 4300,
     followersCount: 28400,
     isLive: true,

@@ -1,0 +1,33 @@
+{
+  "appId": "za.co.blaka.app",
+  "appName": "Blaka",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https",
+    "allowNavigation": [
+      "blaka.co.za",
+      "*.blaka.co.za",
+      "*.workers.dev",
+      "*.clerk.accounts.dev",
+      "*.clerk.com",
+      "checkout.paystack.com",
+      "*.paystack.co"
+    ]
+  },
+  "android": {
+    "backgroundColor": "#E4FCD6",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1400,
+      "launchAutoHide": true,
+      "backgroundColor": "#E4FCD6",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "backgroundColor": "#E4FCD6",
+      "style": "LIGHT"
+    }
+  }
+}

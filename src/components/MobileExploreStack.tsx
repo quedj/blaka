@@ -26,6 +26,8 @@ export interface MobileVideoItem {
   liveStream?: LiveStream;
 }
 
+const R2_SHOWCASE_BASE = 'https://pub-f9b4281225b243478dd20017894c3cab.r2.dev/showcase';
+
 export const BRAND_SHOWCASE_REELS: MobileVideoItem[] = [
   {
     id: 'showcase_creatives',
@@ -38,7 +40,7 @@ export const BRAND_SHOWCASE_REELS: MobileVideoItem[] = [
     headline: 'Johannesburg’s live video auction floor.',
     currentBidZAR: 0,
     bidCount: 0,
-    videoSrc: '/assets/aistudio/Artist_displaying_beaded_artwork_845621c6_1080p_267a32f7.mp4',
+    videoSrc: `${R2_SHOWCASE_BASE}/Artist_displaying_beaded_artwork_845621c6_1080p_267a32f7.mp4`,
     tag: 'Creatives',
     tagline: 'Watch real sellers showcase authentic pieces live, bid in ZAR, and win with escrow protection.',
     fallbackPoster: '',
@@ -54,7 +56,7 @@ export const BRAND_SHOWCASE_REELS: MobileVideoItem[] = [
     headline: 'Shop small-batch local makers live on camera.',
     currentBidZAR: 0,
     bidCount: 0,
-    videoSrc: '/assets/aistudio/Market_vendor_showcasing_spice_jars_f84748a7_1080p_f0e8c6c2.mp4',
+    videoSrc: `${R2_SHOWCASE_BASE}/Market_vendor_showcasing_spice_jars_f84748a7_1080p_f0e8c6c2.mp4`,
     tag: 'The Market',
     tagline: 'Meet verified South African vendors, ask questions in real time, and check out instantly.',
     fallbackPoster: '',
@@ -70,7 +72,7 @@ export const BRAND_SHOWCASE_REELS: MobileVideoItem[] = [
     headline: 'Rare sneakers & grails verified live on stream.',
     currentBidZAR: 0,
     bidCount: 0,
-    videoSrc: '/assets/aistudio/Man_showcasing_vintage_sneakers___cd29e42f_1080p_fffd4692.mp4',
+    videoSrc: `${R2_SHOWCASE_BASE}/Man_showcasing_vintage_sneakers___cd29e42f_1080p_fffd4692.mp4`,
     tag: 'The Vault',
     tagline: 'Inspect stitching, tags, and collector slabs up close in 9:16 video before every bid.',
     fallbackPoster: '',
@@ -86,7 +88,7 @@ export const BRAND_SHOWCASE_REELS: MobileVideoItem[] = [
     headline: 'Tap, bid & win flagship tech in real time.',
     currentBidZAR: 0,
     bidCount: 0,
-    videoSrc: '/assets/aistudio/Man_auctioning_smartphone_in_stream_461bed24_1080p_1__cfc4707a.mp4',
+    videoSrc: `${R2_SHOWCASE_BASE}/Man_auctioning_smartphone_in_stream_461bed24_1080p_1__cfc4707a.mp4`,
     tag: 'Tech Drops',
     tagline: 'Fast ZAR bidding with PUDO Smart Locker and The Courier Guy nationwide dispatch.',
     fallbackPoster: '',

@@ -28,7 +28,7 @@ export default function BecomeSellerBanner({
     >
       {!imgFailed ? (
         <img
-          src="/assets/aistudio/woman-promoting-cloths-from-thrift-store_2__3bc084d1.jpg"
+          src="https://pub-f9b4281225b243478dd20017894c3cab.r2.dev/showcase/woman-promoting-cloths-from-thrift-store_2__3bc084d1.jpg"
           alt="Creator promoting vintage clothes live on Blaka"
           referrerPolicy="no-referrer"
           onError={() => setImgFailed(true)}

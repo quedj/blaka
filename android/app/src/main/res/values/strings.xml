@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Blaka</string>
+    <string name="title_activity_main">Blaka</string>
+    <string name="package_name">za.co.blaka.app</string>
+    <string name="custom_url_scheme">za.co.blaka.app</string>
+</resources>

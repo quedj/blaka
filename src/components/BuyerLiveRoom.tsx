@@ -75,10 +75,10 @@ export interface ShopItem {
 }
 
 const BROADCAST_VIDEOS = [
-  '/assets/aistudio/Seller_showing_vintage_jacket_e011b7c3_1080p_c632b291.mp4',
-  '/assets/aistudio/Streetwear_seller_showing_sneake__aad30381_1080p_20e19582.mp4',
-  '/assets/aistudio/Man_auctioning_smartphone_in_stream_461bed24_1080p_1__cfc4707a.mp4',
-  '/assets/aistudio/Artist_displaying_beaded_artwork_845621c6_1080p_267a32f7.mp4',
+  'https://pub-f9b4281225b243478dd20017894c3cab.r2.dev/showcase/Seller_showing_vintage_jacket_e011b7c3_1080p_c632b291.mp4',
+  'https://pub-f9b4281225b243478dd20017894c3cab.r2.dev/showcase/Streetwear_seller_showing_sneake__aad30381_1080p_20e19582.mp4',
+  'https://pub-f9b4281225b243478dd20017894c3cab.r2.dev/showcase/Man_auctioning_smartphone_in_stream_461bed24_1080p_1__cfc4707a.mp4',
+  'https://pub-f9b4281225b243478dd20017894c3cab.r2.dev/showcase/Artist_displaying_beaded_artwork_845621c6_1080p_267a32f7.mp4',
 ];
 
 interface FloatingHeart {

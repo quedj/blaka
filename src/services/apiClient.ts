@@ -138,8 +138,13 @@ const API_BASE_URL = RAW_API_BASE
 
 function resolveApiUrl(url: string): string {
   if (/^https?:\/\//i.test(url)) return url;
-  // When running locally against the integrated Express + Vite server, prefer same-origin /api
+  const isCapacitorNative = Boolean(
+    typeof window !== 'undefined' && (window as any).Capacitor?.isNativePlatform?.()
+  );
+  // When running in a local desktop browser against Express + Vite, prefer same-origin /api.
+  // Inside Capacitor Android (https://localhost), always call the configured remote API_BASE_URL.
   if (
+    !isCapacitorNative &&
     typeof window !== 'undefined' &&
     (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
   ) {
