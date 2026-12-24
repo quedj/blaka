@@ -49,6 +49,16 @@ import {
   UserRole,
 } from '../types';
 import { BlakaMascot, BlakaMascotName, BlakaSingleColorLogo } from './BlakaMascots';
+import StreamSetupTaxonomyPicker from './StreamSetupTaxonomyPicker';
+import ShareModal, { SharePayload } from './ShareModal';
+import {
+  PrimaryCategoryId,
+  STREAM_FORMAT_META,
+  STREAM_TAXONOMY_CATEGORIES,
+  StreamFormatTag,
+  getPrimaryCategoryById,
+  validateStreamSetup,
+} from '../services/streamTaxonomy';
 
 export type WebStreamingTab = 'feed' | 'streamers' | 'shop' | 'profile';
 
@@ -99,7 +109,7 @@ const DEFAULT_PRODUCT_IMAGE =
 
 function safeImage(url: string | undefined | null, fallback: string): string {
   const clean = typeof url === 'string' ? url.trim() : '';
-  if (!clean || clean === 'undefined' || clean === 'null') return fallback;
+  if (!clean || clean === 'undefined' || clean === 'null' || /\.(mp4|webm|mov)(\?|$)/i.test(clean)) return fallback;
   return clean;
 }
 
@@ -127,27 +137,29 @@ function formatCountdown(totalSeconds: number) {
   return `${pad(hrs)}h ${pad(mins)}m ${pad(secs)}s`;
 }
 
-// 1. SHOP PAGE PILL BAR (Product-Driven Catalog & Flash Drops with Blaka Mini-Mascots!)
+// 1. TOP-LEVEL DISCOVERY PILL BAR (Canonical Blaka Taxonomy: All + 7 Primary Categories including Education!)
 const SHOP_CATEGORY_PILLS: { id: string; label: string; mascot: BlakaMascotName; mascotColor: string }[] = [
   { id: 'all', label: 'All', mascot: 'star', mascotColor: '#CCFF00' },
-  { id: 'market_live', label: 'Fashion & Kicks', mascot: 'rocket', mascotColor: '#FF6915' },
-  { id: 'tech', label: 'Tech', mascot: 'gamepad', mascotColor: '#8941FF' },
-  { id: 'vault', label: 'Collectibles', mascot: 'wizard', mascotColor: '#CCFF00' },
-  { id: 'spark', label: 'Art & Jewelry', mascot: 'palette', mascotColor: '#FF6915' },
-  { id: 'motors', label: 'Motors', mascot: 'bull', mascotColor: '#8941FF' },
-  { id: 'clearout', label: 'Clearout', mascot: 'ghost', mascotColor: '#E4E4E4' },
+  ...STREAM_TAXONOMY_CATEGORIES.map((c) => ({
+    id: c.id,
+    label: c.label,
+    mascot: c.mascot,
+    mascotColor: c.mascotColor,
+  })),
 ];
 
-// 2. STREAMERS PAGE PILL BAR (Live-Stream Discovery & Show Formats)
+// 2. STREAMERS PAGE PILL BAR (Live-Stream Discovery, Dedicated Classes & 7 Primary Categories)
 const STREAMER_FILTER_TABS = [
   'Live Now',
+  'Classes',
+  'Education',
   'Upcoming',
-  'Drops & Thrift',
-  'Tech & Unboxings',
-  'Card Breaks',
-  'Creators',
-  'Motors Live',
-  'Flash Auctions',
+  'Fashion & Beauty',
+  'Tech & Gaming',
+  'Sports & Fitness',
+  'Home & Lifestyle',
+  'Music & Faith',
+  'Events & Nightlife',
 ] as const;
 
 type StreamerFilterTab = (typeof STREAMER_FILTER_TABS)[number];
@@ -209,6 +221,18 @@ interface ShortStoryItem {
 }
 
 const SHOP_SHORTS: ShortStoryItem[] = [
+  {
+    id: 'short-thandi-edu',
+    name: 'Dr. Thandi',
+    handle: 'thandi_academy',
+    timeAgo: 'CLASS · LIVE',
+    headline: 'MATRIC MATHS CLASS',
+    sublabel: 'Education · Tutoring & Exam Prep — CLASS live now!',
+    imageUrl: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=700&auto=format&fit=crop&q=80',
+    macroCategory: 'education',
+    streamIndex: 0,
+    isLiveNow: true,
+  },
   {
     id: 'short-lwazi',
     name: 'Lwazi',
@@ -301,6 +325,9 @@ interface StreamerShowItem {
   title: string;
   eyebrow: string;
   formats: StreamerFilterTab[];
+  primaryCategory: PrimaryCategoryId;
+  subTags: string[];
+  streamFormat: StreamFormatTag;
   creatorName: string;
   creatorHandle: string;
   creatorAvatar: string;
@@ -320,10 +347,90 @@ interface StreamerShowItem {
 
 const STREAMER_SHOWS: StreamerShowItem[] = [
   {
+    id: 'streamer-edu-matric',
+    title: 'Matric Maths & Physical Sciences Paper 1 Live Bootcamp',
+    eyebrow: 'Education · Tutoring & Exam Prep',
+    formats: ['Live Now', 'Classes', 'Education'],
+    primaryCategory: 'education',
+    subTags: ['Tutoring & Exam Prep'],
+    streamFormat: 'CLASS',
+    creatorName: 'Dr. Thandi Mokoena',
+    creatorHandle: 'thandi_academy',
+    creatorAvatar: 'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=240&auto=format&fit=crop&q=80',
+    verified: true,
+    duration: 'CLASS · 60m',
+    isLive: true,
+    progressPercent: 35,
+    imageUrl: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=700&auto=format&fit=crop&q=80',
+    viewers: 3120,
+    tipsRaisedZAR: 8900,
+    description: 'Interactive Matric calculus & mechanics revision class. Paid ticketed seats include downloadable formula PDFs & live Q&A.',
+  },
+  {
+    id: 'streamer-edu-cyber',
+    title: 'Zero-to-Hired Coding, Cloud & Cybersecurity Live Lab',
+    eyebrow: 'Education · Tech, Coding & Cybersecurity',
+    formats: ['Live Now', 'Classes', 'Education', 'Tech & Gaming'],
+    primaryCategory: 'education',
+    subTags: ['Tech, Coding & Cybersecurity', 'Career Prep & Interviews'],
+    streamFormat: 'CLASS',
+    creatorName: 'Bongani DevLab',
+    creatorHandle: 'bongani_codes',
+    creatorAvatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=240&auto=format&fit=crop&q=80',
+    verified: true,
+    duration: 'CLASS · 45m',
+    isLive: true,
+    imageUrl: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=700&auto=format&fit=crop&q=80',
+    viewers: 2640,
+    tipsRaisedZAR: 7400,
+    description: 'Hands-on South African developer & ethical hacking workshop with downloadable lab guides and 1-on-1 portfolio review slots.',
+  },
+  {
+    id: 'streamer-fitness-class',
+    title: 'Sandton Sunrise HIIT & Core Mobility Coaching Class',
+    eyebrow: 'Sports & Fitness · Training / Workouts',
+    formats: ['Live Now', 'Classes', 'Sports & Fitness'],
+    primaryCategory: 'sports_fitness',
+    subTags: ['Training / Workouts', 'Bootcamps'],
+    streamFormat: 'CLASS',
+    creatorName: 'Coach Sibusiso',
+    creatorHandle: 'sibu_athletics',
+    creatorAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=240&auto=format&fit=crop&q=80',
+    verified: true,
+    duration: 'CLASS · 38m',
+    isLive: true,
+    imageUrl: 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=700&auto=format&fit=crop&q=80',
+    viewers: 1980,
+    tipsRaisedZAR: 4100,
+    description: 'Live interactive conditioning bootcamp — grab a class pass, resistance bands, or book a 1-on-1 coaching slot.',
+  },
+  {
+    id: 'streamer-beauty-class',
+    title: 'HD Lace Wig Installation & Barrier Skincare Masterclass',
+    eyebrow: 'Fashion & Beauty · Hair & Wigs · Skincare',
+    formats: ['Live Now', 'Classes', 'Fashion & Beauty'],
+    primaryCategory: 'fashion_beauty',
+    subTags: ['Hair & Wigs', 'Skincare'],
+    streamFormat: 'CLASS',
+    creatorName: 'Ayanda Beauty Studio',
+    creatorHandle: 'ayanda_glam',
+    creatorAvatar: 'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=240&auto=format&fit=crop&q=80',
+    verified: true,
+    duration: 'CLASS · 50m',
+    isLive: true,
+    imageUrl: 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=700&auto=format&fit=crop&q=80',
+    viewers: 4210,
+    tipsRaisedZAR: 9800,
+    description: 'Step-by-step lace melt installation tutorial & live skincare routine consults with shoppable studio starter kits.',
+  },
+  {
     id: 'streamer-1',
     title: 'Late Night Joburg Unfiltered — Ep. 48 w/ Special Guest',
-    eyebrow: 'Live Now · Creators',
-    formats: ['Live Now', 'Creators'],
+    eyebrow: 'Events & Nightlife · Comedy · Pop-Ups',
+    formats: ['Live Now', 'Events & Nightlife'],
+    primaryCategory: 'events_nightlife',
+    subTags: ['Comedy', 'Pop-Ups'],
+    streamFormat: 'LIVE',
     creatorName: 'Mpho & Lebo',
     creatorHandle: 'joburgunfiltered',
     creatorAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=240&auto=format&fit=crop&q=80',
@@ -334,13 +441,16 @@ const STREAMER_SHOWS: StreamerShowItem[] = [
     imageUrl: 'https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=700&auto=format&fit=crop&q=80',
     viewers: 4820,
     tipsRaisedZAR: 6450,
-    description: 'Live interactive South African culture, music, and creator economy podcast. Drop a ZAR tip to pin your question on air.',
+    description: 'Live interactive South African culture, comedy, and pop-up podcast. Drop a ZAR tip to pin your question on air.',
   },
   {
     id: 'streamer-2',
     title: 'Amapiano Vinyl & Log-Drum Rooftop Session Live',
-    eyebrow: 'Live Now · Creators',
-    formats: ['Live Now', 'Creators'],
+    eyebrow: 'Music & Faith · DJ Sets',
+    formats: ['Live Now', 'Music & Faith'],
+    primaryCategory: 'music_faith',
+    subTags: ['DJ Sets'],
+    streamFormat: 'LIVE',
     creatorName: 'DJ Kabza Vibe',
     creatorHandle: 'kabzavibe_sa',
     creatorAvatar: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=240&auto=format&fit=crop&q=80',
@@ -355,8 +465,11 @@ const STREAMER_SHOWS: StreamerShowItem[] = [
   {
     id: 'streamer-3',
     title: 'R50 Start Sneaker & Archive Thrift Live Raid',
-    eyebrow: 'Live Now · Drops & Thrift',
-    formats: ['Live Now', 'Drops & Thrift', 'Flash Auctions'],
+    eyebrow: 'Fashion & Beauty · Sneakers · Thrift Drops',
+    formats: ['Live Now', 'Fashion & Beauty'],
+    primaryCategory: 'fashion_beauty',
+    subTags: ['Sneakers', 'Thrift Drops'],
+    streamFormat: 'AUCTION',
     creatorName: 'Lwazi Drops',
     creatorHandle: 'lwazi_cpt',
     creatorAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=240&auto=format&fit=crop&q=80',
@@ -370,76 +483,53 @@ const STREAMER_SHOWS: StreamerShowItem[] = [
     description: 'Fast-paced R50 start sneaker & streetwear flash auctions live from Cape Town.',
   },
   {
-    id: 'streamer-4',
-    title: 'Sealed Booster Box & PSA 10 Card Break Live',
-    eyebrow: 'Live Now · Card Breaks',
-    formats: ['Live Now', 'Card Breaks', 'Flash Auctions'],
-    creatorName: 'Sipho Vault',
-    creatorHandle: 'sipho_vault',
-    creatorAvatar: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=240&auto=format&fit=crop&q=80',
-    verified: true,
-    duration: '36:50',
-    isLive: true,
-    imageUrl: 'https://images.unsplash.com/photo-1613771404784-3a5686aa2be3?w=700&auto=format&fit=crop&q=80',
-    viewers: 2790,
-    tipsRaisedZAR: 5120,
-    description: 'Live pack openings, chase pulls, and graded slab breaks with instant escrow verification.',
-  },
-  {
     id: 'streamer-5',
-    title: 'iPhone 15 Pro & Studio Gear Live Unboxing & Stress Test',
-    eyebrow: 'Live Now · Tech & Unboxings',
-    formats: ['Live Now', 'Tech & Unboxings'],
+    title: 'Car Audio, Diagnostics & Flagship Tech Live Workshop',
+    eyebrow: 'Tech & Gaming · Diagnostics · Gadgets',
+    formats: ['Live Now', 'Classes', 'Tech & Gaming'],
+    primaryCategory: 'tech_gaming',
+    subTags: ['Diagnostics', 'Gadgets'],
+    streamFormat: 'CLASS',
     creatorName: 'Kagiso Tech',
     creatorHandle: 'kagiso_tech',
     creatorAvatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=240&auto=format&fit=crop&q=80',
     verified: true,
-    duration: '19:40',
+    duration: 'CLASS · 35m',
     isLive: true,
     progressPercent: 60,
     imageUrl: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=700&auto=format&fit=crop&q=80',
     viewers: 2150,
     tipsRaisedZAR: 3100,
-    description: 'Hands-on battery checks, camera demos, and live gadget Q&A straight from Sandton.',
+    description: 'Hands-on device diagnostics, tuning demos, and paid hardware toolkit workshop straight from Sandton.',
   },
   {
     id: 'streamer-6',
-    title: 'Handcrafted Beadwork & Studio Art Live Commission',
-    eyebrow: 'Live Now · Creators',
-    formats: ['Live Now', 'Creators'],
+    title: 'Handcrafted Beadwork & DIY Home Crafts Live Class',
+    eyebrow: 'Home & Lifestyle · Crafts · DIY',
+    formats: ['Live Now', 'Classes', 'Home & Lifestyle'],
+    primaryCategory: 'home_lifestyle',
+    subTags: ['Crafts', 'DIY'],
+    streamFormat: 'CLASS',
     creatorName: 'Zanele Art',
     creatorHandle: 'zanele_art',
     creatorAvatar: 'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=240&auto=format&fit=crop&q=80',
     verified: true,
-    duration: '24:05',
+    duration: 'CLASS · 40m',
     isLive: true,
     imageUrl: 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=700&auto=format&fit=crop&q=80',
     videoUrl: `${R2_SHOWCASE_BASE}/Artist_displaying_beaded_artwork_845621c6_1080p_267a32f7.mp4`,
     viewers: 2410,
     tipsRaisedZAR: 3850,
-    description: 'Watch live contemporary beadwork & jewelry making in Johannesburg — support independent craft.',
-  },
-  {
-    id: 'streamer-7',
-    title: 'Midnight Superbike Build & Brembo Parts Live',
-    eyebrow: 'Live Now · Motors Live',
-    formats: ['Live Now', 'Motors Live'],
-    creatorName: 'Thabo Garage',
-    creatorHandle: 'thabo_motors',
-    creatorAvatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=240&auto=format&fit=crop&q=80',
-    verified: true,
-    duration: '51:12',
-    isLive: true,
-    imageUrl: 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?w=700&auto=format&fit=crop&q=80',
-    viewers: 3290,
-    tipsRaisedZAR: 4400,
-    description: 'Live garage walkthrough, exhaust checks, and verified performance parts auctions.',
+    description: 'Interactive beadwork & DIY craft session in Johannesburg — grab starter supply kits and learn live.',
   },
   {
     id: 'streamer-8',
-    title: 'Friday R10 Start Closet Clearout & Grail Mega Drop',
-    eyebrow: 'Upcoming · Starts in 02h 15m',
-    formats: ['Upcoming', 'Drops & Thrift', 'Flash Auctions'],
+    title: 'Friday R10 Start Streetwear & Grail Mega Drop',
+    eyebrow: 'Upcoming · Fashion & Beauty · Streetwear',
+    formats: ['Upcoming', 'Fashion & Beauty'],
+    primaryCategory: 'fashion_beauty',
+    subTags: ['Streetwear', 'Thrift Drops'],
+    streamFormat: 'DROP',
     creatorName: 'Naledi Archive',
     creatorHandle: 'naledi_archive',
     creatorAvatar: 'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=240&auto=format&fit=crop&q=80',
@@ -457,13 +547,58 @@ const STREAMER_SHOWS: StreamerShowItem[] = [
 
 const SHOWCASE_LIVE_STREAMS: LiveStream[] = [
   {
+    id: 'showcase-live-education',
+    title: 'Matric Maths & Physical Sciences Exam Prep',
+    streamTitle: 'MATRIC MATHS BOOTCAMP',
+    creatorName: 'Dr. Thandi Mokoena',
+    creatorAvatar: 'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=240&auto=format&fit=crop&q=80',
+    category: 'Education',
+    macroCategory: 'spark',
+    primaryCategory: 'education',
+    subTags: ['Tutoring & Exam Prep'],
+    streamFormat: 'CLASS',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=700&auto=format&fit=crop&q=80',
+    viewerCount: 3120,
+    isLive: true,
+    inventory: [
+      {
+        id: 'item-matric-seat',
+        title: 'Matric Paper 1 Live Seat + Formula PDF Pack',
+        price: 180,
+        category: 'Education',
+        macroCategory: 'spark',
+        type: 'Digital',
+        listingType: 'sell-only',
+        imageUrl: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=500&auto=format&fit=crop&q=80',
+        description: 'Interactive live class seat with downloadable revision notes & 1-on-1 Q&A follow-up.',
+      },
+    ],
+    currentItem: {
+      id: 'item-matric-seat',
+      title: 'Matric Paper 1 Live Seat + Formula PDF Pack',
+      startingBid: 180,
+      currentBid: 180,
+      highestBidder: '@lerato_pta',
+      timerSeconds: 45,
+      isSold: false,
+      listingType: 'sell-only',
+      price: 180,
+      isDigital: true,
+      imageUrl: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=500&auto=format&fit=crop&q=80',
+      description: 'Interactive live class seat with downloadable revision notes & 1-on-1 Q&A follow-up.',
+    },
+  },
+  {
     id: 'showcase-live-sneakers',
     title: 'Grail Sneaker Vault Live',
     streamTitle: 'GRAIL SNEAKER VAULT',
     creatorName: 'Lwazi Drops',
     creatorAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=240&auto=format&fit=crop&q=80',
-    category: 'Fashion & Kicks',
+    category: 'Fashion & Beauty',
     macroCategory: 'market_live',
+    primaryCategory: 'fashion_beauty',
+    subTags: ['Sneakers'],
+    streamFormat: 'AUCTION',
     thumbnailUrl: 'https://images.unsplash.com/photo-1556906781-9a412961c28c?w=700&auto=format&fit=crop&q=80',
     viewerCount: 3840,
     isLive: true,
@@ -790,6 +925,12 @@ export default function WebStreamingShell({
   // Streamers Tab State (New Live Show Format Pills + Fullscreen Video + Login-Gated ZAR Tipping)
   const [streamerSubTab, setStreamerSubTab] = useState<StreamerFilterTab>('Live Now');
   const [streamerSearch, setStreamerSearch] = useState('');
+  const [isStreamSetupModalOpen, setIsStreamSetupModalOpen] = useState(false);
+  const [setupStreamTitle, setSetupStreamTitle] = useState('');
+  const [setupPrimaryCategory, setSetupPrimaryCategory] = useState<PrimaryCategoryId>('education');
+  const [setupSubTags, setSetupSubTags] = useState<string[]>(['tutoring_exam_prep']);
+  const [setupFormat, setSetupFormat] = useState<StreamFormatTag>('CLASS');
+  const [sharePayload, setSharePayload] = useState<SharePayload | null>(null);
   const [watchLaterIds, setWatchLaterIds] = useState<Record<string, boolean>>({});
   const [activeStreamerShow, setActiveStreamerShow] = useState<StreamerShowItem | null>(null);
   const [isStreamerFullscreen, setIsStreamerFullscreen] = useState(false);
@@ -1129,8 +1270,12 @@ export default function WebStreamingShell({
     if (idx >= 0) {
       setActiveFeedIndex(idx);
       const targetCard = feedItems[idx];
-      setJoinedLiveIds((prev) => ({ ...prev, [targetCard.id]: true }));
-      setDesktopSidePanel('chat');
+      if (isAuthenticated) {
+        setJoinedLiveIds((prev) => ({ ...prev, [targetCard.id]: true }));
+        setDesktopSidePanel('chat');
+      } else {
+        setDesktopSidePanel('closed');
+      }
       window.setTimeout(() => {
         const el = feedScrollRef.current;
         if (el) el.scrollTo({ top: idx * el.clientHeight, behavior: 'smooth' });
@@ -1141,17 +1286,36 @@ export default function WebStreamingShell({
 
   const activeFeedCard = feedItems[activeFeedIndex] || feedItems[0] || null;
 
-  // Shop page filtered data (Product-driven pill bar)
+  // Shop page filtered data (Canonical 7 Primary Categories pill bar)
+  const mapLegacyMacroToPrimary = (raw?: string, categoryText?: string): PrimaryCategoryId => {
+    const val = `${raw || ''} ${categoryText || ''}`.toLowerCase();
+    if (val.includes('education') || val.includes('matric') || val.includes('tutor') || val.includes('coding') || val.includes('class')) return 'education';
+    if (val.includes('sport') || val.includes('fitness') || val.includes('workout') || val.includes('bootcamp')) return 'sports_fitness';
+    if (val.includes('tech') || val.includes('gaming') || val.includes('phone') || val.includes('motor') || val.includes('audio')) return 'tech_gaming';
+    if (val.includes('home') || val.includes('lifestyle') || val.includes('art') || val.includes('spark') || val.includes('bead') || val.includes('craft') || val.includes('cook')) return 'home_lifestyle';
+    if (val.includes('music') || val.includes('faith') || val.includes('gospel') || val.includes('dj')) return 'music_faith';
+    if (val.includes('event') || val.includes('nightlife') || val.includes('comedy') || val.includes('festival')) return 'events_nightlife';
+    return 'fashion_beauty';
+  };
+
   const filteredShopShorts = useMemo(() => {
     if (selectedMacro === 'all') return SHOP_SHORTS;
-    const exact = SHOP_SHORTS.filter((s) => s.macroCategory === selectedMacro);
+    const exact = SHOP_SHORTS.filter(
+      (s) => s.macroCategory === selectedMacro || mapLegacyMacroToPrimary(s.macroCategory, s.sublabel) === selectedMacro
+    );
     return exact.length > 0 ? exact : SHOP_SHORTS;
   }, [selectedMacro]);
 
   const filteredShopFlashDrops = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return effectiveFlashDrops.filter((ta) => {
-      if (selectedMacro !== 'all' && ta.macroCategory !== selectedMacro) return false;
+      if (
+        selectedMacro !== 'all' &&
+        ta.macroCategory !== selectedMacro &&
+        mapLegacyMacroToPrimary(ta.macroCategory, ta.category || ta.title) !== selectedMacro
+      ) {
+        return false;
+      }
       if (
         q &&
         !ta.title.toLowerCase().includes(q) &&
@@ -1166,7 +1330,14 @@ export default function WebStreamingShell({
   const shopLiveStreams = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return effectiveStreams.filter((s) => {
-      if (selectedMacro !== 'all' && (s.macroCategory || 'market_live') !== selectedMacro) return false;
+      if (
+        selectedMacro !== 'all' &&
+        s.primaryCategory !== selectedMacro &&
+        (s.macroCategory || 'market_live') !== selectedMacro &&
+        mapLegacyMacroToPrimary(s.macroCategory, `${s.category || ''} ${s.title || ''}`) !== selectedMacro
+      ) {
+        return false;
+      }
       if (
         q &&
         !(s.streamTitle || s.title || '').toLowerCase().includes(q) &&
@@ -1270,6 +1441,7 @@ export default function WebStreamingShell({
   };
 
   const handleJoinLiveInline = (item: FeedCardItem) => {
+    if (!requireAuthForMoneyAction('join the live auction & chat room')) return;
     setJoinedLiveIds((prev) => ({ ...prev, [item.id]: true }));
     setDesktopSidePanel('chat');
     showToast(`Joined ${item.creatorHandle}'s live room — bidding & chat active!`, 'live_tv');
@@ -1541,14 +1713,14 @@ export default function WebStreamingShell({
               {msgs.map((m) => (
                 <div
                   key={m.id}
-                  className={`rounded-xl px-3 py-2 text-xs ${
+                  className={`rounded-xl px-3 py-2 text-xs break-words [overflow-wrap:anywhere] ${
                     m.isBid
                       ? 'bg-[#162713] border border-[#CCFF00]/45'
                       : 'bg-white/[0.04] border border-white/[0.06]'
                   }`}
                 >
                   <span className="font-black text-[#CCFF00] mr-1.5">{m.user}</span>
-                  <span className="text-white/85">{m.text}</span>
+                  <span className="text-white/85 break-words [overflow-wrap:anywhere]">{m.text}</span>
                 </div>
               ))}
             </div>
@@ -1723,7 +1895,7 @@ export default function WebStreamingShell({
                 }
               }}
               placeholder="Search live auctions, creators, or drops..."
-              className="w-full h-10 pl-4 pr-10 rounded-full bg-[#151518] border border-white/10 focus:border-[#CCFF00] text-sm text-white placeholder:text-white/40 outline-none transition-colors"
+              className="w-full min-h-[40px] py-2 pl-4 pr-10 rounded-full bg-[#151518] border border-white/10 focus:border-[#CCFF00] text-sm text-white placeholder:text-white/40 outline-none transition-colors"
             />
             {searchQuery ? (
               <button
@@ -2038,30 +2210,39 @@ export default function WebStreamingShell({
                     : 'md:max-w-[440px] lg:max-w-[465px]'
                 }`}
               >
-                {/* Top Floating Feed Mode Pills */}
-                <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-2 py-1 rounded-full bg-black/70 backdrop-blur-xl border border-white/15">
+                {/* Top Floating Feed Mode Pills (Sleek Single-Line Pill Bar with Mini Mascots) */}
+                <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1 p-1 rounded-full bg-black/75 backdrop-blur-xl border border-white/15 max-w-[94%] whitespace-nowrap">
                   {[
-                    { id: 'all' as const, label: 'For You' },
-                    { id: 'live' as const, label: 'Live Auctions' },
-                    { id: 'flash_drop' as const, label: 'Flash Drops' },
-                  ].map((pill) => (
-                    <button
-                      key={pill.id}
-                      type="button"
-                      onClick={() => {
-                        setFeedMode(pill.id);
-                        setActiveFeedIndex(0);
-                        feedScrollRef.current?.scrollTo({ top: 0 });
-                      }}
-                      className={`px-3 py-1 rounded-full text-[11px] font-black transition-all cursor-pointer ${
-                        feedMode === pill.id
-                          ? 'bg-[#CCFF00] text-[#0A0A0A]'
-                          : 'text-white/80 hover:text-white'
-                      }`}
-                    >
-                      {pill.label}
-                    </button>
-                  ))}
+                    { id: 'all' as const, label: 'For You', mascot: 'star' as BlakaMascotName, color: '#CCFF00' },
+                    { id: 'live' as const, label: 'Live', mascot: 'rocket' as BlakaMascotName, color: '#FF6915' },
+                    { id: 'flash_drop' as const, label: 'Drops', mascot: 'spark' as BlakaMascotName, color: '#8941FF' },
+                  ].map((pill) => {
+                    const active = feedMode === pill.id;
+                    return (
+                      <button
+                        key={pill.id}
+                        type="button"
+                        onClick={() => {
+                          setFeedMode(pill.id);
+                          setActiveFeedIndex(0);
+                          feedScrollRef.current?.scrollTo({ top: 0 });
+                        }}
+                        className={`inline-flex items-center gap-1.5 px-3 h-7 rounded-full text-[11px] font-black whitespace-nowrap transition-all cursor-pointer ${
+                          active
+                            ? 'bg-[#CCFF00] text-[#000000] shadow-sm'
+                            : 'text-white/80 hover:text-white'
+                        }`}
+                      >
+                        <BlakaMascot
+                          name={pill.mascot}
+                          color={active ? '#000000' : pill.color}
+                          eyeColor={active ? '#CCFF00' : '#000000'}
+                          size={13}
+                        />
+                        <span>{pill.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
 
                 {/* Vertical Snap Scroll Track */}
@@ -2239,11 +2420,12 @@ export default function WebStreamingShell({
                               </button>
                             )}
 
-                            {/* Live Chat Toggle (Desktop Right Side Panel / Mobile Drawer) */}
+                            {/* Live Chat Toggle (Requires Login to Enter Joined Live Chat & Bidding Panel) */}
                             {item.kind === 'live' && (
                               <button
                                 type="button"
                                 onClick={() => {
+                                  if (!requireAuthForMoneyAction('open live auction chat')) return;
                                   if (window.innerWidth >= 1024) {
                                     setDesktopSidePanel((p) => (p === 'chat' ? 'closed' : 'chat'));
                                   } else {
@@ -2265,12 +2447,18 @@ export default function WebStreamingShell({
                               </button>
                             )}
 
-                            {/* Share */}
+                            {/* Share (Opens Full Blaka Share Modal: WhatsApp, X, Facebook, Email, Native & Copy Link) */}
                             <button
                               type="button"
                               onClick={() => {
-                                navigator.clipboard?.writeText(window.location.href).catch(() => {});
-                                showToast(`Copied link to ${item.productTitle}`, 'share');
+                                const shareUrl = `${window.location.origin}/?share=${encodeURIComponent(item.id)}`;
+                                setSharePayload({
+                                  title: item.productTitle || item.title,
+                                  subtitle: `${item.creatorHandle} · ${item.category}`,
+                                  url: shareUrl,
+                                  imageUrl: item.productImage || item.mediaImage,
+                                  priceLabel: formatZAR(liveBidPrices[item.id] ?? item.priceZAR),
+                                });
                               }}
                               className="flex flex-col items-center gap-0.5 cursor-pointer group"
                             >
@@ -2675,8 +2863,8 @@ export default function WebStreamingShell({
                     {canHostShow && (
                       <button
                         type="button"
-                        onClick={() => onNavigate('seller-live')}
-                        className="h-8 px-3 rounded-md bg-[#CCFF00] hover:bg-[#D9FF40] text-[#0A0A0A] text-[11px] font-black whitespace-nowrap cursor-pointer"
+                        onClick={() => setIsStreamSetupModalOpen(true)}
+                        className="min-h-[32px] py-1.5 px-3 rounded-md bg-[#CCFF00] hover:bg-[#D9FF40] text-[#0A0A0A] text-[11px] font-black whitespace-nowrap cursor-pointer"
                       >
                         Host Show
                       </button>
@@ -2732,24 +2920,23 @@ export default function WebStreamingShell({
                           />
                           <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/55 via-transparent to-black/95" />
 
-                          {/* Top Row: Progress Bar / LIVE / UPCOMING + Duration */}
+                          {/* Top Row: Format Tag (DROP | AUCTION | LIVE | CLASS) + Duration */}
                           <div className="absolute top-3 inset-x-3 flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2 flex-1 min-w-0">
-                              {show.progressPercent ? (
-                                <div className="w-24 sm:w-28 h-[3px] rounded-full bg-white/30 overflow-hidden">
-                                  <div
-                                    className="h-full bg-[#CCFF00] rounded-full"
-                                    style={{ width: `${show.progressPercent}%` }}
-                                  />
-                                </div>
-                              ) : show.isLive ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#CCFF00] text-[#0A0A0A] text-[9.5px] font-black tracking-wider uppercase">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-[#0A0A0A] animate-pulse" />
-                                  LIVE
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/25 border border-amber-400/50 text-amber-200 text-[9.5px] font-black uppercase">
-                                  <Clock className="w-2.5 h-2.5" />
+                            <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                              <span
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9.5px] font-black tracking-wider uppercase shadow"
+                                style={{
+                                  backgroundColor: STREAM_FORMAT_META[show.streamFormat].badgeBg,
+                                  color: STREAM_FORMAT_META[show.streamFormat].badgeText,
+                                }}
+                              >
+                                {show.isLive && (
+                                  <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
+                                )}
+                                {show.streamFormat}
+                              </span>
+                              {!show.isLive && (
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/70 border border-white/20 text-[#E4E4E4] text-[9px] font-black uppercase">
                                   SOON
                                 </span>
                               )}
@@ -3017,11 +3204,11 @@ export default function WebStreamingShell({
                   </div>
                 </section>
 
-                {/* SECTION 4: CREATORS ON LIVE (Clicking opens right in the unified Main Live Stream Screen!) */}
+                {/* SECTION 4: SELLERS ON LIVE (Clicking opens right in the unified Main Live Stream Screen!) */}
                 <section className="space-y-3.5">
                   <div className="flex items-center justify-between">
                     <h2 className="text-lg sm:text-xl font-black tracking-tight text-white">
-                      Creators <span className="font-normal text-white/65">on live</span>
+                      Sellers <span className="font-normal text-white/65">on live</span>
                     </h2>
                     <button
                       type="button"
@@ -3046,8 +3233,12 @@ export default function WebStreamingShell({
                             if (targetIdx >= 0) {
                               const card = feedItems[targetIdx];
                               setActiveFeedIndex(targetIdx);
-                              setJoinedLiveIds((prev) => ({ ...prev, [card.id]: true }));
-                              setDesktopSidePanel('chat');
+                              if (isAuthenticated) {
+                                setJoinedLiveIds((prev) => ({ ...prev, [card.id]: true }));
+                                setDesktopSidePanel('chat');
+                              } else {
+                                setDesktopSidePanel('closed');
+                              }
                               navigateShellTab('feed');
                               window.setTimeout(() => {
                                 const el = feedScrollRef.current;
@@ -3060,15 +3251,27 @@ export default function WebStreamingShell({
                           className="relative aspect-[3/4] rounded-[26px] overflow-hidden bg-[#141416] border border-white/10 group cursor-pointer text-left shadow-2xl"
                         >
                           <img
-                            src={stream.thumbnailUrl || stream.currentItem?.imageUrl}
+                            src={safeImage(stream.thumbnailUrl || stream.currentItem?.imageUrl, DEFAULT_PRODUCT_IMAGE)}
                             alt={stream.streamTitle || stream.title || stream.creatorName}
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                           />
                           <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-black/92" />
 
                           <div className="absolute top-3 inset-x-3 flex items-center justify-between">
-                            <span className="px-2.5 py-0.5 rounded-full bg-[#FF6915] text-white text-[10px] font-black tracking-wider uppercase shadow-md">
-                              LIVE
+                            <span
+                              className="px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider uppercase shadow-md"
+                              style={{
+                                backgroundColor:
+                                  stream.streamFormat
+                                    ? STREAM_FORMAT_META[stream.streamFormat].badgeBg
+                                    : '#FF6915',
+                                color:
+                                  stream.streamFormat
+                                    ? STREAM_FORMAT_META[stream.streamFormat].badgeText
+                                    : '#FFFFFF',
+                              }}
+                            >
+                              {stream.streamFormat || 'LIVE'}
                             </span>
                             <span className="text-xs font-extrabold text-white/95 drop-shadow">
                               {formatCompactCount(stream.viewerCount || 1240 + idx * 620)}
@@ -3921,7 +4124,7 @@ export default function WebStreamingShell({
                           </span>
                         )}
                       </div>
-                      <p className="text-white/80 leading-snug">{msg.text}</p>
+                      <p className="text-white/80 leading-snug break-words [overflow-wrap:anywhere]">{msg.text}</p>
                     </div>
                   ))}
                 </div>
@@ -4363,7 +4566,7 @@ export default function WebStreamingShell({
                 <select
                   value={settingsCourier}
                   onChange={(e) => setSettingsCourier(e.target.value)}
-                  className="w-full h-11 px-3.5 rounded-xl bg-[#18181F] border border-white/15 focus:border-[#CCFF00] text-xs font-bold text-white outline-none"
+                  className="w-full min-h-[44px] py-2.5 px-3.5 rounded-xl bg-[#18181F] border border-white/15 focus:border-[#CCFF00] text-xs font-bold text-white outline-none"
                 >
                   <option value="PUDO Smart Locker">PUDO Smart Locker (Nationwide)</option>
                   <option value="The Courier Guy">The Courier Guy (Door-to-Door)</option>
@@ -4438,6 +4641,116 @@ export default function WebStreamingShell({
           </div>
         </div>
       )}
+      {/* ================================================================= */}
+      {/* HOST SHOW / STREAM SETUP MODAL (Enforces Taxonomy & CLASS Rules)  */}
+      {/* ================================================================= */}
+      {isStreamSetupModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5"
+          onClick={() => setIsStreamSetupModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-2xl max-h-[88dvh] rounded-3xl bg-[#0D0D12] border border-[#525252]/60 shadow-[0_32px_90px_rgba(0,0,0,0.95)] flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-4 border-b border-white/10 flex items-center justify-between bg-[#08080B] shrink-0">
+              <div className="flex items-center gap-2.5">
+                <BlakaMascot name="spark" color="#CCFF00" eyeColor="#000000" size={24} />
+                <div>
+                  <h2 className="text-base font-black text-white">Set Up Your Live Stream</h2>
+                  <p className="text-[11px] text-white/55">
+                    Pick 1 Primary Category, up to 2 Sub-tags, and 1 eligible Format Tag
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsStreamSetupModalOpen(false)}
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
+                aria-label="Close stream setup"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 overflow-y-auto space-y-5">
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-black uppercase tracking-wider text-white/75">
+                  Stream Title
+                </label>
+                <input
+                  type="text"
+                  value={setupStreamTitle}
+                  onChange={(e) => setSetupStreamTitle(e.target.value)}
+                  placeholder="e.g. Matric Maths Paper 1 Bootcamp or Cape Town Sneaker Drop"
+                  className="w-full min-h-[44px] py-2.5 px-3.5 rounded-xl bg-[#18181F] border border-white/15 focus:border-[#CCFF00] text-xs font-bold text-white placeholder:text-white/40 outline-none"
+                />
+              </div>
+
+              <StreamSetupTaxonomyPicker
+                primaryCategoryId={setupPrimaryCategory}
+                subTagIds={setupSubTags}
+                format={setupFormat}
+                onChange={(next) => {
+                  setSetupPrimaryCategory(next.primaryCategoryId);
+                  setSetupSubTags(next.subTagIds);
+                  setSetupFormat(next.format);
+                }}
+              />
+            </div>
+
+            <div className="px-6 py-4 border-t border-white/10 bg-[#08080B] flex items-center justify-between gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => setIsStreamSetupModalOpen(false)}
+                className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const res = validateStreamSetup({
+                    primaryCategoryId: setupPrimaryCategory,
+                    subTagIds: setupSubTags,
+                    format: setupFormat,
+                  });
+                  if (!res.valid) {
+                    showToast(res.errors[0], 'error');
+                    return;
+                  }
+                  try {
+                    sessionStorage.setItem(
+                      'blaka_pending_stream_setup',
+                      JSON.stringify({
+                        title: setupStreamTitle.trim(),
+                        primaryCategoryId: setupPrimaryCategory,
+                        subTagIds: setupSubTags,
+                        format: setupFormat,
+                      })
+                    );
+                  } catch {}
+                  setIsStreamSetupModalOpen(false);
+                  showToast(
+                    `${setupFormat} setup saved (${getPrimaryCategoryById(setupPrimaryCategory)?.label}) — opening Live Studio!`,
+                    'live_tv'
+                  );
+                  onNavigate('seller-live');
+                }}
+                className="px-5 py-2.5 rounded-xl bg-[#CCFF00] hover:bg-white text-[#000000] text-xs font-black cursor-pointer"
+              >
+                Continue to Live Studio →
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Proper Multi-Channel Share Modal */}
+      <ShareModal
+        payload={sharePayload}
+        onClose={() => setSharePayload(null)}
+        showToast={showToast}
+      />
     </div>
   );
 }

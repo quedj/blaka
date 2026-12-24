@@ -869,7 +869,7 @@ export default function StorefrontView({
                   <h1 className={`text-4xl sm:text-5xl font-black leading-[1.05] ${fontClasses.display}`}>
                     {config.heroHeadline || 'Built for Everyday Comfort.'}
                   </h1>
-                  <p className="text-sm text-white/85 max-w-md">
+                  <p className="text-sm text-white/85 max-w-md break-words [overflow-wrap:anywhere]">
                     {config.heroSubheadline || config.bio}
                   </p>
                   <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -1099,7 +1099,7 @@ export default function StorefrontView({
                       <h2 className="text-2xl sm:text-4xl font-black uppercase tracking-tight">
                         {config.heroHeadline || 'NEW SEASON ARCHIVE'}
                       </h2>
-                      <p className="text-xs text-white/80 mt-1 max-w-lg">
+                      <p className="text-xs text-white/80 mt-1 max-w-lg break-words [overflow-wrap:anywhere]">
                         {config.heroSubheadline || config.bio}
                       </p>
                     </div>
@@ -1234,7 +1234,7 @@ export default function StorefrontView({
                 <h1 className={`text-4xl sm:text-5xl lg:text-6xl font-black leading-[1.04] ${fontClasses.display}`}>
                   {config.heroHeadline || 'Elevate Your Collection with Signature Pieces'}
                 </h1>
-                <p className="text-sm text-white/75 max-w-lg leading-relaxed">
+                <p className="text-sm text-white/75 max-w-lg leading-relaxed break-words [overflow-wrap:anywhere]">
                   {config.heroSubheadline || config.bio}
                 </p>
                 <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -1332,7 +1332,7 @@ export default function StorefrontView({
                 <h1 className={`text-3xl sm:text-5xl font-black uppercase tracking-tight ${fontClasses.display}`}>
                   {config.heroHeadline || config.storeName}
                 </h1>
-                <p className={`text-xs sm:text-sm ${mutedTextClass}`}>
+                <p className={`text-xs sm:text-sm break-words [overflow-wrap:anywhere] ${mutedTextClass}`}>
                   {config.heroSubheadline || config.bio}
                 </p>
               </div>
@@ -1406,7 +1406,7 @@ export default function StorefrontView({
                     </span>
                   )}
                 </h1>
-                <p className={`text-sm max-w-md leading-relaxed ${mutedTextClass}`}>
+                <p className={`text-sm max-w-md leading-relaxed break-words [overflow-wrap:anywhere] ${mutedTextClass}`}>
                   {config.heroSubheadline || config.bio}
                 </p>
                 <div className="flex items-center gap-3 pt-1">
@@ -1692,7 +1692,7 @@ export default function StorefrontView({
                   </span>
                   <span className="text-xs opacity-65 font-semibold">{sellerHandleDisplay}</span>
                 </div>
-                <p className="text-xs sm:text-sm opacity-75 leading-relaxed">
+                <p className="text-xs sm:text-sm opacity-75 leading-relaxed break-words [overflow-wrap:anywhere]">
                   {config.bio ||
                     config.tagline ||
                     'Verified South African live commerce storefront — authentic drops shipped nationwide via PUDO & The Courier Guy.'}
@@ -1880,7 +1880,7 @@ export default function StorefrontView({
                   <h4 className="text-xs font-black uppercase tracking-wider opacity-70">
                     About {config.storeName}
                   </h4>
-                  <p className="text-xs sm:text-sm opacity-80 leading-relaxed">
+                  <p className="text-xs sm:text-sm opacity-80 leading-relaxed break-words [overflow-wrap:anywhere]">
                     {config.bio ||
                       'Independent South African seller verified on Blaka. Every item ships with tracked PUDO or The Courier Guy delivery and full ZAR escrow protection.'}
                   </p>
@@ -2132,7 +2132,7 @@ export default function StorefrontView({
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-8 text-left">
           <div className="md:col-span-5 space-y-3">
             <StoreLogoMark inverted={true} />
-            <p className="text-xs text-white/70 leading-relaxed max-w-sm">
+            <p className="text-xs text-white/70 leading-relaxed max-w-sm break-words [overflow-wrap:anywhere]">
               {config.bio || config.tagline}
             </p>
             <div className="flex flex-wrap items-center gap-4 text-xs text-white/60 pt-1">

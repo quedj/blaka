@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect, useMemo } from 'react';
 import { executePaystackEscrowZAR } from '../services/mockBackend';
 import { completeEscrowCheckout } from '../services/apiClient';
 import { ShieldCheck, Lock, CreditCard, Building2, QrCode, CheckCircle2, ChevronRight, X, Clock } from 'lucide-react';
@@ -87,6 +87,10 @@ export default function BuyerCheckout({
   const [selectedBank, setSelectedBank] = useState('Capitec');
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [lockerPin] = useState(() => Math.floor(100000 + Math.random() * 900000));
+  const idempotencyKey = useMemo(
+    () => `chk-${item?.itemId || item?.auctionId || item?.streamId || 'lot'}-${Date.now()}`,
+    [item?.itemId, item?.auctionId, item?.streamId]
+  );
 
   useEffect(() => {
     if (item?.isDigital) {
@@ -150,6 +154,7 @@ export default function BuyerCheckout({
   };
 
   const handleAuthorizePaystack = () => {
+    if (isProcessingPayment) return;
     setIsProcessingPayment(true);
     setTimeout(async () => {
       const localRef = executePaystackEscrowZAR(activeItem.title, resolvedSellerHandle, totalZAR);
@@ -163,6 +168,7 @@ export default function BuyerCheckout({
 
       const res = await completeEscrowCheckout({
         orderNumber: localRef.transactionId,
+        idempotencyKey,
         itemId: activeItem.itemId,
         auctionId: activeItem.auctionId,
         streamId: activeItem.streamId,
@@ -581,7 +587,7 @@ export default function BuyerCheckout({
                 onClick={onConfirmAndPay}
                 className="w-full sm:flex-1 py-3 bg-black hover:bg-neutral-800 text-white font-black text-xs uppercase tracking-wider rounded-full transition-all cursor-pointer shadow-lg"
               >
-                Track in Purchases â†’
+                Track in Purchases →
               </button>
             </div>
           </div>

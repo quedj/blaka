@@ -62,6 +62,9 @@ const Press = lazy(() => import('./components/Press'));
 const TermsOfService = lazy(() => import('./components/TermsOfService'));
 const PrivacyPolicy = lazy(() => import('./components/PrivacyPolicy'));
 const PlatformReviewsModal = lazy(() => import('./components/PlatformReviewsModal'));
+const SellerLandingPage = lazy(() => import('./components/SellerLandingPage'));
+import SellerOnboardingWizardModal from './components/SellerOnboardingWizardModal';
+import { loadDemoSession, saveDemoSession, clearDemoSession } from './services/demoAccounts';
 import {
   useAppAuth,
   deriveHandleFromClerkUser,
@@ -1223,18 +1226,153 @@ export default function App() {
     );
   };
 
-  // Sign Out Handler (Clears Clerk + Admin session & returns gracefully to Landing Page)
+  // Sign Out Handler (Clears Clerk + Admin + Demo session & returns gracefully to Landing Page)
   const handleSignOut = () => {
     clearBecomeSellerPopupTimer();
     clearAdminServerToken();
+    clearDemoSession();
     setPendingVerifyEmail(null);
     clerkSignOut().catch(() => {});
     setRole('unauthenticated');
+    setCurrentUser({
+      id: '',
+      name: 'Guest',
+      handle: '@guest',
+      email: '',
+      avatar: '',
+      role: 'buyer',
+      itemsWonCount: 0,
+      watchlistCount: 0,
+      followingCount: 0,
+      isSeller: false,
+      isSellerVerified: false,
+    });
     setIsPostSignupFlowActive(false);
     setIsPhonePromptOpen(false);
     setIsBecomeSellerPopupOpen(false);
     setCurrentView('landing');
     showToast('Signed out of session. Session reset.', 'logout');
+  };
+
+  // Restore saved demo role session (Seller / Admin / Buyer) on refresh if not signed into Clerk
+  useEffect(() => {
+    const saved = loadDemoSession();
+    if (saved && role === 'unauthenticated') {
+      setCurrentUser(saved.user);
+      setRole(saved.role);
+    }
+  }, []);
+
+  // Unified Step-by-Step Seller Registration & Buyer-to-Seller Conversion Handler
+  const handleCompleteFullSellerSetup = async (payload: {
+    mode: 'new_seller' | 'convert_buyer';
+    account?: {
+      fullName: string;
+      email: string;
+      handle: string;
+      phone: string;
+      city: string;
+    };
+    storeName: string;
+    storeBio: string;
+    primaryCategoryId: string;
+    subTagIds: string[];
+    streamFormat: string;
+    storefrontConfig: StorefrontConfig;
+    bankName: string;
+    accountHolder: string;
+    accountNumber: string;
+    idNumber: string;
+    returnAddress: string;
+    preferredCourier: string;
+    idempotencyKey: string;
+  }) => {
+    const maskedAcc = `•••• ${payload.accountNumber.slice(-4) || '0000'}`;
+    const baseUser =
+      payload.mode === 'new_seller' && payload.account
+        ? {
+            id: `seller-${Date.now()}`,
+            name: payload.account.fullName,
+            handle: payload.account.handle,
+            email: payload.account.email,
+            phone: payload.account.phone,
+            location: payload.account.city,
+            avatar:
+              'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=240&auto=format&fit=crop&q=80',
+            bio: payload.storeBio || `Verified ${payload.storeName} seller on Blaka.`,
+            itemsWonCount: 0,
+            watchlistCount: 0,
+            followingCount: 0,
+          }
+        : currentUser;
+
+    const upgradedSeller: CurrentUser = {
+      ...baseUser,
+      role: 'seller',
+      bio: payload.storeBio || baseUser.bio || `Verified ${payload.storeName} seller on Blaka.`,
+      preferredCourier: payload.preferredCourier,
+      isSeller: true,
+      isSellerVerified: true,
+      emailVerified: true,
+      buyerOnboardingCompleted: true,
+      sellerOnboardingCompleted: true,
+      sellerApplicationStatus: 'active_seller',
+      storefrontConfig: payload.storefrontConfig,
+      sellerApplication: {
+        storeName: payload.storeName,
+        storeBio: payload.storeBio,
+        category: payload.primaryCategoryId,
+        experience: 'Live Seller on Blaka',
+        returnStreet: payload.returnAddress,
+        returnCity: baseUser.location || 'South Africa',
+        returnPostal: '2000',
+        contactPhone: baseUser.phone || '',
+        inventoryDescription: payload.storeBio || `${payload.storeName} live catalog`,
+        idType: 'sa_id',
+        bankName: payload.bankName,
+        accountNumberMasked: maskedAcc,
+        accountNumberLast4: payload.accountNumber.slice(-4) || '0000',
+        submittedAt: new Date().toISOString(),
+        reviewedAt: new Date().toISOString(),
+        storefrontConfig: payload.storefrontConfig,
+      },
+    };
+
+    try {
+      sessionStorage.setItem(
+        'blaka_pending_stream_setup',
+        JSON.stringify({
+          primaryCategoryId: payload.primaryCategoryId,
+          subTagIds: payload.subTagIds,
+          format: payload.streamFormat,
+        })
+      );
+    } catch {}
+
+    // Attempt backend persistence if signed in via real Clerk session (gracefully continues for demo/new seller)
+    if (payload.mode === 'convert_buyer' && !upgradedSeller.id.startsWith('demo-')) {
+      submitSellerApplication({
+        storeName: payload.storeName,
+        storeBio: payload.storeBio,
+        category: payload.primaryCategoryId,
+        idNumber: payload.idNumber,
+        bankName: payload.bankName,
+        accountHolder: payload.accountHolder,
+        accountNumber: payload.accountNumber,
+        returnAddress: payload.returnAddress,
+        storefrontConfig: payload.storefrontConfig,
+      }).catch(() => {});
+    }
+
+    saveDemoSession(upgradedSeller, 'seller');
+    handleLoginSuccess(upgradedSeller, 'seller', { isNewSignup: payload.mode === 'new_seller' });
+    setCurrentView('seller-dashboard');
+    showToast(
+      payload.mode === 'convert_buyer'
+        ? `Account converted! Welcome to Seller Studio, ${payload.storeName}.`
+        : `Seller account created! Welcome to Seller Studio, ${payload.storeName}.`,
+      'storefront'
+    );
   };
 
   // Live Stream Entry — opens directly on the Main Live Stream Screen (Feed stage with inline bidding + Chat/Queue)
@@ -1889,6 +2027,7 @@ export default function App() {
   // Full-bleed standalone views (including independent full-view Seller Storefronts preserving seller's own theme!)
   const isFullBleedStandaloneView =
     currentView === 'landing' ||
+    currentView === 'seller-landing' ||
     currentView === 'login' ||
     currentView === 'signup' ||
     currentView === 'admin-login' ||
@@ -1949,7 +2088,7 @@ export default function App() {
         onNavigateStorefront={handleNavigateStorefront}
         onRouteToCheckout={handleRouteToCheckout}
         onNavigate={(v) => setCurrentView(v)}
-        onOpenBecomeSellerModal={() => setIsBecomeSellerModalOpen(true)}
+        onOpenBecomeSellerModal={() => setCurrentView('seller-landing')}
         onOpenLogin={openLogin}
         onOpenSignup={openSignup}
         onSignOut={handleSignOut}
@@ -2015,8 +2154,8 @@ export default function App() {
             <OnboardingFlow
               currentView={currentView}
               onNavigate={(v) => {
-                if (v === 'seller-onboarding') {
-                  setIsBecomeSellerModalOpen(true);
+                if (v === 'seller-onboarding' || v === 'seller-landing') {
+                  setCurrentView('seller-landing');
                   return;
                 }
                 setCurrentView(v);
@@ -2049,6 +2188,23 @@ export default function App() {
               platformReviews={platformReviews}
               platformAverageRating={platformAverageRating}
               onOpenRateBlaka={() => setIsRateBlakaModalOpen(true)}
+            />
+          </div>
+        )}
+
+        {/* Dedicated Whatnot-Style Seller Landing Page */}
+        {currentView === 'seller-landing' && (
+          <div className="h-full w-full overflow-y-auto bg-[#000000]">
+            <SellerLandingPage
+              currentUser={currentUser}
+              isAuthenticated={role !== 'unauthenticated' && Boolean(currentUser?.id)}
+              isVerifiedSeller={
+                role !== 'unauthenticated' && (role === 'seller' || Boolean(currentUser?.isSeller))
+              }
+              onStartSellerWizard={() => setIsBecomeSellerModalOpen(true)}
+              onOpenSellerStudio={() => setCurrentView('seller-dashboard')}
+              onBack={() => setCurrentView(role === 'unauthenticated' ? 'landing' : 'home')}
+              onOpenLogin={openLogin}
             />
           </div>
         )}
@@ -2395,7 +2551,7 @@ export default function App() {
         )}
 
         {/* ========================================================= */}
-        {/* 2. SELLER ROLE VIEWS (SELLER STUDIO) */}
+        {/* 2. SELLER ROLE VIEWS (SELLER STUDIO — UNIFIED 7-COLOR DARK THEME) */}
         {/* ========================================================= */}
         {(currentView === 'seller-dashboard' ||
           currentView === 'seller-studio' ||
@@ -2403,7 +2559,7 @@ export default function App() {
           currentView === 'seller-orders' ||
           currentView === 'seller-analytics' ||
           currentView === 'seller-storefront-builder') && (
-          <div className="h-full w-full overflow-y-auto">
+          <div className="h-full w-full overflow-y-auto blaka-dark-page-host bg-[#000000] text-white">
             <SellerStudio
               inventory={inventory}
               upcomingDrops={upcomingDrops}
@@ -2454,7 +2610,7 @@ export default function App() {
 
         {/* Add Item to Seller Inventory */}
         {currentView === 'seller-add-item' && (
-          <div className="h-full w-full overflow-y-auto">
+          <div className="h-full w-full overflow-y-auto blaka-dark-page-host bg-[#000000] text-white">
             <SellerAddItem
               initialData={prefilledItem}
               onAddItem={(newItem) => {
@@ -2500,7 +2656,7 @@ export default function App() {
         )}
 
         {currentView === 'admin-dashboard' && role === 'admin' && (
-          <div className="h-full w-full overflow-y-auto">
+          <div className="h-full w-full overflow-y-auto blaka-dark-page-host bg-[#000000] text-white">
             <AdminDashboard
               users={users}
               streams={streams}
@@ -2525,7 +2681,7 @@ export default function App() {
 
         {/* Dedicated Standalone AI Agent Studio View */}
         {currentView === 'ai-agents' && (
-          <div className="h-full w-full overflow-y-auto">
+          <div className="h-full w-full overflow-y-auto blaka-dark-page-host bg-[#000000] text-white">
             <DigitalOpsLab
               onBackToAdmin={() => setCurrentView(role === 'admin' ? 'admin-dashboard' : 'admin-login')}
               showToast={showToast}
@@ -2534,10 +2690,10 @@ export default function App() {
         )}
 
         {/* ========================================================= */}
-        {/* 4. MONOCHROME FOOTER INFORMATION & LEGAL PAGES            */}
+        {/* 4. FOOTER INFORMATION & LEGAL PAGES (UNIFIED DARK THEME)  */}
         {/* ========================================================= */}
         {currentView === 'help-center' && (
-          <div className="h-full w-full overflow-y-auto bg-white">
+          <div className="h-full w-full overflow-y-auto blaka-dark-page-host bg-[#000000] text-white">
             <HelpCenter
               onBack={() => setCurrentView('home')}
               onNavigateContact={() => setCurrentView('contact-us')}
@@ -2546,7 +2702,7 @@ export default function App() {
         )}
 
         {currentView === 'ai-scanner-guide' && (
-          <div className="h-full w-full overflow-y-auto bg-white">
+          <div className="h-full w-full overflow-y-auto blaka-dark-page-host bg-[#000000] text-white">
             <AIScannerGuide
               onBack={() => setCurrentView('home')}
               onOpenScanner={() => setCurrentView('scanner')}
@@ -2555,7 +2711,7 @@ export default function App() {
         )}
 
         {currentView === 'buyer-protection' && (
-          <div className="h-full w-full overflow-y-auto bg-white">
+          <div className="h-full w-full overflow-y-auto blaka-dark-page-host bg-[#000000] text-white">
             <BuyerProtection
               onBack={() => setCurrentView('home')}
               onOpenDispute={() => setCurrentView('contact-us')}
@@ -2564,7 +2720,7 @@ export default function App() {
         )}
 
         {currentView === 'contact-us' && (
-          <div className="h-full w-full overflow-y-auto bg-white">
+          <div className="h-full w-full overflow-y-auto blaka-dark-page-host bg-[#000000] text-white">
             <ContactUs
               onBack={() => setCurrentView('home')}
               onShowToast={showToast}
@@ -2573,13 +2729,13 @@ export default function App() {
         )}
 
         {currentView === 'about-us' && (
-          <div className="h-full w-full overflow-y-auto bg-white">
+          <div className="h-full w-full overflow-y-auto blaka-dark-page-host bg-[#000000] text-white">
             <AboutUs onBack={() => setCurrentView('home')} />
           </div>
         )}
 
         {currentView === 'careers' && (
-          <div className="h-full w-full overflow-y-auto bg-white">
+          <div className="h-full w-full overflow-y-auto blaka-dark-page-host bg-[#000000] text-white">
             <Careers
               onBack={() => setCurrentView('home')}
               onShowToast={showToast}
@@ -2588,7 +2744,7 @@ export default function App() {
         )}
 
         {currentView === 'press' && (
-          <div className="h-full w-full overflow-y-auto bg-white">
+          <div className="h-full w-full overflow-y-auto blaka-dark-page-host bg-[#000000] text-white">
             <Press
               onBack={() => setCurrentView('home')}
               onShowToast={showToast}
@@ -2597,13 +2753,13 @@ export default function App() {
         )}
 
         {currentView === 'terms-of-service' && (
-          <div className="h-full w-full overflow-y-auto bg-white">
+          <div className="h-full w-full overflow-y-auto blaka-dark-page-host bg-[#000000] text-white">
             <TermsOfService onBack={() => setCurrentView('home')} />
           </div>
         )}
 
         {currentView === 'privacy-policy' && (
-          <div className="h-full w-full overflow-y-auto bg-white">
+          <div className="h-full w-full overflow-y-auto blaka-dark-page-host bg-[#000000] text-white">
             <PrivacyPolicy onBack={() => setCurrentView('home')} />
           </div>
         )}
@@ -2616,6 +2772,7 @@ export default function App() {
           'admin-login',
           'role-select',
           'buyer-onboarding',
+          'seller-landing',
           'seller-onboarding',
           'orders',
           'coming-soon',
@@ -2667,52 +2824,15 @@ export default function App() {
       </main>
       </WebStreamingShell>
 
-      {/* Become a Seller Modal Overlay (Unified Dark Theme Modal) */}
-      {isBecomeSellerModalOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5"
-          onClick={() => setIsBecomeSellerModalOpen(false)}
-        >
-          <div
-            className="w-full max-w-3xl max-h-[88dvh] rounded-3xl bg-[#0D0D12] border border-[#525252]/60 shadow-[0_32px_90px_rgba(0,0,0,0.95)] flex flex-col overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-6 py-4 border-b border-white/10 flex items-center justify-between shrink-0 bg-[#08080B]">
-              <h2 className="text-base font-black text-[#CCFF00]">Become a Blaka Seller</h2>
-              <button
-                type="button"
-                onClick={() => setIsBecomeSellerModalOpen(false)}
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
-                aria-label="Close Become a Seller modal"
-              >
-                ✕
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto blaka-dark-page-host">
-              <Suspense
-                fallback={
-                  <div className="p-12 flex items-center justify-center">
-                    <div className="w-7 h-7 rounded-full border-2 border-[#CCFF00]/20 border-t-[#CCFF00] animate-spin" />
-                  </div>
-                }
-              >
-                <BecomeSellerPage
-                  currentUser={currentUser}
-                  onNavigate={(v) => {
-                    setIsBecomeSellerModalOpen(false);
-                    setCurrentView(v);
-                  }}
-                  showToast={showToast}
-                  onBecomeSeller={handleBecomeSeller}
-                  onApplySeller={handleApplySeller}
-                  onCompleteSellerOnboarding={handleCompleteSellerOnboarding}
-                  onRefreshProfile={handleRefreshProfile}
-                />
-              </Suspense>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Expanded Step-by-Step Seller Registration & Conversion Modal */}
+      <SellerOnboardingWizardModal
+        isOpen={isBecomeSellerModalOpen}
+        onClose={() => setIsBecomeSellerModalOpen(false)}
+        currentUser={currentUser}
+        isAuthenticated={role !== 'unauthenticated' && Boolean(currentUser?.id)}
+        onCompleteFullSellerSetup={handleCompleteFullSellerSetup}
+        showToast={showToast}
+      />
 
       {/* ========================================================= */}
       {/* 4. PROFILE MODEL MENU DRAWER */}

@@ -7,6 +7,7 @@ export type AppView =
   | 'admin-login'
   | 'role-select'
   | 'buyer-onboarding'
+  | 'seller-landing'
   | 'seller-onboarding'
   | 'home'
   | 'browse'
@@ -428,6 +429,9 @@ export interface LiveStream {
   category: string;
   subcategory?: string;
   macroCategory?: MacroCategory;
+  primaryCategory?: string;
+  subTags?: string[];
+  streamFormat?: 'DROP' | 'AUCTION' | 'LIVE' | 'CLASS';
   thumbnailUrl: string;
   viewerCount: number;
   currentItem: {

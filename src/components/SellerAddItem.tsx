@@ -1,4 +1,4 @@
-﻿import React, { useState, useRef } from 'react';
+﻿import React, { useState, useRef, useEffect } from 'react';
 import { ArrowLeft, Sparkles, Tag, CheckCircle2, ShieldCheck, Upload, Camera, Image as ImageIcon, Trash2 } from 'lucide-react';
 import { InventoryItem, StorefrontCollectionTag } from '../types';
 import { MARKETPLACE_CATEGORIES } from '../services/mockBackend';
@@ -20,26 +20,49 @@ interface SellerAddItemProps {
   showToast: (msg: string, icon?: string) => void;
 }
 
+const SELLER_ADD_ITEM_DRAFT_KEY = 'blaka_seller_add_item_draft_v1';
+
 export default function SellerAddItem({
   initialData,
   onAddItem,
   onCancel,
   showToast,
 }: SellerAddItemProps) {
-  const [listingType, setListingType] = useState<'sell-only' | 'auction'>('sell-only');
-  const [title, setTitle] = useState(initialData?.title || '');
-  const [price, setPrice] = useState(initialData?.price ? String(initialData.price) : '250');
-  const [startingBid, setStartingBid] = useState('100');
+  const savedDraft = (() => {
+    if (initialData?.title) return null;
+    try {
+      const raw = localStorage.getItem(SELLER_ADD_ITEM_DRAFT_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  })();
+
+  const [listingType, setListingType] = useState<'sell-only' | 'auction'>(
+    savedDraft?.listingType || 'sell-only'
+  );
+  const [title, setTitle] = useState(initialData?.title || savedDraft?.title || '');
+  const [price, setPrice] = useState(
+    initialData?.price ? String(initialData.price) : savedDraft?.price || '250'
+  );
+  const [startingBid, setStartingBid] = useState(savedDraft?.startingBid || '100');
   const [category, setCategory] = useState(
-    initialData?.category || MARKETPLACE_CATEGORIES[0].name
+    initialData?.category || savedDraft?.category || MARKETPLACE_CATEGORIES[0].name
   );
   const [subcategory, setSubcategory] = useState(
-    initialData?.subcategory || MARKETPLACE_CATEGORIES[0].subcategories[0]?.name || ''
+    initialData?.subcategory ||
+      savedDraft?.subcategory ||
+      MARKETPLACE_CATEGORIES[0].subcategories[0]?.name ||
+      ''
   );
-  const [type, setType] = useState<'Physical' | 'Digital'>('Physical');
-  const [stockCount, setStockCount] = useState('1');
-  const [description, setDescription] = useState(initialData?.description || '');
-  const [collections, setCollections] = useState<StorefrontCollectionTag[]>(['new_arrivals']);
+  const [type, setType] = useState<'Physical' | 'Digital'>(savedDraft?.type || 'Physical');
+  const [stockCount, setStockCount] = useState(savedDraft?.stockCount || '1');
+  const [description, setDescription] = useState(
+    initialData?.description || savedDraft?.description || ''
+  );
+  const [collections, setCollections] = useState<StorefrontCollectionTag[]>(
+    Array.isArray(savedDraft?.collections) ? savedDraft.collections : ['new_arrivals']
+  );
 
   // Dynamic fields for MOTORS
   const [motorType, setMotorType] = useState<'Car' | 'Boat' | 'Motorcycle' | 'Parts'>('Car');
@@ -75,6 +98,29 @@ export default function SellerAddItem({
   const [scheduledTime, setScheduledTime] = useState<string>('18:00');
   const [auctionDuration, setAuctionDuration] = useState<number>(60);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Auto-save Seller Add Item draft to localStorage so refreshes/backgrounding never lose work
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        SELLER_ADD_ITEM_DRAFT_KEY,
+        JSON.stringify({
+          listingType,
+          title,
+          price,
+          startingBid,
+          category,
+          subcategory,
+          type,
+          stockCount,
+          description,
+          collections,
+        })
+      );
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [listingType, title, price, startingBid, category, subcategory, type, stockCount, description, collections]);
 
   const processUploadedPhoto = async (file: File) => {
     if (!file.type.startsWith('image/')) {
@@ -216,11 +262,14 @@ export default function SellerAddItem({
       attributes: Object.keys(attributes).length > 0 ? attributes : undefined,
     };
 
+    try {
+      localStorage.removeItem(SELLER_ADD_ITEM_DRAFT_KEY);
+    } catch {}
     onAddItem(newItem);
     showToast(
       isSellOnly
         ? `"${newItem.title}" is now LIVE for Buy Now at R ${numPrice.toLocaleString()}!`
-        : `"${newItem.title}" saved â€” finish scheduling your Live Show!`,
+        : `"${newItem.title}" saved — finish scheduling your Live Show!`,
       'check_circle'
     );
   };

@@ -3,6 +3,7 @@ import { SignIn, SignUp } from '@clerk/react';
 import { X, KeyRound } from 'lucide-react';
 import { CurrentUser, UserRole } from '../types';
 import { isClerkConfigured, useAppUser } from '../services/clerkAuth';
+import { DEMO_ACCOUNTS, saveDemoSession } from '../services/demoAccounts';
 import { BlakaMascot, BlakaSingleColorLogo } from './BlakaMascots';
 
 interface AuthModalProps {
@@ -24,6 +25,8 @@ export default function AuthModal({
   isOpen,
   onClose,
   initialTab = 'login',
+  onLoginSuccess,
+  showToast,
   onBrowseDrops,
 }: AuthModalProps) {
   const [tab, setTab] = useState<'login' | 'signup'>(initialTab);
@@ -71,16 +74,16 @@ export default function AuthModal({
       headerTitle: 'hidden',
       headerSubtitle: 'hidden',
       formButtonPrimary:
-        '!bg-[#CCFF00] hover:!bg-[#FFFFFF] !text-[#000000] font-black rounded-xl h-11 text-xs normal-case shadow-none',
+        '!bg-[#CCFF00] hover:!bg-[#FFFFFF] !text-[#000000] font-black rounded-xl min-h-[44px] py-2.5 text-xs normal-case shadow-none',
       socialButtonsBlockButton:
-        'rounded-xl !bg-[#18181F] !border !border-[#525252]/70 hover:!border-[#CCFF00] !text-[#FFFFFF] h-11 text-xs font-bold',
+        'rounded-xl !bg-[#18181F] !border !border-[#525252]/70 hover:!border-[#CCFF00] !text-[#FFFFFF] min-h-[44px] py-2.5 text-xs font-bold',
       socialButtonsBlockButtonText: '!text-[#FFFFFF] font-bold',
       socialButtonsProviderIcon: 'brightness-110',
       dividerLine: '!bg-white/20',
       dividerText: '!text-[#E4E4E4] text-xs font-semibold',
       formFieldLabel: '!text-[#FFFFFF] text-xs font-bold',
       formFieldInput:
-        'rounded-xl !bg-[#18181F] !border !border-[#525252]/70 focus:!border-[#CCFF00] !text-[#FFFFFF] placeholder:!text-[#E4E4E4]/50 h-11 text-xs',
+        'rounded-xl !bg-[#18181F] !border !border-[#525252]/70 focus:!border-[#CCFF00] !text-[#FFFFFF] placeholder:!text-[#E4E4E4]/50 min-h-[44px] py-2.5 text-xs',
       formFieldAction: '!text-[#CCFF00] hover:!text-[#FFFFFF] font-bold',
       identityPreviewText: '!text-[#FFFFFF]',
       identityPreviewEditButton: '!text-[#CCFF00]',
@@ -200,6 +203,29 @@ export default function AuthModal({
               )}
             </div>
           )}
+          {/* Quick Demo Role Switcher (Seller / Admin / Buyer) */}
+          <div className="pt-4 mt-2 border-t border-white/10 space-y-2">
+            <p className="text-[10px] font-black uppercase tracking-wider text-[#CCFF00]">
+              Quick Demo Role Sign-In
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              {DEMO_ACCOUNTS.map((acc) => (
+                <button
+                  key={acc.id}
+                  type="button"
+                  onClick={() => {
+                    saveDemoSession(acc.user, acc.role);
+                    showToast(`Signed in as ${acc.label} (${acc.handle})`, 'verified_user');
+                    onLoginSuccess(acc.user, acc.role, { isNewSignup: false });
+                    onClose();
+                  }}
+                  className="py-2 px-2 rounded-xl bg-[#181820] hover:bg-[#22222C] border border-white/12 hover:border-[#CCFF00] text-[10px] font-black text-white cursor-pointer transition-all"
+                >
+                  {acc.role === 'seller' ? 'Seller' : acc.role === 'admin' ? 'Admin' : 'Buyer'}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </div>

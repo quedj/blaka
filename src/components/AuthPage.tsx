@@ -3,6 +3,7 @@ import { SignIn, SignUp } from '@clerk/react';
 import { ArrowLeft, KeyRound } from 'lucide-react';
 import { AppView, CurrentUser, UserRole } from '../types';
 import { isClerkConfigured, useAppUser } from '../services/clerkAuth';
+import { DEMO_ACCOUNTS, DemoAccountRecord, saveDemoSession } from '../services/demoAccounts';
 import { BlakaMascot, BlakaSingleColorLogo } from './BlakaMascots';
 
 export interface AuthRedirectBanner {
@@ -31,6 +32,8 @@ interface AuthPageProps {
 export default function AuthPage({
   initialTab = 'login',
   onNavigate,
+  onLoginSuccess,
+  showToast,
 }: AuthPageProps) {
   const [mode, setMode] = useState<'login' | 'signup'>(initialTab);
   const { isLoaded, isSignedIn, clerkEnabled } = useAppUser();
@@ -75,16 +78,16 @@ export default function AuthPage({
       headerTitle: 'hidden',
       headerSubtitle: 'hidden',
       formButtonPrimary:
-        '!bg-[#CCFF00] hover:!bg-[#FFFFFF] !text-[#000000] font-black rounded-xl h-11 text-xs normal-case shadow-none',
+        '!bg-[#CCFF00] hover:!bg-[#FFFFFF] !text-[#000000] font-black rounded-xl min-h-[44px] py-2.5 text-xs normal-case shadow-none',
       socialButtonsBlockButton:
-        'rounded-xl !bg-[#18181F] !border !border-[#525252]/70 hover:!border-[#CCFF00] !text-[#FFFFFF] h-11 text-xs font-bold',
+        'rounded-xl !bg-[#18181F] !border !border-[#525252]/70 hover:!border-[#CCFF00] !text-[#FFFFFF] min-h-[44px] py-2.5 text-xs font-bold',
       socialButtonsBlockButtonText: '!text-[#FFFFFF] font-bold',
       socialButtonsProviderIcon: 'brightness-110',
       dividerLine: '!bg-white/20',
       dividerText: '!text-[#E4E4E4] text-xs font-semibold',
       formFieldLabel: '!text-[#FFFFFF] text-xs font-bold',
       formFieldInput:
-        'rounded-xl !bg-[#18181F] !border !border-[#525252]/70 focus:!border-[#CCFF00] !text-[#FFFFFF] placeholder:!text-[#E4E4E4]/50 h-11 text-xs',
+        'rounded-xl !bg-[#18181F] !border !border-[#525252]/70 focus:!border-[#CCFF00] !text-[#FFFFFF] placeholder:!text-[#E4E4E4]/50 min-h-[44px] py-2.5 text-xs',
       formFieldAction: '!text-[#CCFF00] hover:!text-[#FFFFFF] font-bold',
       identityPreviewText: '!text-[#FFFFFF]',
       identityPreviewEditButton: '!text-[#CCFF00]',
@@ -231,12 +234,66 @@ export default function AuthPage({
             <button
               type="button"
               onClick={() => onNavigate('home')}
-              className="w-full h-10 rounded-xl bg-[#CCFF00] hover:bg-[#FFFFFF] text-[#000000] text-xs font-black transition-colors cursor-pointer"
+              className="w-full min-h-[40px] py-2 rounded-xl bg-[#CCFF00] hover:bg-[#FFFFFF] text-[#000000] text-xs font-black transition-colors cursor-pointer"
             >
               Continue Browsing Marketplace
             </button>
           </div>
         )}
+
+        {/* Quick Demo Accounts (Verified Seller, Platform Admin & Buyer Roles) */}
+        <div className="pt-4 border-t border-white/10 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] font-black uppercase tracking-[0.16em] text-[#CCFF00]">
+              Demo Role Accounts (1-Click Sign In)
+            </span>
+            <span className="text-[10px] font-semibold text-white/45">Seller · Admin · Buyer</span>
+          </div>
+          <div className="grid grid-cols-1 gap-2">
+            {DEMO_ACCOUNTS.map((acc: DemoAccountRecord) => (
+              <button
+                key={acc.id}
+                type="button"
+                onClick={() => {
+                  saveDemoSession(acc.user, acc.role);
+                  showToast(`Signed in as ${acc.label} (${acc.handle})`, 'verified_user');
+                  onLoginSuccess(acc.user, acc.role, { isNewSignup: false });
+                  if (acc.role === 'admin') {
+                    onNavigate('admin-dashboard');
+                  } else if (acc.role === 'seller') {
+                    onNavigate('seller-dashboard');
+                  } else {
+                    onNavigate('home');
+                  }
+                }}
+                className="w-full p-2.5 rounded-xl bg-[#16161D] hover:bg-[#1E1E28] border border-white/10 hover:border-[#CCFF00]/60 text-left flex items-center justify-between gap-3 transition-all cursor-pointer group"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-xs font-black text-white">{acc.label}</span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${
+                        acc.role === 'admin'
+                          ? 'bg-[#FF6915] text-white'
+                          : acc.role === 'seller'
+                            ? 'bg-[#8941FF] text-white'
+                            : 'bg-[#CCFF00] text-[#000000]'
+                      }`}
+                    >
+                      {acc.badge}
+                    </span>
+                  </div>
+                  <p className="text-[10px] font-mono text-[#E4E4E4]/65 truncate mt-0.5">
+                    {acc.email} · {acc.password}
+                  </p>
+                </div>
+                <span className="px-2.5 py-1 rounded-lg bg-[#CCFF00] text-[#000000] text-[10px] font-black shrink-0 group-hover:bg-white transition-colors">
+                  Login →
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
 
         {/* Quiet Security Footer with Shield Mascot */}
         <div className="w-full flex items-center justify-center gap-2 text-[11px] text-[#E4E4E4]/65 pt-1">

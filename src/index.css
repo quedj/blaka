@@ -118,6 +118,7 @@ body {
 .blaka-dark-page-host .bg-neutral-50,
 .blaka-dark-page-host .bg-slate-50,
 .blaka-dark-page-host .bg-gray-50,
+.blaka-dark-page-host .bg-\[\#F5F7FA\],
 .blaka-dark-page-host .bg-\[\#F7F8FA\],
 .blaka-dark-page-host .bg-\[\#F5FEEF\],
 .blaka-dark-page-host .bg-\[\#E4FCD6\] {
@@ -183,9 +184,13 @@ body {
   color: #000000 !important;
 }
 
-.blaka-dark-page-host .bg-\[\#7CE84E\] *,
-.blaka-dark-page-host .bg-\[\#CCFF00\] * {
-  color: #000000 !important;
+.blaka-dark-page-host .bg-\[\#7CE84E\] > *:not(.bg-\[\#000000\]),
+.blaka-dark-page-host .bg-\[\#CCFF00\] > *:not(.bg-\[\#000000\]) {
+  color: #000000;
+}
+
+.blaka-dark-page-host .bg-\[\#CCFF00\] .bg-\[\#000000\] {
+  color: #ccff00 !important;
 }
 
 .blaka-dark-page-host .bg-\[\#14532D\] {

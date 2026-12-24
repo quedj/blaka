@@ -17,6 +17,8 @@ import {
 import { uploadImageToR2 } from '../services/r2Storage';
 import DigitalOpsLab from './DigitalOpsLab';
 import AdminFooterContentManager from './AdminFooterContentManager';
+import { BlakaMascot, BlakaSingleColorLogo } from './BlakaMascots';
+import { STREAM_TAXONOMY_CATEGORIES } from '../services/streamTaxonomy';
 
 interface AdminDashboardProps {
   users: PlatformUser[];
@@ -290,7 +292,7 @@ export default function AdminDashboard({
     }
   }, [activeTab]);
 
-  // Seller Applications & Operations State (No mock data â€” sourced from real DB / session)
+  // Seller Applications & Operations State (No mock data — sourced from real DB / session)
   const [sellerApplications, setSellerApplications] = useState<SellerApplication[]>([]);
 
   const [gatedCategories, setGatedCategories] = useState<{
@@ -379,16 +381,16 @@ export default function AdminDashboard({
             experience: [
               app.storeBio || app.experience,
               app.bankName
-                ? `${app.bankName} (â€¢â€¢â€¢â€¢${app.accountNumberLast4 || '0000'})`
+                ? `${app.bankName} (••••${app.accountNumberLast4 || '0000'})`
                 : '',
             ]
               .filter(Boolean)
-              .join(' Â· '),
+              .join(' · '),
             returnAddress: [app.returnStreet, app.returnCity, app.returnPostal]
               .filter(Boolean)
               .join(', '),
             phone: app.contactPhone || u.phone || '',
-            idNumber: app.idNumberLast4 ? `â€¢â€¢â€¢â€¢ â€¢â€¢â€¢â€¢ ${app.idNumberLast4}` : 'Submitted',
+            idNumber: app.idNumberLast4 ? `•••• •••• ${app.idNumberLast4}` : 'Submitted',
             idDocumentUrl: app.idDocumentUrl || '',
             inventoryPhotoUrl: u.avatar || '',
             status: mappedStatus,
@@ -430,7 +432,7 @@ export default function AdminDashboard({
         ...(au || {}),
         name: au?.name || p?.full_name || p?.name || u.name,
         handle: au?.handle || p?.handle || u.handle,
-        email: au?.email || c?.email || p?.email || u.email || 'â€”',
+        email: au?.email || c?.email || p?.email || u.email || '—',
         phone: au?.phone || c?.phone || c?.phone_number || p?.phone || u.phone || '',
         role: resolvedRole,
         status: resolvedStatus,
@@ -454,7 +456,7 @@ export default function AdminDashboard({
       byId.set(au.id, {
         ...au,
         name: au.name || p?.full_name || p?.name || 'User',
-        email: au.email || c?.email || p?.email || 'â€”',
+        email: au.email || c?.email || p?.email || '—',
         phone: au.phone || c?.phone || c?.phone_number || p?.phone || '',
         status: (p?.account_status || au.status || 'Active') as PlatformUser['status'],
         warningStrikes: typeof p?.warning_strikes === 'number' ? p.warning_strikes : au.warningStrikes,
@@ -470,7 +472,7 @@ export default function AdminDashboard({
         id: p.id,
         name: p.full_name || p.name || 'User',
         handle: handleRaw.startsWith('@') ? handleRaw : `@${handleRaw}`,
-        email: c?.email || p.email || 'â€”',
+        email: c?.email || p.email || '—',
         phone: c?.phone || c?.phone_number || p.phone || '',
         role:
           p.role === 'admin'
@@ -520,7 +522,7 @@ export default function AdminDashboard({
   const platformRevenueZAR = Math.round(platformGMVZAR * 0.05);
   const releasedOrdersCount = ordersData.filter((o) => o.status === 'DELIVERED_RELEASED').length;
   const escrowClearancePct =
-    ordersData.length > 0 ? `${Math.round((releasedOrdersCount / ordersData.length) * 100)}%` : 'â€”';
+    ordersData.length > 0 ? `${Math.round((releasedOrdersCount / ordersData.length) * 100)}%` : '—';
   const pendingAppsCount = sellerApplications.filter((a) => a.status === 'Pending Review').length;
   const pendingDisputesCount = disputes.filter(
     (d) => d.status.includes('Pending') || d.status === 'Under Mediation'
@@ -559,7 +561,7 @@ export default function AdminDashboard({
       prev.map((app) => (app.id === appId ? { ...app, status: 'Approved' } : app))
     );
     const emailNote = res.data?.emailSent
-      ? ' â€” approval email delivered via Brevo'
+      ? ' — approval email delivered via Brevo'
       : res.data?.emailError
       ? ` (Brevo notice: ${res.data.emailError})`
       : '';
@@ -774,32 +776,21 @@ export default function AdminDashboard({
   }, [chartWindow, ordersData]);
 
   return (
-    <div className="min-h-full bg-[#F7F8FA] text-[#0D0F14] flex flex-col lg:flex-row antialiased selection:bg-[#0A0A0A] selection:text-[#CCFF00]">
+    <div className="min-h-full bg-[#000000] text-[#FFFFFF] flex flex-col lg:flex-row antialiased selection:bg-[#CCFF00] selection:text-[#000000]">
       {/* ========================================================= */}
-      {/* LEFT SIDEBAR NAVIGATION (Admin 2 Categorized Sidebar in Blaka Theme) */}
+      {/* LEFT SIDEBAR NAVIGATION (Blaka 7-Color Command Rail)      */}
       {/* ========================================================= */}
-      <aside className="w-full lg:w-64 bg-white border-b lg:border-b-0 lg:border-r border-neutral-200/80 shrink-0 flex flex-col justify-between">
+      <aside className="w-full lg:w-64 bg-[#08080C] border-b lg:border-b-0 lg:border-r border-white/10 shrink-0 flex flex-col justify-between">
         <div className="p-5 space-y-6">
-          {/* Brand Lockup */}
-          <div className="flex items-center justify-between">
+          {/* Multicolor Original BLAKA Logo + Admin Pill */}
+          <div className="flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => setActiveTab('overview')}
               className="flex items-center gap-2 cursor-pointer"
             >
-              <img
-                src="/assets/aistudio/image_5d41d7ca.png"
-                alt="BLAKA mark"
-                referrerPolicy="no-referrer"
-                className="h-7 w-7 object-contain shrink-0 mix-blend-multiply"
-              />
-              <img
-                src="/assets/aistudio/image_fe01f239.png"
-                alt="BLAKA"
-                referrerPolicy="no-referrer"
-                className="h-5 w-auto object-contain shrink-0 mix-blend-multiply"
-              />
-              <span className="text-[11px] font-black uppercase tracking-wider text-neutral-500">
+              <BlakaSingleColorLogo color="#CCFF00" eyeColor="#000000" size="sm" />
+              <span className="px-2 py-0.5 rounded-full bg-[#FF6915] text-white text-[10px] font-black uppercase tracking-wider">
                 Admin
               </span>
             </button>
@@ -808,7 +799,7 @@ export default function AdminDashboard({
               <button
                 type="button"
                 onClick={onNavigateHome}
-                className="lg:hidden text-xs font-bold text-neutral-500 hover:text-[#0D0F14] flex items-center gap-1 cursor-pointer"
+                className="lg:hidden text-xs font-bold text-[#CCFF00] hover:text-white flex items-center gap-1 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]">arrow_back</span>
                 <span>Market</span>
@@ -817,7 +808,7 @@ export default function AdminDashboard({
           </div>
 
           {/* Mobile Horizontal Nav */}
-          <nav className="flex lg:hidden gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+          <nav className="flex lg:hidden gap-1.5 overflow-x-auto pb-1 no-scrollbar">
             {[
               { id: 'overview' as AdminTab, label: 'Overview', icon: 'dashboard' },
               { id: 'activity' as AdminTab, label: 'Activity Feed', icon: 'rss_feed' },
@@ -826,17 +817,17 @@ export default function AdminDashboard({
               { id: 'moderation' as AdminTab, label: 'Moderation', icon: 'shield' },
               { id: 'escrow-disputes' as AdminTab, label: `Disputes (${disputes.length})`, icon: 'gavel' },
               { id: 'platform-health' as AdminTab, label: 'Health', icon: 'health_and_safety' },
-              { id: 'neon-infra' as AdminTab, label: 'Neon Â· R2 Â· Brevo', icon: 'database' },
-              { id: 'categories' as AdminTab, label: '6 Pillars', icon: 'category' },
+              { id: 'neon-infra' as AdminTab, label: 'Neon · R2 · Brevo', icon: 'database' },
+              { id: 'categories' as AdminTab, label: 'Taxonomy', icon: 'category' },
             ].map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`px-3 py-2 rounded-full text-xs font-black flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                   activeTab === item.id
-                    ? 'bg-[#FFF1F0] text-[#8941FF]'
-                    : 'bg-neutral-50 text-neutral-600'
+                    ? 'bg-[#CCFF00] text-[#000000]'
+                    : 'bg-[#14141C] text-[#E4E4E4]/80 border border-white/10'
                 }`}
               >
                 <span className="material-symbols-outlined text-[16px]">{item.icon}</span>
@@ -845,10 +836,10 @@ export default function AdminDashboard({
             ))}
           </nav>
 
-          {/* Desktop Grouped Sidebar Sections (Admin 2 Layout) */}
+          {/* Desktop Grouped Sidebar Sections in 7-Color Theme */}
           <div className="hidden lg:block space-y-5">
             <div>
-              <span className="px-3 text-[10px] font-bold tracking-wider uppercase text-neutral-400 block mb-2">
+              <span className="px-3 text-[10px] font-black tracking-[0.16em] uppercase text-[#CCFF00] block mb-2">
                 Main Menu
               </span>
               <div className="space-y-1">
@@ -858,130 +849,123 @@ export default function AdminDashboard({
                   { id: 'orders' as AdminTab, label: 'Orders & Escrow', icon: 'receipt_long', count: ordersData.length },
                   { id: 'activity' as AdminTab, label: 'Activity Feed', icon: 'rss_feed' },
                   { id: 'moderation' as AdminTab, label: 'Live Moderation', icon: 'shield', count: activeStreamsCount },
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setActiveTab(item.id)}
-                    className={`w-full px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between transition-colors cursor-pointer ${
-                      activeTab === item.id
-                        ? 'bg-[#FFF1F0] text-[#8941FF]'
-                        : 'text-neutral-600 hover:text-[#0D0F14] hover:bg-neutral-50'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <span className="material-symbols-outlined text-[18px]">{item.icon}</span>
-                      <span>{item.label}</span>
-                    </span>
-                    {item.count !== undefined && (
-                      <span className="font-mono tabular-nums text-[11px] opacity-75">{item.count}</span>
-                    )}
-                  </button>
-                ))}
+                ].map((item) => {
+                  const active = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveTab(item.id)}
+                      className={`w-full px-3 py-2.5 rounded-xl text-xs font-bold flex items-center justify-between transition-all cursor-pointer ${
+                        active
+                          ? 'bg-[#CCFF00] text-[#000000] font-black shadow-md shadow-[#CCFF00]/15'
+                          : 'text-[#E4E4E4]/75 hover:text-white hover:bg-white/[0.06]'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <span className="material-symbols-outlined text-[18px]">{item.icon}</span>
+                        <span>{item.label}</span>
+                      </span>
+                      {item.count !== undefined && (
+                        <span
+                          className={`px-1.5 py-0.5 rounded-full font-mono tabular-nums text-[10px] font-black ${
+                            active ? 'bg-[#000000] text-[#CCFF00]' : 'bg-white/10 text-white/75'
+                          }`}
+                        >
+                          {item.count}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             <div>
-              <span className="px-3 text-[10px] font-bold tracking-wider uppercase text-neutral-400 block mb-2">
+              <span className="px-3 text-[10px] font-black tracking-[0.16em] uppercase text-[#FF6915] block mb-2">
                 Escrow &amp; Safety
               </span>
               <div className="space-y-1">
                 {[
                   { id: 'escrow-disputes' as AdminTab, label: 'Escrow Disputes', icon: 'gavel', count: disputes.length },
                   { id: 'platform-health' as AdminTab, label: 'Platform Health', icon: 'health_and_safety' },
-                  { id: 'categories' as AdminTab, label: '6 Pillars Taxonomy', icon: 'category' },
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setActiveTab(item.id)}
-                    className={`w-full px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between transition-colors cursor-pointer ${
-                      activeTab === item.id
-                        ? 'bg-[#FFF1F0] text-[#8941FF]'
-                        : 'text-neutral-600 hover:text-[#0D0F14] hover:bg-neutral-50'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <span className="material-symbols-outlined text-[18px]">{item.icon}</span>
-                      <span>{item.label}</span>
-                    </span>
-                    {item.count !== undefined && (
-                      <span className="font-mono tabular-nums text-[11px] opacity-75">{item.count}</span>
-                    )}
-                  </button>
-                ))}
+                  { id: 'categories' as AdminTab, label: '7 Categories Taxonomy', icon: 'category' },
+                ].map((item) => {
+                  const active = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveTab(item.id)}
+                      className={`w-full px-3 py-2.5 rounded-xl text-xs font-bold flex items-center justify-between transition-all cursor-pointer ${
+                        active
+                          ? 'bg-[#FF6915] text-white font-black shadow-md shadow-[#FF6915]/20'
+                          : 'text-[#E4E4E4]/75 hover:text-white hover:bg-white/[0.06]'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <span className="material-symbols-outlined text-[18px]">{item.icon}</span>
+                        <span>{item.label}</span>
+                      </span>
+                      {item.count !== undefined && (
+                        <span
+                          className={`px-1.5 py-0.5 rounded-full font-mono tabular-nums text-[10px] font-black ${
+                            active ? 'bg-black/35 text-white' : 'bg-white/10 text-white/75'
+                          }`}
+                        >
+                          {item.count}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             <div>
-              <span className="px-3 text-[10px] font-bold tracking-wider uppercase text-neutral-400 block mb-2">
+              <span className="px-3 text-[10px] font-black tracking-[0.16em] uppercase text-[#8941FF] block mb-2">
                 Administration (RWR)
               </span>
               <div className="space-y-1">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('neon-infra')}
-                  className={`w-full px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer ${
-                    activeTab === 'neon-infra'
-                      ? 'bg-[#FFF1F0] text-[#8941FF]'
-                      : 'text-neutral-600 hover:text-[#0D0F14] hover:bg-neutral-50'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[18px]">database</span>
-                  <span>Neon DB Â· R2 Â· Brevo</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('footer-cms')}
-                  className={`w-full px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer ${
-                    activeTab === 'footer-cms'
-                      ? 'bg-[#FFF1F0] text-[#8941FF]'
-                      : 'text-neutral-600 hover:text-[#0D0F14] hover:bg-neutral-50'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[18px]">work</span>
-                  <span>Footer CMS &amp; Inbox</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('ai-agents')}
-                  className={`w-full px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer ${
-                    activeTab === 'ai-agents'
-                      ? 'bg-[#FFF1F0] text-[#8941FF]'
-                      : 'text-neutral-600 hover:text-[#0D0F14] hover:bg-neutral-50'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[18px]">smart_toy</span>
-                  <span>Digital Ops Lab</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('admin-profile')}
-                  className={`w-full px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer ${
-                    activeTab === 'admin-profile'
-                      ? 'bg-[#FFF1F0] text-[#8941FF]'
-                      : 'text-neutral-600 hover:text-[#0D0F14] hover:bg-neutral-50'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[18px]">manage_accounts</span>
-                  <span>Admin Profile &amp; Security</span>
-                </button>
+                {[
+                  { id: 'neon-infra' as AdminTab, label: 'Neon DB · R2 · Brevo', icon: 'database' },
+                  { id: 'footer-cms' as AdminTab, label: 'Footer CMS & Inbox', icon: 'work' },
+                  { id: 'ai-agents' as AdminTab, label: 'Digital Ops Lab', icon: 'smart_toy' },
+                  { id: 'admin-profile' as AdminTab, label: 'Admin Profile & Security', icon: 'manage_accounts' },
+                ].map((item) => {
+                  const active = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveTab(item.id)}
+                      className={`w-full px-3 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-all cursor-pointer ${
+                        active
+                          ? 'bg-[#8941FF] text-white font-black shadow-md shadow-[#8941FF]/25'
+                          : 'text-[#E4E4E4]/75 hover:text-white hover:bg-white/[0.06]'
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-[18px]">{item.icon}</span>
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
         </div>
 
-        {/* Bottom Sidebar Profile & Back Action (Admin 2 Footer Lockup) */}
-        <div className="hidden lg:block p-4 border-t border-neutral-100 space-y-2.5">
+        {/* Bottom Sidebar Profile & Back Action */}
+        <div className="hidden lg:block p-4 border-t border-white/10 space-y-2.5">
           <button
             type="button"
             onClick={() => setActiveTab('admin-profile')}
-            className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-xl hover:bg-neutral-50 transition-colors cursor-pointer text-left"
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl bg-[#12121A] hover:bg-[#1A1A26] border border-white/10 transition-colors cursor-pointer text-left"
           >
-            <SafeAvatar src={currentUser?.avatar || enrichedUsers[0]?.avatar} alt={currentUser?.name || 'Admin'} className="w-9 h-9 rounded-full object-cover border border-neutral-200" />
+            <SafeAvatar src={currentUser?.avatar || enrichedUsers[0]?.avatar} alt={currentUser?.name || 'Admin'} className="w-9 h-9 rounded-full object-cover border border-[#CCFF00]/60" />
             <div className="min-w-0 flex-1 leading-tight">
-              <span className="text-xs font-black text-[#0D0F14] block truncate">{currentUser?.name || 'Command Admin'}</span>
-              <span className="text-[11px] text-emerald-600 font-bold block truncate">{currentUser?.handle || 'Edit Profile & Security'}</span>
+              <span className="text-xs font-black text-white block truncate">{currentUser?.name || 'Command Admin'}</span>
+              <span className="text-[11px] text-[#CCFF00] font-bold block truncate">{currentUser?.handle || '@blaka_admin'}</span>
             </div>
           </button>
 
@@ -989,7 +973,7 @@ export default function AdminDashboard({
             <button
               type="button"
               onClick={onNavigateHome}
-              className="w-full py-2 px-3 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-700 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+              className="w-full py-2 px-3 rounded-xl bg-[#14141C] hover:bg-[#1E1E2A] border border-white/10 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
             >
               <span className="material-symbols-outlined text-[16px]">arrow_back</span>
               <span>Back to Marketplace</span>
@@ -999,7 +983,7 @@ export default function AdminDashboard({
             <button
               type="button"
               onClick={onSignOut}
-              className="w-full py-2 px-3 rounded-xl bg-red-50 hover:bg-[#FF1E1E] text-[#FF1E1E] hover:text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+              className="w-full py-2 px-3 rounded-xl bg-[#FF6915]/15 hover:bg-[#FF6915] border border-[#FF6915]/40 text-[#FF6915] hover:text-white text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
             >
               <span className="material-symbols-outlined text-[16px]">logout</span>
               <span>Sign Out Admin</span>
@@ -1009,27 +993,14 @@ export default function AdminDashboard({
       </aside>
 
       {/* ========================================================= */}
-      {/* MAIN ADMIN WORKSPACE */}
+      {/* MAIN ADMIN WORKSPACE (Vibrant 7-Color Command Center)     */}
       {/* ========================================================= */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top Search & Action Strip (Combines Admin 1 avatar strip + Admin 2 Search bar) */}
-        <div className="bg-white border-b border-neutral-200/80 px-5 sm:px-7 py-3 flex flex-wrap items-center justify-between gap-4">
+      <div className="flex-1 min-w-0 flex flex-col bg-[#000000]">
+        {/* Top Search & Action Strip */}
+        <div className="bg-[#08080C] border-b border-white/10 px-5 sm:px-7 py-3 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 flex-1 max-w-xl min-w-[240px]">
-            <button
-              type="button"
-              onClick={() => (onNavigateHome ? onNavigateHome() : setActiveTab('overview'))}
-              className="shrink-0 flex items-center cursor-pointer"
-              title="Back to Blaka Marketplace"
-            >
-              <img
-                src="/assets/aistudio/image_5d41d7ca.png"
-                alt="BLAKA mark"
-                referrerPolicy="no-referrer"
-                className="h-8 w-8 object-contain shrink-0 mix-blend-multiply"
-              />
-            </button>
             <div className="relative flex-1">
-              <span className="material-symbols-outlined text-[18px] text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
+              <span className="material-symbols-outlined text-[18px] text-white/45 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
                 search
               </span>
               <input
@@ -1040,7 +1011,7 @@ export default function AdminDashboard({
                   setUserPage(1);
                 }}
                 placeholder="Search users, @handles, disputes, or streams..."
-                className="w-full pl-9 pr-3 py-2 bg-[#F7F8FA] border border-neutral-200/80 rounded-xl text-xs text-[#0D0F14] outline-none focus:border-[#0D0F14] focus:bg-white"
+                className="w-full pl-9 pr-3 py-2 bg-[#14141C] border border-white/12 rounded-xl text-xs text-white placeholder:text-white/40 outline-none focus:border-[#CCFF00]"
               />
             </div>
             <button
@@ -1048,24 +1019,23 @@ export default function AdminDashboard({
               onClick={() => {
                 if (activeTab === 'overview') setActiveTab('users');
               }}
-              className="px-4 py-2 rounded-xl bg-[#FFF1F0] hover:bg-[#FFE2E0] text-[#FF1E1E] border border-red-200/70 text-xs font-bold cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              className="px-4 py-2 rounded-xl bg-[#CCFF00] hover:bg-white text-[#000000] text-xs font-black cursor-pointer transition-colors whitespace-nowrap shrink-0"
             >
               Search
             </button>
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
-            {/* Stacked Team/Seller Avatars (Admin 1) */}
             <div className="hidden sm:flex items-center -space-x-2">
               {users.slice(0, 3).map((u) => (
                 <SafeAvatar
                   key={u.id}
                   src={u.avatar}
                   alt={u.name}
-                  className="w-7 h-7 rounded-full object-cover ring-2 ring-white"
+                  className="w-7 h-7 rounded-full object-cover ring-2 ring-[#08080C]"
                 />
               ))}
-              <span className="w-7 h-7 rounded-full bg-neutral-100 border border-neutral-200 text-[10px] font-bold text-neutral-600 flex items-center justify-center ring-2 ring-white tabular-nums">
+              <span className="w-7 h-7 rounded-full bg-[#8941FF] text-[10px] font-black text-white flex items-center justify-center ring-2 ring-[#08080C] tabular-nums">
                 +{Math.max(0, users.length - 3)}
               </span>
             </div>
@@ -1079,7 +1049,7 @@ export default function AdminDashboard({
                   showToast('Synced live platform directory & orders from Neon', 'sync');
                 }}
                 title="Sync Neon Directory & Orders"
-                className="w-9 h-9 rounded-xl bg-white border border-neutral-200 hover:border-neutral-300 text-neutral-700 flex items-center justify-center cursor-pointer transition-colors"
+                className="w-9 h-9 rounded-xl bg-[#14141C] hover:bg-[#8941FF] border border-white/12 text-white flex items-center justify-center cursor-pointer transition-colors"
               >
                 <span className="material-symbols-outlined text-[18px]">sync</span>
               </button>
@@ -1091,231 +1061,267 @@ export default function AdminDashboard({
                   else if (onNavigateHome) onNavigateHome();
                 }}
                 title="Admin Account"
-                className="h-9 px-3 rounded-xl bg-white border border-neutral-200 hover:border-neutral-300 text-neutral-700 hover:text-[#0D0F14] flex items-center gap-1.5 cursor-pointer transition-colors text-xs font-bold whitespace-nowrap"
+                className="h-9 px-3 rounded-xl bg-[#14141C] hover:bg-[#1E1E2A] border border-white/12 text-white flex items-center gap-1.5 cursor-pointer transition-colors text-xs font-bold whitespace-nowrap"
               >
-                <span className="material-symbols-outlined text-[18px]">account_circle</span>
+                <span className="material-symbols-outlined text-[18px] text-[#CCFF00]">account_circle</span>
                 <span className="hidden sm:inline">Account</span>
               </a>
             </div>
           </div>
         </div>
 
-        <div className="p-5 sm:p-7 max-w-6xl w-full mx-auto space-y-6 pb-24">
+        <div className="p-5 sm:p-7 max-w-7xl w-full mx-auto space-y-6 pb-24">
           {/* ========================================================= */}
-          {/* TAB: OVERVIEW (Admin 1 Executive Surface in Blaka Palette) */}
+          {/* TAB: OVERVIEW (Rearranged Vibrant 7-Color Executive Grid) */}
           {/* ========================================================= */}
           {activeTab === 'overview' && (
-            <div className="space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-                <div>
-                  <span className="text-xs text-neutral-500 block">Command Center</span>
-                  <h1 className="text-2xl font-black text-[#0D0F14] tracking-tight">Blaka Overview</h1>
+            <div className="space-y-6">
+              {/* Hero Command Center Header Card */}
+              <div className="relative rounded-3xl bg-gradient-to-r from-[#131020] via-[#0E0E14] to-[#1A110C] border border-white/12 p-5 sm:p-6 overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="pointer-events-none absolute -top-12 -right-10 w-44 h-44 rounded-full bg-[#8941FF]/25 blur-3xl" />
+                <div className="pointer-events-none absolute -bottom-12 left-1/3 w-44 h-44 rounded-full bg-[#FF6915]/18 blur-3xl" />
+
+                <div className="relative z-10 flex items-center gap-3.5">
+                  <div className="w-12 h-12 rounded-2xl bg-[#8941FF]/25 border border-[#8941FF]/50 flex items-center justify-center shrink-0">
+                    <BlakaMascot name="shield" color="#CCFF00" eyeColor="#000000" size={28} />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] font-black uppercase tracking-[0.18em] text-[#CCFF00]">
+                        Command Center
+                      </span>
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#CCFF00]/15 text-[#CCFF00] text-[10px] font-black">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#CCFF00] animate-pulse" />
+                        LIVE
+                      </span>
+                    </div>
+                    <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                      Blaka Overview
+                    </h1>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
+
+                <div className="relative z-10 flex items-center gap-2 flex-wrap">
                   <button
                     type="button"
                     onClick={() => setActiveTab('activity')}
-                    className="px-3.5 py-2 rounded-xl bg-white border border-neutral-200 hover:border-neutral-300 text-xs font-bold text-[#0D0F14] cursor-pointer whitespace-nowrap"
+                    className="px-4 py-2 rounded-xl bg-[#161620] hover:bg-[#222230] border border-white/15 text-xs font-bold text-white cursor-pointer whitespace-nowrap"
                   >
                     Open Activity Feed
                   </button>
                   <button
                     type="button"
                     onClick={() => setActiveTab('neon-infra')}
-                    className="px-3.5 py-2 rounded-xl bg-[#8941FF] hover:bg-[#0A0A0A] text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+                    className="px-4 py-2 rounded-xl bg-[#8941FF] hover:bg-[#9D5EFF] text-white text-xs font-black cursor-pointer whitespace-nowrap shadow-lg shadow-[#8941FF]/25"
                   >
-                    Neon Â· R2 Â· Brevo
+                    Neon · R2 · Brevo
                   </button>
                 </div>
               </div>
 
-              {/* 4-Card KPI Strip (Real Neon Metrics) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {/* 4 Vibrant Color-Coded Blaka KPI Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                 {[
                   {
                     label: 'Platform GMV',
                     value: `R ${platformGMVZAR.toLocaleString()}`,
                     delta: `${ordersData.length} Neon Orders`,
-                    positive: ordersData.length > 0,
                     target: 'escrow-disputes' as AdminTab,
+                    cardCls: 'bg-[#CCFF00] text-[#000000] border-[#CCFF00]',
+                    subCls: 'text-[#000000]/70',
+                    deltaCls: 'bg-[#000000] text-[#CCFF00]',
+                    btnCls: 'bg-[#000000]/10 hover:bg-[#000000] text-[#000000] hover:text-[#CCFF00]',
                   },
                   {
                     label: 'Escrow Fees (5%)',
                     value: `R ${platformRevenueZAR.toLocaleString()}`,
                     delta: `${releasedOrdersCount} Released Orders`,
-                    positive: releasedOrdersCount > 0,
                     target: 'escrow-disputes' as AdminTab,
+                    cardCls: 'bg-[#8941FF] text-[#FFFFFF] border-[#8941FF]',
+                    subCls: 'text-white/80',
+                    deltaCls: 'bg-black/30 text-[#CCFF00]',
+                    btnCls: 'bg-white/15 hover:bg-white text-white hover:text-[#000000]',
                   },
                   {
                     label: 'Active Live Streams',
                     value: String(activeStreamsCount),
                     delta: `${streams.length} Total Channels`,
-                    positive: activeStreamsCount > 0,
                     target: 'moderation' as AdminTab,
+                    cardCls: 'bg-[#FF6915] text-[#FFFFFF] border-[#FF6915]',
+                    subCls: 'text-white/85',
+                    deltaCls: 'bg-black/30 text-white',
+                    btnCls: 'bg-white/15 hover:bg-white text-white hover:text-[#000000]',
                   },
                   {
                     label: 'Registered Accounts',
                     value: totalUsersCount.toLocaleString(),
-                    delta: `${sellersCount} Sellers Â· ${buyersCount} Buyers`,
-                    positive: totalUsersCount > 0,
+                    delta: `${sellersCount} Sellers · ${buyersCount} Buyers`,
                     target: 'users' as AdminTab,
+                    cardCls: 'bg-[#111118] text-[#FFFFFF] border-[#CCFF00]/50',
+                    subCls: 'text-[#E4E4E4]/70',
+                    deltaCls: 'bg-[#8941FF]/25 text-[#CCFF00]',
+                    btnCls: 'bg-white/10 hover:bg-[#CCFF00] text-white hover:text-[#000000]',
                   },
                 ].map((kpi) => (
                   <div
                     key={kpi.label}
-                    className="bg-white rounded-2xl border border-neutral-200/80 p-5 shadow-2xs flex flex-col justify-between"
+                    className={`rounded-3xl border p-5 shadow-xl flex flex-col justify-between transition-transform hover:-translate-y-0.5 ${kpi.cardCls}`}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <span className="text-xs font-semibold text-neutral-500">{kpi.label}</span>
+                      <span className={`text-xs font-black uppercase tracking-wider ${kpi.subCls}`}>
+                        {kpi.label}
+                      </span>
                       <button
                         type="button"
                         onClick={() => setActiveTab(kpi.target)}
-                        className="w-8 h-8 rounded-full border border-neutral-200 hover:border-[#0D0F14] text-neutral-600 hover:text-[#0D0F14] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                        className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer shrink-0 ${kpi.btnCls}`}
                         aria-label={`Inspect ${kpi.label}`}
                       >
                         <span className="material-symbols-outlined text-[16px]">north_east</span>
                       </button>
                     </div>
-                    <div className="mt-3">
-                      <div className="text-2xl font-black text-[#0D0F14] font-mono tabular-nums tracking-tight">
+                    <div className="mt-4 space-y-2">
+                      <div className="text-3xl font-black font-mono tabular-nums tracking-tight">
                         {kpi.value}
                       </div>
-                      <div
-                        className={`text-[11px] font-semibold mt-1 ${
-                          kpi.positive ? 'text-emerald-600' : 'text-neutral-500'
-                        }`}
-                      >
+                      <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black ${kpi.deltaCls}`}>
                         {kpi.delta}
-                      </div>
+                      </span>
                     </div>
                   </div>
                 ))}
               </div>
 
-              {/* Middle 3-Column Bento Grid (Performance Chart + Live Summary + Insights Stack) */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-                {/* Performance Overview Dual-Bar Chart */}
-                <div className="lg:col-span-5 bg-white rounded-2xl border border-neutral-200/80 p-5 shadow-2xs flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between gap-2 mb-3">
-                      <div>
-                        <h3 className="text-sm font-black text-[#0D0F14]">Performance Overview</h3>
-                        <div className="flex items-center gap-4 text-[11px] text-neutral-500 mt-1">
-                          <span className="flex items-center gap-1.5">
-                            <span className="w-2.5 h-2.5 rounded-2xs bg-[#0D0F14] inline-block" />
-                            <span>Auction GMV</span>
-                          </span>
-                          <span className="flex items-center gap-1.5">
-                            <span className="w-2.5 h-2.5 rounded-2xs bg-[#8941FF]/70 inline-block" />
-                            <span>Escrow Payouts</span>
-                          </span>
-                        </div>
-                      </div>
-
-                      <select
-                        value={chartWindow}
-                        onChange={(e) => setChartWindow(e.target.value as '6m' | '30d')}
-                        className="px-2.5 py-1.5 rounded-lg border border-neutral-200 bg-[#F7F8FA] text-[11px] font-bold text-[#0D0F14] outline-none cursor-pointer"
-                      >
-                        <option value="6m">6 months</option>
-                        <option value="30d">30 days</option>
-                      </select>
-                    </div>
-
-                    {ordersData.length === 0 ? (
-                      <div className="h-44 flex items-center justify-center text-center text-xs text-neutral-400 bg-[#F7F8FA] rounded-xl px-4">
-                        No orders recorded yet. Completed escrow orders will chart here automatically.
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-4 sm:grid-cols-6 gap-3 items-end h-44 pt-4 px-1">
-                        {perfBars.map((bar) => (
-                          <div key={bar.label} className="flex flex-col items-center gap-2 h-full justify-end">
-                            <div className="flex items-end gap-1 h-32 w-full justify-center">
-                              <div
-                                className="w-3 sm:w-3.5 rounded-t-md bg-[#0D0F14] transition-all"
-                                style={{ height: `${bar.gmv}%` }}
-                                title={`GMV Index: ${bar.gmv}`}
-                              />
-                              <div
-                                className="w-3 sm:w-3.5 rounded-t-md bg-neutral-300 transition-all"
-                                style={{ height: `${bar.payouts}%` }}
-                                title={`Payout Index: ${bar.payouts}`}
-                              />
-                            </div>
-                            <span className="text-[11px] font-mono text-neutral-400">{bar.label}</span>
+              {/* Rearranged 2-Row Executive Bento: Insights + Performance & 7-Category Breakdown */}
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+                {/* Left 7 Columns: Performance Chart + Live Category Breakdown */}
+                <div className="xl:col-span-7 flex flex-col gap-5">
+                  {/* Performance Overview Dual-Bar Chart */}
+                  <div className="bg-[#0E0E14] rounded-3xl border border-white/12 p-5 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-4">
+                        <div>
+                          <h3 className="text-sm font-black text-white">Performance Overview</h3>
+                          <div className="flex items-center gap-4 text-[11px] text-white/60 mt-1">
+                            <span className="flex items-center gap-1.5">
+                              <span className="w-2.5 h-2.5 rounded-2xs bg-[#CCFF00] inline-block" />
+                              <span>Auction GMV</span>
+                            </span>
+                            <span className="flex items-center gap-1.5">
+                              <span className="w-2.5 h-2.5 rounded-2xs bg-[#8941FF] inline-block" />
+                              <span>Escrow Payouts</span>
+                            </span>
                           </div>
-                        ))}
+                        </div>
+
+                        <select
+                          value={chartWindow}
+                          onChange={(e) => setChartWindow(e.target.value as '6m' | '30d')}
+                          className="px-3 py-1.5 rounded-xl border border-white/15 bg-[#161620] text-[11px] font-bold text-white outline-none cursor-pointer"
+                        >
+                          <option value="6m">6 months</option>
+                          <option value="30d">30 days</option>
+                        </select>
                       </div>
-                    )}
-                  </div>
 
-                  <div className="pt-4 mt-4 border-t border-neutral-100 text-xs">
-                    <span className="font-bold text-[#0D0F14] block">
-                      {ordersData.length > 0
-                        ? `${ordersData.length} orders synced from Neon`
-                        : 'Awaiting first marketplace order'}
-                    </span>
-                    <span className="text-neutral-500 text-[11px]">
-                      Live South African Rand escrow volume vs cleared releases.
-                    </span>
-                  </div>
-                </div>
-
-                {/* Channels & Orders by Status Table */}
-                <div className="lg:col-span-4 bg-white rounded-2xl border border-neutral-200/80 p-5 shadow-2xs flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between mb-3">
-                      <h3 className="text-sm font-black text-[#0D0F14]">Live Category Breakdown</h3>
-                      <span className="text-[11px] font-semibold text-neutral-400">Real-time</span>
+                      {ordersData.length === 0 ? (
+                        <div className="h-40 flex flex-col items-center justify-center text-center gap-2 text-xs text-white/60 bg-[#14141D] border border-dashed border-white/10 rounded-2xl px-4">
+                          <BlakaMascot name="star" color="#CCFF00" eyeColor="#000000" size={26} />
+                          <span>No orders recorded yet. Completed ZAR escrow orders will chart here automatically.</span>
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-4 sm:grid-cols-6 gap-3 items-end h-40 pt-4 px-1">
+                          {perfBars.map((bar) => (
+                            <div key={bar.label} className="flex flex-col items-center gap-2 h-full justify-end">
+                              <div className="flex items-end gap-1.5 h-28 w-full justify-center">
+                                <div
+                                  className="w-3.5 rounded-t-md bg-[#CCFF00] transition-all"
+                                  style={{ height: `${bar.gmv}%` }}
+                                  title={`GMV Index: ${bar.gmv}`}
+                                />
+                                <div
+                                  className="w-3.5 rounded-t-md bg-[#8941FF] transition-all"
+                                  style={{ height: `${bar.payouts}%` }}
+                                  title={`Payout Index: ${bar.payouts}`}
+                                />
+                              </div>
+                              <span className="text-[11px] font-mono text-white/50">{bar.label}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
 
-                    <table className="w-full text-left text-xs">
-                      <thead className="text-[11px] text-neutral-400 border-b border-neutral-100">
-                        <tr>
-                          <th className="py-2 font-semibold">Pillar</th>
-                          <th className="py-2 font-semibold text-right">Channels</th>
-                          <th className="py-2 font-semibold text-right">Live</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-neutral-100 font-mono tabular-nums">
-                        {MACRO_CATEGORIES.map((macro) => {
-                          const catStreams = streams.filter((s) =>
-                            (s.category || '').toLowerCase().includes(macro.title.toLowerCase())
-                          );
-                          const liveCount = catStreams.filter((s) => s.isLive).length;
-                          return (
-                            <tr key={macro.id} className="hover:bg-[#F7F8FA]">
-                              <td className="py-2.5 font-sans font-bold text-[#0D0F14]">{macro.title}</td>
-                              <td className="py-2.5 text-right text-neutral-600">{catStreams.length}</td>
-                              <td className="py-2.5 text-right text-emerald-600 font-bold">{liveCount}</td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
+                    <div className="pt-3.5 mt-4 border-t border-white/10 flex items-center justify-between text-xs">
+                      <span className="font-bold text-white">
+                        {ordersData.length > 0
+                          ? `${ordersData.length} orders synced from Neon`
+                          : 'Awaiting first marketplace order'}
+                      </span>
+                      <span className="text-[#CCFF00] text-[11px] font-black">ZAR Escrow Live</span>
+                    </div>
                   </div>
 
-                  <div className="pt-3 mt-3 border-t border-neutral-100 text-xs">
-                    <span className="font-bold text-[#0D0F14] block">
-                      Escrow clearance: {escrowClearancePct}
-                    </span>
-                    <span className="text-neutral-500 text-[11px]">
-                      Computed from live Neon order &amp; stream counts.
-                    </span>
+                  {/* Live 7-Category Taxonomy Breakdown */}
+                  <div className="bg-[#0E0E14] rounded-3xl border border-white/12 p-5">
+                    <div className="flex items-center justify-between mb-3">
+                      <h3 className="text-sm font-black text-white">Live Category Breakdown (7 Categories)</h3>
+                      <span className="px-2 py-0.5 rounded-full bg-[#8941FF]/25 text-[#CCFF00] text-[10px] font-black">
+                        Real-time · Clearance {escrowClearancePct}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {STREAM_TAXONOMY_CATEGORIES.map((cat) => {
+                        const catStreams = streams.filter(
+                          (s) =>
+                            s.primaryCategory === cat.id ||
+                            (s.category || '').toLowerCase().includes(cat.label.split(' ')[0].toLowerCase())
+                        );
+                        const liveCount = catStreams.filter((s) => s.isLive).length;
+                        return (
+                          <div
+                            key={cat.id}
+                            className="p-3 rounded-2xl bg-[#14141D] border border-white/[0.08] flex items-center justify-between gap-2"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <BlakaMascot name={cat.mascot} color={cat.mascotColor} eyeColor="#000000" size={20} />
+                              <span className="text-xs font-bold text-white truncate">{cat.label}</span>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0 font-mono text-xs">
+                              <span className="text-white/55">{catStreams.length} ch</span>
+                              <span className="px-2 py-0.5 rounded-full bg-[#CCFF00]/15 text-[#CCFF00] font-black">
+                                {liveCount} live
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
 
-                {/* Blaka Insights Stack (Admin 1 Right Column) */}
-                <div className="lg:col-span-3 bg-white rounded-2xl border border-neutral-200/80 p-5 shadow-2xs flex flex-col justify-between space-y-3">
-                  <h3 className="text-sm font-black text-[#0D0F14]">Blaka Insights</h3>
+                {/* Right 5 Columns: Blaka Insights Action Queue */}
+                <div className="xl:col-span-5 bg-[#0E0E14] rounded-3xl border border-white/12 p-5 flex flex-col justify-between space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <BlakaMascot name="spark" color="#FF6915" eyeColor="#000000" size={22} />
+                      <h3 className="text-sm font-black text-white">Blaka Insights &amp; Queues</h3>
+                    </div>
+                    <span className="text-[10px] font-black uppercase tracking-wider text-white/45">
+                      Action Needed
+                    </span>
+                  </div>
 
-                  <div className="space-y-3.5 flex-1">
+                  <div className="space-y-3 flex-1">
                     {[
                       {
                         icon: 'how_to_reg',
                         title: 'Seller KYC Queue',
                         detail: `${pendingAppsCount} pending verifications`,
-                        cta: 'View details',
+                        cta: 'Review KYC',
+                        accentBg: 'bg-[#8941FF]',
+                        accentText: 'text-white',
                         onClick: () => {
                           setUsersSubTab('kyc');
                           setActiveTab('users');
@@ -1325,39 +1331,52 @@ export default function AdminDashboard({
                         icon: 'gavel',
                         title: 'Escrow Disputes',
                         detail: `${pendingDisputesCount} active SPS tickets`,
-                        cta: 'View tickets',
+                        cta: 'Open Tickets',
+                        accentBg: 'bg-[#FF6915]',
+                        accentText: 'text-white',
                         onClick: () => setActiveTab('escrow-disputes'),
                       },
                       {
                         icon: 'warning',
                         title: 'Bot & Risk Signals',
                         detail: `${pendingFlagsCount} automated risk alerts`,
-                        cta: 'View impact',
+                        cta: 'Inspect Health',
+                        accentBg: 'bg-[#CCFF00]',
+                        accentText: 'text-[#000000]',
                         onClick: () => setActiveTab('platform-health'),
                       },
                       {
                         icon: 'live_tv',
                         title: 'Live Stream Monitor',
-                        detail: `${activeStreamsCount} channels active`,
-                        cta: 'Open monitor',
+                        detail: `${activeStreamsCount} channels active right now`,
+                        cta: 'Moderate Live',
+                        accentBg: 'bg-[#8941FF]',
+                        accentText: 'text-white',
                         onClick: () => setActiveTab('moderation'),
                       },
                     ].map((insight) => (
-                      <div key={insight.title} className="flex items-start gap-3 pb-3 border-b border-neutral-100 last:border-b-0 last:pb-0">
-                        <div className="w-8 h-8 rounded-lg bg-[#FFF1F0] text-[#8941FF] flex items-center justify-center shrink-0">
-                          <span className="material-symbols-outlined text-[17px]">{insight.icon}</span>
-                        </div>
-                        <div className="min-w-0">
-                          <div className="text-xs font-bold text-[#0D0F14]">{insight.title}</div>
-                          <div className="text-[11px] text-neutral-500">{insight.detail}</div>
-                          <button
-                            type="button"
-                            onClick={insight.onClick}
-                            className="text-[11px] font-bold text-[#8941FF] hover:underline mt-0.5 cursor-pointer"
+                      <div
+                        key={insight.title}
+                        className="p-3.5 rounded-2xl bg-[#14141D] border border-white/[0.08] flex items-center justify-between gap-3"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div
+                            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${insight.accentBg} ${insight.accentText}`}
                           >
-                            {insight.cta}
-                          </button>
+                            <span className="material-symbols-outlined text-[19px]">{insight.icon}</span>
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-xs font-black text-white truncate">{insight.title}</div>
+                            <div className="text-[11px] text-white/60 truncate">{insight.detail}</div>
+                          </div>
                         </div>
+                        <button
+                          type="button"
+                          onClick={insight.onClick}
+                          className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-[#CCFF00] text-white hover:text-[#000000] text-[11px] font-black shrink-0 cursor-pointer transition-colors"
+                        >
+                          {insight.cta}
+                        </button>
                       </div>
                     ))}
                   </div>
@@ -1365,15 +1384,15 @@ export default function AdminDashboard({
               </div>
 
               {/* Bottom Horizontal Breakdown Bar + Live Platform Policy & Feature Controls */}
-              <div className="bg-white rounded-2xl border border-neutral-200/80 p-5 shadow-2xs space-y-4">
+              <div className="bg-[#0E0E14] rounded-3xl border border-white/12 p-5 space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-black text-[#0D0F14]">Real-Time Escrow &amp; Order States</h3>
+                  <h3 className="text-sm font-black text-white">Real-Time Escrow &amp; Order States</h3>
                   <button
                     type="button"
                     onClick={() => setActiveTab('orders')}
-                    className="text-xs font-bold text-[#8941FF] hover:underline cursor-pointer"
+                    className="text-xs font-black text-[#CCFF00] hover:underline cursor-pointer"
                   >
-                    Manage All Orders â†’
+                    Manage All Orders →
                   </button>
                 </div>
 
@@ -1444,7 +1463,7 @@ export default function AdminDashboard({
                     {
                       title: 'Full Admin RWR Database Control',
                       detail: 'Read, Write, Update & Remove records across profiles, orders, inventory, and categories.',
-                      metric: `${ordersData.length} Orders Â· ${inventoryCount} Lots`,
+                      metric: `${ordersData.length} Orders · ${inventoryCount} Lots`,
                       actionLabel: 'Open DB Console',
                       onClick: () => setActiveTab('neon-infra'),
                     },
@@ -1488,7 +1507,7 @@ export default function AdminDashboard({
                           onClick={ctrl.onClick}
                           className="text-[11px] font-bold text-[#8941FF] hover:underline cursor-pointer"
                         >
-                          {ctrl.actionLabel} â†’
+                          {ctrl.actionLabel} →
                         </button>
                       </div>
                     </div>
@@ -1607,7 +1626,7 @@ export default function AdminDashboard({
                                   }`}
                                   aria-label={`Select ${u.name}`}
                                 >
-                                  {checked && <span className="text-[10px] font-black">âœ“</span>}
+                                  {checked && <span className="text-[10px] font-black">✓</span>}
                                 </button>
 
                                 <SafeAvatar
@@ -1645,7 +1664,7 @@ export default function AdminDashboard({
                                     )}
                                     {u.sellerApplicationStatus === 'admin_verified' && (
                                       <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                        Admin Verified â†’ Seller Onboarding
+                                        Admin Verified → Seller Onboarding
                                       </span>
                                     )}
                                     {u.sellerApplicationStatus === 'rejected' && (
@@ -1660,8 +1679,8 @@ export default function AdminDashboard({
                                     )}
                                   </div>
                                   <div className="text-[11px] text-neutral-500 truncate mt-0.5">
-                                    {u.email} Â· {u.status} Â· Strikes: {u.warningStrikes || 0}
-                                    {u.phone ? ` Â· ${u.phone}` : ''}
+                                    {u.email} · {u.status} · Strikes: {u.warningStrikes || 0}
+                                    {u.phone ? ` · ${u.phone}` : ''}
                                   </div>
                                 </div>
                               </div>
@@ -1731,7 +1750,7 @@ export default function AdminDashboard({
                                     setEditingPhoneUserId(u.id);
                                     setEditingUserName(u.name || '');
                                     setEditingUserHandle(u.handle || '');
-                                    setEditingUserEmail(u.email && u.email !== 'â€”' ? u.email : '');
+                                    setEditingUserEmail(u.email && u.email !== '—' ? u.email : '');
                                     setEditingPhoneValue(u.phone || '');
                                     setEditingUserLocation(u.location || '');
                                     setEditingUserPassword('');
@@ -1979,7 +1998,7 @@ export default function AdminDashboard({
                                 </div>
                                 <p className="text-[11px] text-neutral-600 mt-0.5">{ev.summary}</p>
                                 <span className="text-[10px] font-bold text-[#8941FF] mt-0.5 block">
-                                  {ev.badge} Â· {ev.handle}
+                                  {ev.badge} · {ev.handle}
                                 </span>
                               </div>
                             </div>
@@ -2020,7 +2039,7 @@ export default function AdminDashboard({
                           </h4>
                           <p className="text-xs font-bold text-neutral-800 mt-0.5">{app.storeName}</p>
                           <span className="text-[11px] text-neutral-500 block mt-0.5">
-                            {app.category} Â· {app.appliedDate}
+                            {app.category} · {app.appliedDate}
                           </span>
                         </div>
                         <span
@@ -2039,7 +2058,7 @@ export default function AdminDashboard({
                       <div className="p-3 bg-[#F7F8FA] rounded-xl text-xs space-y-1 text-neutral-700">
                         <p>{app.experience}</p>
                         <p className="font-mono text-[11px] text-neutral-500">
-                          {app.returnAddress} Â· {app.phone}
+                          {app.returnAddress} · {app.phone}
                         </p>
                       </div>
 
@@ -2115,7 +2134,7 @@ export default function AdminDashboard({
                               <td className="p-4">
                                 <span className="font-bold text-[#0D0F14] block">{seller.name}</span>
                                 <span className="font-mono text-[11px] text-neutral-400">
-                                  @{handleKey} Â· {seller.location}
+                                  @{handleKey} · {seller.location}
                                 </span>
                               </td>
                               {(['luxuryBags', 'wholesalePallets', 'vaultGrails'] as const).map((key) => (
@@ -2355,7 +2374,7 @@ export default function AdminDashboard({
                   >
                     <div>
                       <div className="text-xs font-bold text-[#0D0F14]">
-                        @{msg.username} <span className="text-neutral-400">in {msg.streamerName}</span> Â·{' '}
+                        @{msg.username} <span className="text-neutral-400">in {msg.streamerName}</span> ·{' '}
                         <span className="text-[#8941FF]">{msg.flagReason}</span>
                       </div>
                       <p className="text-xs font-mono text-neutral-700 mt-1">"{msg.text}"</p>
@@ -2434,14 +2453,14 @@ export default function AdminDashboard({
                                 <span className="font-mono font-black text-[#0D0F14]">
                                   {ord.order_number || ord.id}
                                 </span>
-                                <span className="text-neutral-300">Â·</span>
+                                <span className="text-neutral-300">·</span>
                                 <span className="font-bold text-[#8941FF]">{ord.item_title || 'Marketplace Lot'}</span>
                               </div>
                               <div className="text-[11px] text-neutral-500">
-                                Buyer: <span className="font-mono">{ord.buyer_handle || ord.buyer_id || 'â€”'}</span> Â·
-                                Seller: <span className="font-mono">{ord.seller_handle || ord.seller_id || 'â€”'}</span> Â·
+                                Buyer: <span className="font-mono">{ord.buyer_handle || ord.buyer_id || '—'}</span> ·
+                                Seller: <span className="font-mono">{ord.seller_handle || ord.seller_id || '—'}</span> ·
                                 Carrier: {ord.courier_method || ord.carrier || 'PUDO'}
-                                {ord.tracking_number ? ` Â· Track: ${ord.tracking_number}` : ''}
+                                {ord.tracking_number ? ` · Track: ${ord.tracking_number}` : ''}
                               </div>
                             </div>
 
@@ -2593,7 +2612,7 @@ export default function AdminDashboard({
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 text-xs">
                         <span className="font-mono font-black text-[#0D0F14]">{disp.transactionId}</span>
-                        <span className="text-neutral-300">Â·</span>
+                        <span className="text-neutral-300">·</span>
                         <span className="font-bold text-[#8941FF]">{disp.status}</span>
                       </div>
                       <h4 className="text-xs font-bold text-[#0D0F14]">
@@ -2976,7 +2995,7 @@ export default function AdminDashboard({
                           Rows
                         </span>
                         <span className="font-mono tabular-nums text-xs font-black">
-                          {t.exists ? t.rowCount : 'â€”'}
+                          {t.exists ? t.rowCount : '—'}
                         </span>
                       </div>
                     </button>
@@ -3040,8 +3059,8 @@ export default function AdminDashboard({
                             </div>
                             <div className="text-[11px] font-mono text-neutral-500 truncate">
                               {row.handle || row.email || row.buyer_handle || row.category || row.status || ''}
-                              {row.total_zar ? ` Â· R ${Number(row.total_zar).toLocaleString()}` : ''}
-                              {row.price_zar ? ` Â· R ${Number(row.price_zar).toLocaleString()}` : ''}
+                              {row.total_zar ? ` · R ${Number(row.total_zar).toLocaleString()}` : ''}
+                              {row.price_zar ? ` · R ${Number(row.price_zar).toLocaleString()}` : ''}
                             </div>
                           </div>
 
@@ -3138,7 +3157,7 @@ export default function AdminDashboard({
                         <div className="min-w-0 flex-1 space-y-0.5">
                           <div className="font-bold text-[#0D0F14] truncate">{obj.name}</div>
                           <div className="text-[11px] font-mono text-neutral-500 truncate">
-                            {Math.max(1, Math.round((obj.size || 0) / 1024))} KB Â· {obj.url}
+                            {Math.max(1, Math.round((obj.size || 0) / 1024))} KB · {obj.url}
                           </div>
                         </div>
                         <a
@@ -3327,7 +3346,7 @@ export default function AdminDashboard({
                   {selectedApplication.applicantName} ({selectedApplication.storeName})
                 </h3>
                 <p className="text-xs text-neutral-500 font-mono">
-                  @{selectedApplication.handle} Â· {selectedApplication.category}
+                  @{selectedApplication.handle} · {selectedApplication.category}
                 </p>
               </div>
               <button
@@ -3335,7 +3354,7 @@ export default function AdminDashboard({
                 onClick={() => setSelectedApplication(null)}
                 className="w-8 h-8 rounded-full bg-neutral-100 hover:bg-neutral-200 flex items-center justify-center text-neutral-700 cursor-pointer"
               >
-                âœ•
+                ✕
               </button>
             </div>
 
@@ -3428,7 +3447,7 @@ export default function AdminDashboard({
                 onClick={() => setIsAddUserModalOpen(false)}
                 className="w-8 h-8 rounded-full bg-neutral-100 hover:bg-neutral-200 flex items-center justify-center text-xs cursor-pointer"
               >
-                âœ•
+                ✕
               </button>
             </div>
             <p className="text-xs text-neutral-600 leading-relaxed">

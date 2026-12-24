@@ -158,10 +158,13 @@ async function apiFetch<T = any>(
   url: string,
   options: RequestInit = {}
 ): Promise<{ ok: boolean; status: number; data: T & { ok?: boolean; error?: string } }> {
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 15000);
   try {
     const authHeaders = await getAuthHeaders();
     const res = await fetch(resolveApiUrl(url), {
       ...options,
+      signal: options.signal || controller.signal,
       headers: {
         'Content-Type': 'application/json',
         ...authHeaders,
@@ -175,14 +178,19 @@ async function apiFetch<T = any>(
       data,
     };
   } catch (err: any) {
+    const isTimeout = err?.name === 'AbortError';
     return {
       ok: false,
       status: 0,
       data: {
         ok: false,
-        error: err?.message || 'Unable to reach Blaka backend API.',
+        error: isTimeout
+          ? 'Connection timed out — please check your internet and try again.'
+          : err?.message || 'Unable to reach Blaka backend API.',
       } as T & { ok?: boolean; error?: string },
     };
+  } finally {
+    window.clearTimeout(timeoutId);
   }
 }
 
@@ -593,8 +601,13 @@ export async function completeEscrowCheckout(payload: Record<string, any>): Prom
   digitalDownloadUrl?: string;
   error?: string;
 }> {
+  const headers: Record<string, string> = {};
+  if (payload?.idempotencyKey) {
+    headers['Idempotency-Key'] = String(payload.idempotencyKey);
+  }
   const { ok, data } = await apiFetch('/api/checkout/complete', {
     method: 'POST',
+    headers,
     body: JSON.stringify(payload),
   });
   if (!ok) return { success: false, error: data?.error || 'Checkout failed.' };

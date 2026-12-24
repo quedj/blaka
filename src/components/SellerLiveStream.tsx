@@ -9,6 +9,14 @@ import AgoraRTC, {
 import { InventoryItem, ChatMessage } from '../types';
 import { useAgoraStream } from '../hooks/useAgoraStream';
 import AgoraSettingsModal from './AgoraSettingsModal';
+import StreamSetupTaxonomyPicker from './StreamSetupTaxonomyPicker';
+import {
+  PrimaryCategoryId,
+  STREAM_FORMAT_META,
+  StreamFormatTag,
+  getPrimaryCategoryById,
+  validateStreamSetup,
+} from '../services/streamTaxonomy';
 import { liveSync } from '../services/liveSyncBus';
 import {
   DEFAULT_AGORA_CHANNEL,
@@ -164,6 +172,31 @@ export default function SellerLiveStream({
   const [communityBoostCount, setCommunityBoostCount] = useState(0);
   const [showRaidModal, setShowRaidModal] = useState(false);
 
+  // Stream Taxonomy & Format Setup (1 Primary Category + up to 2 Sub-tags + DROP | AUCTION | LIVE | CLASS)
+  const [showTaxonomyModal, setShowTaxonomyModal] = useState(false);
+  const [streamSetup, setStreamSetup] = useState<{
+    primaryCategoryId: PrimaryCategoryId;
+    subTagIds: string[];
+    format: StreamFormatTag;
+  }>(() => {
+    try {
+      const saved = sessionStorage.getItem('blaka_pending_stream_setup');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed?.primaryCategoryId && Array.isArray(parsed?.subTagIds) && parsed?.format) {
+          return parsed;
+        }
+      }
+    } catch {}
+    return {
+      primaryCategoryId: 'fashion_beauty',
+      subTagIds: ['sneakers'],
+      format: 'AUCTION',
+    };
+  });
+  const activeTaxonomyCategory = getPrimaryCategoryById(streamSetup.primaryCategoryId);
+  const activeFormatMeta = STREAM_FORMAT_META[streamSetup.format];
+
   // Pre-stream countdown timer effect with follower broadcast
   useEffect(() => {
     let timer: any = null;
@@ -171,7 +204,7 @@ export default function SellerLiveStream({
       timer = setInterval(() => {
         setCountdownRemaining((prev) => {
           if (prev === null || prev <= 1) {
-            showToast('ðŸš€ Countdown finished! Stream is LIVE!', 'celebration');
+            showToast('🚀 Countdown finished! Stream is LIVE!', 'celebration');
             liveSync.broadcast({
               type: 'SELLER_COUNTDOWN_ALERT',
               payload: {
@@ -205,7 +238,7 @@ export default function SellerLiveStream({
   const handleStartCountdown = (seconds: number) => {
     setCountdownRemaining(seconds);
     setShowCountdownModal(false);
-    showToast(`ðŸ”” ${seconds}s countdown started & notification sent to shoppers!`, 'notifications_active');
+    showToast(`🔔 ${seconds}s countdown started & notification sent to shoppers!`, 'notifications_active');
     liveSync.broadcast({
       type: 'SELLER_COUNTDOWN_ALERT',
       payload: {
@@ -748,7 +781,7 @@ export default function SellerLiveStream({
     handleSelectSpecificItem(inventory[nextIdx], nextIdx);
   };
 
-  // Select Specific Item from catalog to Showcase on Camera (buyers see Awaiting Next Item â€¢ Host Showcasing)
+  // Select Specific Item from catalog to Showcase on Camera (buyers see Awaiting Next Item • Host Showcasing)
   const handleSelectSpecificItem = (item: InventoryItem, idx: number) => {
     const upcomingAfterThis = resolveNextItem(
       item.id,
@@ -804,7 +837,7 @@ export default function SellerLiveStream({
       username: 'HOST ANNOUNCEMENT',
       text: isSellOnly
         ? `âœ¨ Now showcasing fixed-price item: "${item.title}" (R ${item.price.toLocaleString()}). Host will open Buy Now once ready!`
-        : `âœ¨ Now showcasing: "${item.title}" (Starting bid R ${item.price.toLocaleString()}). Host is presenting the item â€” auction starts when ready!`,
+        : `âœ¨ Now showcasing: "${item.title}" (Starting bid R ${item.price.toLocaleString()}). Host is presenting the item — auction starts when ready!`,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       isSystem: true,
       userColor: isSellOnly ? 'bg-emerald-600 text-white' : 'bg-purple-600 text-white',
@@ -890,14 +923,14 @@ export default function SellerLiveStream({
       username: 'ORDER DISPATCH',
       text: isSellOnly
         ? `ðŸŽ‰ Sold via Instant Buy Now! ${currentItem.title} purchased for R ${currentBid.toLocaleString()}. Escrow checkout ready.`
-        : `ðŸ”¨ GAVEL DROPPED â€” SOLD! Congratulations to ${winningBuyerHandle} for winning "${currentItem.title}" at R ${currentBid.toLocaleString()}!`,
+        : `ðŸ”¨ GAVEL DROPPED — SOLD! Congratulations to ${winningBuyerHandle} for winning "${currentItem.title}" at R ${currentBid.toLocaleString()}!`,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       isSystem: true,
       isWin: true,
     };
     setChatLog((prev) => [...prev, soldMsg]);
     showToast(
-      isSellOnly ? 'Item purchased via instant checkout!' : 'Gavel dropped â€” Item sold! Stream continues: feature next item when ready.',
+      isSellOnly ? 'Item purchased via instant checkout!' : 'Gavel dropped — Item sold! Stream continues: feature next item when ready.',
       'gavel'
     );
   };
@@ -921,12 +954,12 @@ export default function SellerLiveStream({
         id: `boost-${Date.now()}`,
         userId: 'system-boost',
         username: 'COMMUNITY HYPE',
-        text: `ðŸš€ Host launched Community Boost! Stream visibility boosted on Discovery Feed.`,
+        text: `🚀 Host launched Community Boost! Stream visibility boosted on Discovery Feed.`,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         isSystem: true,
       },
     ]);
-    showToast('ðŸš€ Community Boost active! Feed visibility increased.', 'rocket_launch');
+    showToast('🚀 Community Boost active! Feed visibility increased.', 'rocket_launch');
   };
 
   return (
@@ -936,8 +969,21 @@ export default function SellerLiveStream({
         <div className="flex items-center gap-1.5 bg-black/75 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/10 text-[11px] shadow-md">
           <span className="w-2 h-2 rounded-full bg-red-600 animate-pulse" />
           <span className="font-black uppercase tracking-wider text-white">LIVE</span>
-          <span className="text-neutral-500">â€¢</span>
+          <span className="text-neutral-500">·</span>
           <span className="font-bold text-neutral-300">{viewerCount} Viewers</span>
+          <button
+            type="button"
+            onClick={() => setShowTaxonomyModal(true)}
+            className="ml-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider cursor-pointer transition-opacity hover:opacity-90"
+            style={{
+              backgroundColor: activeFormatMeta.badgeBg,
+              color: activeFormatMeta.badgeText,
+            }}
+            title="Edit Stream Category, Sub-tags & Format"
+          >
+            <span>{activeFormatMeta.label}</span>
+            <span className="opacity-70">· {activeTaxonomyCategory?.shortLabel || 'Setup'}</span>
+          </button>
         </div>
 
         {/* Action Controls & End Stream */}
@@ -958,7 +1004,7 @@ export default function SellerLiveStream({
             className="inline-flex items-center gap-1 bg-neutral-900/80 hover:bg-neutral-800 active:scale-95 backdrop-blur-md px-2.5 py-1 rounded-full text-white text-[11px] font-bold border border-white/20 cursor-pointer transition-all shadow-md"
             title="Ask viewers to boost stream visibility"
           >
-            <span>ðŸš€ Boost ({communityBoostCount})</span>
+            <span>🚀 Boost ({communityBoostCount})</span>
           </button>
 
           {/* End Stream Button */}
@@ -990,7 +1036,7 @@ export default function SellerLiveStream({
         {countdownRemaining !== null && (
           <div className="absolute top-14 inset-x-4 max-w-xs mx-auto z-20 bg-black/85 backdrop-blur-md border border-amber-500/50 rounded-2xl p-3 text-center shadow-2xl animate-pulse">
             <span className="text-[10px] font-black uppercase text-amber-400 tracking-wider block">
-              Pre-Show Countdown â€¢ Followers Notified
+              Pre-Show Countdown • Followers Notified
             </span>
             <div className="text-3xl font-black font-mono text-white mt-0.5">
               00:{countdownRemaining.toString().padStart(2, '0')}
@@ -1153,12 +1199,12 @@ export default function SellerLiveStream({
                 ) : !isBiddingOpen && currentItem.listingType === 'auction' ? (
                   <span className="text-sky-400 flex items-center gap-1 text-[11px]">
                     <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-ping" />
-                    <span>SHOWCASE MODE â€¢ PRESENTING ITEM</span>
+                    <span>SHOWCASE MODE • PRESENTING ITEM</span>
                   </span>
                 ) : (
                   <span className="text-red-400 flex items-center gap-1 text-[11px]">
                     <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-                    <span>BIDDING ACTIVE â€¢ â±ï¸ {auctionTimer}s</span>
+                    <span>BIDDING ACTIVE • â±ï¸ {auctionTimer}s</span>
                   </span>
                 )}
               </div>
@@ -1218,7 +1264,7 @@ export default function SellerLiveStream({
                       Up Next (Visible in Stream Shop)
                     </span>
                     <p className="text-[11px] font-bold text-white truncate max-w-[155px] mt-0.5">
-                      {nextUpItem.title} â€¢ R {nextUpItem.price.toLocaleString()}
+                      {nextUpItem.title} • R {nextUpItem.price.toLocaleString()}
                     </p>
                   </div>
                 </div>
@@ -1401,7 +1447,7 @@ export default function SellerLiveStream({
                 onClick={() => setShowResetTimerModal(false)}
                 className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-neutral-400 hover:text-white flex items-center justify-center cursor-pointer"
               >
-                âœ•
+                ✕
               </button>
             </div>
 
@@ -1430,7 +1476,7 @@ export default function SellerLiveStream({
                 onClick={() => handleResetTimer(90, 'Bidding war extension')}
                 className="w-full py-2.5 px-3 bg-neutral-800 hover:bg-neutral-700 rounded-xl text-left text-xs font-bold flex items-center justify-between border border-white/10 cursor-pointer"
               >
-                <span>ðŸ”¥ 90 Seconds ("Keep the bids coming")</span>
+                <span>🔥 90 Seconds ("Keep the bids coming")</span>
                 <span className="font-mono text-amber-400 font-bold">90s</span>
               </button>
 
@@ -1468,7 +1514,7 @@ export default function SellerLiveStream({
                 onClick={() => setShowCatalogDrawer(false)}
                 className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-neutral-400 hover:text-white flex items-center justify-center cursor-pointer"
               >
-                âœ•
+                ✕
               </button>
             </div>
 
@@ -1531,7 +1577,7 @@ export default function SellerLiveStream({
                                   : 'bg-white/10 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30'
                               }`}
                             >
-                              {isNextLot ? 'Up Next âœ“' : 'Set Next'}
+                              {isNextLot ? 'Up Next ✓' : 'Set Next'}
                             </button>
                             <button
                               type="button"
@@ -1570,7 +1616,7 @@ export default function SellerLiveStream({
                 onClick={() => setShowRaidModal(false)}
                 className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-neutral-400 hover:text-white flex items-center justify-center cursor-pointer"
               >
-                âœ•
+                ✕
               </button>
             </div>
 
@@ -1590,6 +1636,68 @@ export default function SellerLiveStream({
                 className="w-full py-1.5 text-neutral-400 hover:text-white text-xs cursor-pointer text-center"
               >
                 Cancel &amp; Continue Broadcasting
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Stream Taxonomy & Format Setup Modal */}
+      {showTaxonomyModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 pointer-events-auto"
+          onClick={() => setShowTaxonomyModal(false)}
+        >
+          <div
+            className="w-full max-w-xl max-h-[88dvh] rounded-3xl bg-[#0D0D12] border border-[#525252]/60 shadow-2xl overflow-hidden flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-black text-white">Stream Category &amp; Format Setup</h3>
+                <p className="text-[11px] text-white/55">
+                  1 Primary Category · Up to 2 Sub-tags · Validated Format Tag
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowTaxonomyModal(false)}
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="p-5 overflow-y-auto">
+              <StreamSetupTaxonomyPicker
+                primaryCategoryId={streamSetup.primaryCategoryId}
+                subTagIds={streamSetup.subTagIds}
+                format={streamSetup.format}
+                onChange={(next) => {
+                  setStreamSetup(next);
+                  try {
+                    sessionStorage.setItem('blaka_pending_stream_setup', JSON.stringify(next));
+                  } catch {}
+                }}
+              />
+            </div>
+            <div className="px-5 py-3.5 border-t border-white/10 flex items-center justify-end gap-2 bg-[#08080B]">
+              <button
+                type="button"
+                onClick={() => {
+                  const res = validateStreamSetup(streamSetup);
+                  if (!res.valid) {
+                    showToast(res.errors[0], 'error');
+                    return;
+                  }
+                  setShowTaxonomyModal(false);
+                  showToast(
+                    `Stream set to ${streamSetup.format} · ${getPrimaryCategoryById(streamSetup.primaryCategoryId)?.label}`,
+                    'check_circle'
+                  );
+                }}
+                className="px-5 py-2 rounded-xl bg-[#CCFF00] hover:bg-white text-[#000000] text-xs font-black cursor-pointer"
+              >
+                Apply Stream Setup
               </button>
             </div>
           </div>

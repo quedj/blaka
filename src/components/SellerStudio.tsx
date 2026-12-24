@@ -35,6 +35,7 @@ import {
 } from '../services/storefrontTemplates';
 import StorefrontConfigurator from './StorefrontConfigurator';
 import ItemAnalyticsDetail from './ItemAnalyticsDetail';
+import { BlakaMascot, BlakaSingleColorLogo } from './BlakaMascots';
 
 const SHOWCASE_GIVEAWAY_ENTRIES = [
   'kabo_cpt',
@@ -680,10 +681,10 @@ export default function SellerStudio({
     const total = orders.length;
     if (total === 0) {
       return {
-        onTimeScanRate: 'â€”',
-        refundFreeRate: 'â€”',
-        cancellationFreeRate: 'â€”',
-        escrowClearanceRate: 'â€”',
+        onTimeScanRate: '—',
+        refundFreeRate: '—',
+        cancellationFreeRate: '—',
+        escrowClearanceRate: '—',
         disputesCount: 0,
       };
     }
@@ -701,7 +702,7 @@ export default function SellerStudio({
   }, [orders]);
 
   const topMacroPillar = useMemo(() => {
-    if (inventory.length === 0) return { name: 'â€”', share: 'No listings yet' };
+    if (inventory.length === 0) return { name: '—', share: 'No listings yet' };
     const counts: Record<string, number> = {};
     for (const item of inventory) {
       const cat = item.category || 'General';
@@ -893,239 +894,55 @@ export default function SellerStudio({
   const tabMeta = TAB_TITLES[activeTab];
 
   return (
-    <div className="min-h-full bg-[#F5F7FA] text-[#0D0F14] flex flex-col lg:flex-row antialiased selection:bg-[#0A0A0A] selection:text-[#CCFF00]">
+    <div className="min-h-full w-full bg-[#000000] text-[#FFFFFF] flex flex-col antialiased selection:bg-[#CCFF00] selection:text-[#000000]">
       {/* ========================================================= */}
-      {/* LEFT SIDEBAR NAVIGATION (Image 1 Arion-Inspired Studio Rail) */}
+      {/* TOP HORIZONTAL SELLER STUDIO HEADER & MENU BAR            */}
+      {/* (Eliminates double sidebar so Studio uses 100% width!)    */}
       {/* ========================================================= */}
-      <aside className="w-full lg:w-64 bg-white border-b lg:border-b-0 lg:border-r border-neutral-200/80 shrink-0 flex flex-col justify-between">
-        <div className="p-5 space-y-6">
-          {/* Studio Lockup */}
-          <div className="flex items-center justify-between">
+      <header className="sticky top-0 z-30 bg-[#08080C]/95 backdrop-blur-xl border-b border-white/10">
+        {/* Row 1: Studio Brand, Search & Primary Broadcast Actions */}
+        <div className="px-4 sm:px-7 py-3 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06]">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setActiveTab('overview')}
-              className="flex items-center gap-2.5 cursor-pointer group"
+              className="flex items-center gap-2 cursor-pointer shrink-0"
             >
-              <img
-                src="/assets/aistudio/image_5d41d7ca.png"
-                alt="BLAKA mark"
-                referrerPolicy="no-referrer"
-                className="h-7 w-7 object-contain shrink-0 mix-blend-multiply"
+              <BlakaSingleColorLogo color="#CCFF00" eyeColor="#000000" size="sm" />
+              <span className="px-2 py-0.5 rounded-full bg-[#8941FF] text-white text-[10px] font-black uppercase tracking-wider">
+                Studio
+              </span>
+            </button>
+
+            <div className="hidden xl:block relative w-64">
+              <span className="material-symbols-outlined text-[16px] text-white/45 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                search
+              </span>
+              <input
+                type="text"
+                value={studioSearch}
+                onChange={(e) => setStudioSearch(e.target.value)}
+                placeholder="Search lots, orders, or shows..."
+                className="w-full h-9 pl-9 pr-3 rounded-xl bg-[#14141C] border border-white/10 focus:border-[#CCFF00] text-xs text-white placeholder:text-white/40 outline-none transition-colors"
               />
-              <div className="flex items-center gap-1.5">
-                <img
-                  src="/assets/aistudio/image_fe01f239.png"
-                  alt="BLAKA"
-                  referrerPolicy="no-referrer"
-                  className="h-5 w-auto object-contain mix-blend-multiply"
-                />
-                <span className="text-[11px] font-black uppercase tracking-wider text-neutral-500">
-                  Studio
-                </span>
-              </div>
-            </button>
-
-            {onNavigateHome && (
-              <button
-                type="button"
-                onClick={onNavigateHome}
-                className="lg:hidden text-xs font-bold text-neutral-500 hover:text-[#0D0F14] flex items-center gap-1 cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[16px]">arrow_back</span>
-                <span>Market</span>
-              </button>
-            )}
-          </div>
-
-          {/* Primary Menu Links */}
-          <nav className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0 scrollbar-none">
-            <button
-              type="button"
-              onClick={() => setActiveTab('overview')}
-              className={`px-3 py-2.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer ${
-                activeTab === 'overview'
-                  ? 'bg-[#FFF1F0] text-[#8941FF]'
-                  : 'text-neutral-600 hover:text-[#0D0F14] hover:bg-neutral-50'
-              }`}
-            >
-              <span className="material-symbols-outlined text-[18px]">grid_view</span>
-              <span>Studio Overview</span>
-            </button>
-
-            {/* Collapsible Commerce Section (Desktop) */}
-            <div className="hidden lg:block pt-1">
-              <button
-                type="button"
-                onClick={() => setCommerceExpanded((v) => !v)}
-                className="w-full px-3 py-2.5 rounded-xl text-xs font-bold text-[#0D0F14] hover:bg-neutral-50 flex items-center justify-between cursor-pointer transition-colors"
-              >
-                <span className="flex items-center gap-2.5">
-                  <span className="material-symbols-outlined text-[18px] text-neutral-700">shopping_bag</span>
-                  <span>Seller Commerce</span>
-                </span>
-                <span className="material-symbols-outlined text-[16px] text-neutral-400">
-                  {commerceExpanded ? 'expand_more' : 'chevron_right'}
-                </span>
-              </button>
-
-              {commerceExpanded && (
-                <div className="mt-1 ml-4 pl-3 border-l border-neutral-200/80 space-y-1">
-                  {[
-                    { id: 'inventory' as SellerStudioTab, label: 'Inventory Lots', count: inventory.length },
-                    { id: 'orders' as SellerStudioTab, label: 'Orders & Dispatch', count: orders.length },
-                    { id: 'control-room' as SellerStudioTab, label: 'Live Control Room' },
-                  ].map((sub) => (
-                    <button
-                      key={sub.id}
-                      type="button"
-                      onClick={() => setActiveTab(sub.id)}
-                      className={`w-full px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer ${
-                        activeTab === sub.id
-                          ? 'text-[#8941FF] font-bold bg-[#FFF1F0]/70'
-                          : 'text-neutral-500 hover:text-[#0D0F14] hover:bg-neutral-50'
-                      }`}
-                    >
-                      <span className="flex items-center gap-2">
-                        <span
-                          className={`w-1.5 h-1.5 rounded-full ${
-                            activeTab === sub.id ? 'bg-[#8941FF]' : 'bg-neutral-300'
-                          }`}
-                        />
-                        <span>{sub.label}</span>
-                      </span>
-                      {sub.count !== undefined && (
-                        <span className="font-mono tabular-nums text-[11px] text-neutral-400">{sub.count}</span>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              )}
             </div>
-
-            {/* Mobile horizontal mirrors for Commerce items */}
-            <button
-              type="button"
-              onClick={() => setActiveTab('inventory')}
-              className={`lg:hidden px-3 py-2.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer ${
-                activeTab === 'inventory'
-                  ? 'bg-[#FFF1F0] text-[#8941FF]'
-                  : 'text-neutral-600 hover:text-[#0D0F14]'
-              }`}
-            >
-              <span className="material-symbols-outlined text-[18px]">inventory_2</span>
-              <span>Inventory ({inventory.length})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('orders')}
-              className={`lg:hidden px-3 py-2.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer ${
-                activeTab === 'orders'
-                  ? 'bg-[#FFF1F0] text-[#8941FF]'
-                  : 'text-neutral-600 hover:text-[#0D0F14]'
-              }`}
-            >
-              <span className="material-symbols-outlined text-[18px]">local_shipping</span>
-              <span>Orders ({orders.length})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('control-room')}
-              className={`lg:hidden px-3 py-2.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer ${
-                activeTab === 'control-room'
-                  ? 'bg-[#FFF1F0] text-[#8941FF]'
-                  : 'text-neutral-600 hover:text-[#0D0F14]'
-              }`}
-            >
-              <span className="material-symbols-outlined text-[18px]">live_tv</span>
-              <span>Control Room</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('storefront-builder')}
-              className={`px-3 py-2.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer ${
-                activeTab === 'storefront-builder'
-                  ? 'bg-[#FFF1F0] text-[#8941FF]'
-                  : 'text-neutral-600 hover:text-[#0D0F14] hover:bg-neutral-50'
-              }`}
-            >
-              <span className="material-symbols-outlined text-[18px]">palette</span>
-              <span>Storefront Builder</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('analytics')}
-              className={`px-3 py-2.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer ${
-                activeTab === 'analytics'
-                  ? 'bg-[#FFF1F0] text-[#8941FF]'
-                  : 'text-neutral-600 hover:text-[#0D0F14] hover:bg-neutral-50'
-              }`}
-            >
-              <span className="material-symbols-outlined text-[18px]">bar_chart</span>
-              <span>Analytics &amp; Payouts</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsScheduleModalOpen(true)}
-              className="px-3 py-2.5 rounded-xl text-xs font-bold text-neutral-600 hover:text-[#0D0F14] hover:bg-neutral-50 transition-colors flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[18px]">calendar_month</span>
-              <span>Schedule Show</span>
-            </button>
-          </nav>
-        </div>
-
-        {/* Bottom Sidebar Broadcast & Marketplace Return Actions */}
-        <div className="hidden lg:block p-5 border-t border-neutral-100 space-y-2.5">
-          <button
-            type="button"
-            onClick={onGoLiveNow}
-            className="w-full py-2.5 px-4 rounded-xl bg-[#8941FF] hover:bg-[#E01919] text-white text-xs font-bold shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
-          >
-            <span className="material-symbols-outlined text-[17px]">videocam</span>
-            <span>Test &amp; Go Live</span>
-          </button>
-
-          {onNavigateHome && (
-            <button
-              type="button"
-              onClick={onNavigateHome}
-              className="w-full py-2 px-4 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-700 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-            >
-              <span className="material-symbols-outlined text-[16px]">arrow_back</span>
-              <span>Back to Marketplace</span>
-            </button>
-          )}
-        </div>
-      </aside>
-
-      {/* ========================================================= */}
-      {/* MAIN STUDIO WORKSPACE */}
-      {/* ========================================================= */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top Utility Bar (Image 1 clean top strip) */}
-        <div className="bg-white border-b border-neutral-200/80 px-5 sm:px-8 py-3 flex items-center justify-between gap-4">
-          <div className="relative flex-1 max-w-md">
-            <span className="material-symbols-outlined text-[18px] text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
-              search
-            </span>
-            <input
-              type="text"
-              value={studioSearch}
-              onChange={(e) => setStudioSearch(e.target.value)}
-              placeholder="Search lots, orders, or shows..."
-              className="w-full pl-9 pr-4 py-2 bg-[#F5F7FA] border border-transparent focus:border-neutral-300 focus:bg-white rounded-xl text-xs text-[#0D0F14] outline-none transition-colors"
-            />
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 flex-wrap shrink-0">
+            <button
+              type="button"
+              onClick={onGoLiveNow}
+              className="h-9 px-3.5 rounded-xl bg-[#FF6915] hover:bg-[#FF8139] text-white text-xs font-black transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-md"
+            >
+              <span className="material-symbols-outlined text-[16px]">videocam</span>
+              <span>Go Live</span>
+            </button>
+
             {onOpenAddItem && (
               <button
                 type="button"
                 onClick={onOpenAddItem}
-                className="px-3.5 py-2 rounded-xl bg-[#8941FF] hover:bg-[#E04B15] text-white text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                className="h-9 px-3.5 rounded-xl bg-[#8941FF] hover:bg-[#9D5EFF] text-white text-xs font-black transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <span className="material-symbols-outlined text-[16px]">add</span>
                 <span>List Item</span>
@@ -1134,39 +951,94 @@ export default function SellerStudio({
 
             <button
               type="button"
-              onClick={onPreviewStorefront}
-              className="hidden sm:flex px-3.5 py-2 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-[#0D0F14] text-xs font-bold transition-colors items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+              onClick={() => setIsScheduleModalOpen(true)}
+              className="h-9 px-3.5 rounded-xl bg-[#CCFF00] hover:bg-white text-[#000000] text-xs font-black transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
-              <span className="material-symbols-outlined text-[16px]">visibility</span>
-              <span>Storefront</span>
+              <span className="material-symbols-outlined text-[16px]">calendar_month</span>
+              <span className="hidden sm:inline">Schedule Show</span>
             </button>
 
-            <div className="flex items-center gap-2.5 pl-2 border-l border-neutral-200">
-              <SafeMedia
-                src={studioAvatar}
-                alt={sellerDisplayName}
-                fallbackLabel={sellerDisplayName}
-                className="w-8 h-8 rounded-full object-cover border border-neutral-200"
-              />
-              <div className="hidden md:block text-left leading-tight">
-                <span className="text-xs font-bold text-[#0D0F14] block">{sellerDisplayName}</span>
-                <span className="text-[11px] text-neutral-500">{sellerHandle}</span>
-              </div>
-            </div>
+            <button
+              type="button"
+              onClick={onPreviewStorefront}
+              className="h-9 px-3 rounded-xl bg-[#16161F] hover:bg-[#22222E] border border-white/12 text-white text-xs font-bold transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <span className="material-symbols-outlined text-[16px] text-[#CCFF00]">visibility</span>
+              <span className="hidden md:inline">Storefront</span>
+            </button>
           </div>
         </div>
 
-        {/* Workspace Inner Content */}
-        <div className="p-5 sm:p-8 max-w-6xl w-full mx-auto space-y-6 pb-24">
-          {/* Page Title & Breadcrumb Row (Image 1 Header Style) */}
+        {/* Row 2: Horizontal Seller Studio Menu List */}
+        <div className="px-4 sm:px-7 py-2.5 flex items-center justify-between gap-4 overflow-x-auto no-scrollbar">
+          <nav className="flex items-center gap-1.5 min-w-max">
+            {[
+              { id: 'overview' as SellerStudioTab, label: 'Studio Overview', icon: 'grid_view' },
+              { id: 'inventory' as SellerStudioTab, label: 'Inventory Lots', icon: 'inventory_2', count: inventory.length },
+              { id: 'orders' as SellerStudioTab, label: 'Orders & Dispatch', icon: 'local_shipping', count: orders.length },
+              { id: 'control-room' as SellerStudioTab, label: 'Live Control Room', icon: 'live_tv' },
+              { id: 'storefront-builder' as SellerStudioTab, label: 'Storefront Builder', icon: 'palette' },
+              { id: 'analytics' as SellerStudioTab, label: 'Analytics & Payouts', icon: 'bar_chart' },
+            ].map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`px-3.5 py-2 rounded-full text-xs font-black transition-all inline-flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+                    isActive
+                      ? 'bg-[#CCFF00] text-[#000000] shadow-md shadow-[#CCFF00]/15'
+                      : 'bg-[#14141C] text-[#E4E4E4]/80 hover:text-white hover:bg-[#1E1E2A] border border-white/[0.08]'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[16px]">{tab.icon}</span>
+                  <span>{tab.label}</span>
+                  {tab.count !== undefined && (
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono font-black ${
+                        isActive ? 'bg-[#000000] text-[#CCFF00]' : 'bg-white/10 text-white/80'
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="hidden lg:flex items-center gap-2.5 shrink-0 pl-3 border-l border-white/10">
+            <SafeMedia
+              src={studioAvatar}
+              alt={sellerDisplayName}
+              fallbackLabel={sellerDisplayName}
+              className="w-7 h-7 rounded-full object-cover border border-[#CCFF00]/50"
+            />
+            <span className="text-xs font-bold text-white/90">{sellerHandle}</span>
+          </div>
+        </div>
+      </header>
+
+      {/* ========================================================= */}
+      {/* FULL-WIDTH MAIN STUDIO WORKSPACE                          */}
+      {/* ========================================================= */}
+      <div className="flex-1 min-w-0 flex flex-col bg-[#000000]">
+        <div className="p-5 sm:p-8 max-w-7xl w-full mx-auto space-y-6 pb-24">
+          {/* Page Title & Breadcrumb Row */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h1 className="text-2xl font-black text-[#0D0F14] tracking-tight">{tabMeta.title}</h1>
-              <div className="flex items-center gap-2 text-xs text-neutral-400 mt-1">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2.5">
+                <BlakaMascot name="rocket" color="#CCFF00" eyeColor="#000000" size={24} />
+                <h1 className="text-2xl sm:text-3xl font-black text-[#FFFFFF] tracking-tight">
+                  {tabMeta.title}
+                </h1>
+              </div>
+              <div className="flex items-center gap-2 text-xs text-[#E4E4E4]/55">
                 <button
                   type="button"
                   onClick={() => setActiveTab('overview')}
-                  className="hover:text-[#0D0F14] cursor-pointer flex items-center gap-1"
+                  className="hover:text-[#CCFF00] cursor-pointer flex items-center gap-1"
                 >
                   <span className="material-symbols-outlined text-[14px]">home</span>
                   <span>Blaka</span>
@@ -1174,7 +1046,7 @@ export default function SellerStudio({
                 <span aria-hidden="true">/</span>
                 <span>Seller Studio</span>
                 <span aria-hidden="true">/</span>
-                <span className="text-neutral-600 font-semibold">{tabMeta.crumb}</span>
+                <span className="text-[#CCFF00] font-bold">{tabMeta.crumb}</span>
               </div>
             </div>
 
@@ -1182,33 +1054,35 @@ export default function SellerStudio({
               <button
                 type="button"
                 onClick={() => setActiveTab('storefront-builder')}
-                title="Customize Studio Profile"
-                className="w-10 h-10 rounded-full bg-white border border-neutral-200/80 hover:border-neutral-300 text-neutral-600 hover:text-[#0D0F14] flex items-center justify-center shadow-2xs transition-colors cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-[#14141C] hover:bg-[#1E1E2A] border border-white/12 text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer transition-colors"
               >
-                <span className="material-symbols-outlined text-[18px]">edit_square</span>
+                <span className="material-symbols-outlined text-[16px] text-[#8941FF]">edit_square</span>
+                <span>Edit Storefront</span>
               </button>
-              <button
-                type="button"
-                onClick={() => setIsScheduleModalOpen(true)}
-                title="Schedule Live Show"
-                className="w-10 h-10 rounded-full bg-white border border-neutral-200/80 hover:border-neutral-300 text-neutral-600 hover:text-[#0D0F14] flex items-center justify-center shadow-2xs transition-colors cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[18px]">calendar_add_on</span>
-              </button>
+              {onNavigateHome && (
+                <button
+                  type="button"
+                  onClick={onNavigateHome}
+                  className="px-3.5 py-2 rounded-xl bg-[#14141C] hover:bg-[#1E1E2A] border border-white/12 text-xs font-bold text-[#E4E4E4] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[16px]">arrow_back</span>
+                  <span>Marketplace</span>
+                </button>
+              )}
             </div>
           </div>
 
           {/* ========================================================= */}
-          {/* TAB 1: STUDIO OVERVIEW (3-Column Bento + Scheduled Shows) */}
+          {/* TAB 1: STUDIO OVERVIEW (Spacious Full-Width 3-Column Bento) */}
           {/* ========================================================= */}
           {activeTab === 'overview' && (
             <div className="space-y-6">
               {/* Top 3-Column Bento Row */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-5 items-stretch">
                 {/* Column 1: Profile & Balance Card */}
-                <div className="lg:col-span-4 bg-white rounded-2xl border border-neutral-200/80 shadow-xs p-6 flex flex-col items-center text-center justify-between">
+                <div className="xl:col-span-4 bg-[#0E0E14] rounded-3xl border border-[#8941FF]/40 shadow-xl p-6 flex flex-col items-center text-center justify-between">
                   <div className="w-full flex flex-col items-center">
-                    <div className="w-36 h-36 rounded-2xl overflow-hidden border border-neutral-200/80 shadow-xs mb-4 bg-neutral-100">
+                    <div className="w-28 h-28 rounded-2xl overflow-hidden border-2 border-[#CCFF00] shadow-lg mb-4 bg-[#181822]">
                       <SafeMedia
                         src={studioAvatar}
                         alt={storefrontName}
@@ -1217,8 +1091,8 @@ export default function SellerStudio({
                       />
                     </div>
 
-                    <h2 className="text-lg font-black text-[#0D0F14] tracking-tight">{storefrontName}</h2>
-                    <p className="text-xs text-neutral-500 mt-0.5">{sellerHandle}</p>
+                    <h2 className="text-xl font-black text-white tracking-tight">{storefrontName}</h2>
+                    <p className="text-xs font-mono text-[#CCFF00] mt-0.5">{sellerHandle}</p>
 
                     <button
                       type="button"
@@ -1227,26 +1101,26 @@ export default function SellerStudio({
                         setWithdrawalReceipt(null);
                         setIsWithdrawalModalOpen(true);
                       }}
-                      className="mt-4 px-5 py-2.5 rounded-full bg-[#8941FF] hover:bg-[#E01919] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer flex items-center gap-2 font-mono tabular-nums whitespace-nowrap"
+                      className="mt-4 px-5 py-2.5 rounded-full bg-[#CCFF00] hover:bg-white text-[#000000] text-xs font-black shadow-lg transition-colors cursor-pointer flex items-center gap-2 font-mono tabular-nums whitespace-nowrap"
                     >
                       <span className="material-symbols-outlined text-[16px]">account_balance_wallet</span>
                       <span>Balance: R {availablePayoutZAR.toLocaleString()}</span>
                     </button>
                   </div>
 
-                  <div className="w-full pt-5 mt-5 border-t border-neutral-100 space-y-2.5 text-left text-xs text-neutral-600">
+                  <div className="w-full pt-5 mt-5 border-t border-white/10 space-y-2.5 text-left text-xs text-[#E4E4E4]/80">
                     <div className="flex items-center gap-2.5">
-                      <span className="material-symbols-outlined text-[16px] text-neutral-400">location_on</span>
+                      <span className="material-symbols-outlined text-[16px] text-[#FF6915]">location_on</span>
                       <span className="truncate">{studioLocation || 'Location not set'}</span>
                     </div>
                     <div className="flex items-center gap-2.5">
-                      <span className="material-symbols-outlined text-[16px] text-neutral-400">alternate_email</span>
+                      <span className="material-symbols-outlined text-[16px] text-[#8941FF]">alternate_email</span>
                       <span className="truncate font-mono">{sellerHandle}</span>
                     </div>
                     <div className="flex items-center gap-2.5">
-                      <span className="material-symbols-outlined text-[16px] text-neutral-400">star</span>
+                      <span className="material-symbols-outlined text-[16px] text-[#CCFF00]">star</span>
                       <span className="tabular-nums">
-                        {sellerRating !== null ? `${sellerRating.toFixed(1)} Seller Rating` : 'New Seller'} Â·{' '}
+                        {sellerRating !== null ? `${sellerRating.toFixed(1)} Seller Rating` : 'Verified Seller'} ·{' '}
                         {followersCount.toLocaleString()} {followersCount === 1 ? 'Follower' : 'Followers'}
                       </span>
                     </div>
@@ -1254,15 +1128,18 @@ export default function SellerStudio({
                 </div>
 
                 {/* Column 2: Stacked Studio Details & Fulfillment Health Cards */}
-                <div className="lg:col-span-4 flex flex-col gap-5">
+                <div className="xl:col-span-4 flex flex-col gap-5">
                   {/* Account / Studio Details */}
-                  <div className="bg-white rounded-2xl border border-neutral-200/80 shadow-xs p-5 flex-1 flex flex-col justify-between">
+                  <div className="bg-[#0E0E14] rounded-3xl border border-white/12 p-5 flex-1 flex flex-col justify-between">
                     <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-sm font-black text-[#0D0F14]">Studio Details</h3>
+                      <div className="flex items-center gap-2">
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#8941FF]" />
+                        <h3 className="text-sm font-black text-white">Studio Details</h3>
+                      </div>
                       <button
                         type="button"
                         onClick={() => setActiveTab('storefront-builder')}
-                        className="text-neutral-400 hover:text-[#8941FF] cursor-pointer transition-colors"
+                        className="text-white/50 hover:text-[#CCFF00] cursor-pointer transition-colors"
                         title="Edit Studio Details"
                       >
                         <span className="material-symbols-outlined text-[18px]">edit_square</span>
@@ -1271,22 +1148,22 @@ export default function SellerStudio({
 
                     <dl className="space-y-3 text-xs">
                       <div className="flex items-center justify-between gap-3">
-                        <dt className="text-neutral-400">Studio Name</dt>
-                        <dd className="font-bold text-[#0D0F14] text-right truncate">{storefrontName}</dd>
+                        <dt className="text-white/55">Studio Name</dt>
+                        <dd className="font-bold text-white text-right truncate">{storefrontName}</dd>
                       </div>
                       <div className="flex items-center justify-between gap-3">
-                        <dt className="text-neutral-400">Seller Handle</dt>
-                        <dd className="font-mono font-bold text-[#0D0F14] text-right">{sellerHandle}</dd>
+                        <dt className="text-white/55">Seller Handle</dt>
+                        <dd className="font-mono font-bold text-[#CCFF00] text-right">{sellerHandle}</dd>
                       </div>
                       <div className="flex items-center justify-between gap-3">
-                        <dt className="text-neutral-400">Items Sold</dt>
-                        <dd className="font-mono tabular-nums font-bold text-[#0D0F14] text-right">
+                        <dt className="text-white/55">Items Sold</dt>
+                        <dd className="font-mono tabular-nums font-bold text-white text-right">
                           {itemsSoldCount} {itemsSoldCount === 1 ? 'Lot' : 'Lots'}
                         </dd>
                       </div>
                       <div className="flex items-center justify-between gap-3">
-                        <dt className="text-neutral-400">On-Time Scan Rate</dt>
-                        <dd className="font-mono tabular-nums font-bold text-emerald-600 text-right">
+                        <dt className="text-white/55">On-Time Scan Rate</dt>
+                        <dd className="font-mono tabular-nums font-bold text-[#CCFF00] text-right">
                           {fulfillmentMetrics.onTimeScanRate}
                         </dd>
                       </div>
@@ -1294,39 +1171,42 @@ export default function SellerStudio({
                   </div>
 
                   {/* Shipping & Health Details */}
-                  <div className="bg-white rounded-2xl border border-neutral-200/80 shadow-xs p-5 flex-1 flex flex-col justify-between">
+                  <div className="bg-[#0E0E14] rounded-3xl border border-white/12 p-5 flex-1 flex flex-col justify-between">
                     <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-sm font-black text-[#0D0F14]">Fulfillment &amp; Health</h3>
+                      <div className="flex items-center gap-2">
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#FF6915]" />
+                        <h3 className="text-sm font-black text-white">Fulfillment &amp; Health</h3>
+                      </div>
                       <button
                         type="button"
                         onClick={() => setActiveTab('orders')}
-                        className="text-neutral-400 hover:text-[#8941FF] cursor-pointer transition-colors"
+                        className="text-white/50 hover:text-[#CCFF00] cursor-pointer transition-colors"
                         title="Open Dispatch Queue"
                       >
-                        <span className="material-symbols-outlined text-[18px]">edit_square</span>
+                        <span className="material-symbols-outlined text-[18px]">local_shipping</span>
                       </button>
                     </div>
 
                     <dl className="space-y-3 text-xs">
                       <div className="flex items-center justify-between gap-3">
-                        <dt className="text-neutral-400">Carriers</dt>
-                        <dd className="font-bold text-[#0D0F14] text-right">PUDO / Courier Guy</dd>
+                        <dt className="text-white/55">Carriers</dt>
+                        <dd className="font-bold text-white text-right">PUDO / Courier Guy</dd>
                       </div>
                       <div className="flex items-center justify-between gap-3">
-                        <dt className="text-neutral-400">Pending Dispatch</dt>
-                        <dd className="font-mono tabular-nums font-bold text-[#8941FF] text-right">
+                        <dt className="text-white/55">Pending Dispatch</dt>
+                        <dd className="font-mono tabular-nums font-bold text-[#FF6915] text-right">
                           {pendingDispatchCount} {pendingDispatchCount === 1 ? 'Order' : 'Orders'}
                         </dd>
                       </div>
                       <div className="flex items-center justify-between gap-3">
-                        <dt className="text-neutral-400">Refund-Free Rate</dt>
-                        <dd className="font-mono tabular-nums font-bold text-emerald-600 text-right">
+                        <dt className="text-white/55">Refund-Free Rate</dt>
+                        <dd className="font-mono tabular-nums font-bold text-[#CCFF00] text-right">
                           {fulfillmentMetrics.refundFreeRate}
                         </dd>
                       </div>
                       <div className="flex items-center justify-between gap-3">
-                        <dt className="text-neutral-400">Cancellation-Free</dt>
-                        <dd className="font-mono tabular-nums font-bold text-emerald-600 text-right">
+                        <dt className="text-white/55">Cancellation-Free</dt>
+                        <dd className="font-mono tabular-nums font-bold text-[#CCFF00] text-right">
                           {fulfillmentMetrics.cancellationFreeRate}
                         </dd>
                       </div>
@@ -1335,10 +1215,13 @@ export default function SellerStudio({
                 </div>
 
                 {/* Column 3: Blaka Escrow Payouts Card */}
-                <div className="lg:col-span-4 bg-white rounded-2xl border border-neutral-200/80 shadow-xs p-5 flex flex-col justify-between">
+                <div className="md:col-span-2 xl:col-span-4 bg-[#0E0E14] rounded-3xl border border-white/12 p-5 flex flex-col justify-between">
                   <div>
                     <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-sm font-black text-[#0D0F14]">Escrow Payouts</h3>
+                      <div className="flex items-center gap-2">
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#CCFF00]" />
+                        <h3 className="text-sm font-black text-white">Escrow Payouts</h3>
+                      </div>
                       <button
                         type="button"
                         onClick={() => {
@@ -1346,72 +1229,74 @@ export default function SellerStudio({
                           setWithdrawalReceipt(null);
                           setIsWithdrawalModalOpen(true);
                         }}
-                        className="text-neutral-400 hover:text-[#8941FF] cursor-pointer transition-colors"
+                        className="text-white/50 hover:text-[#CCFF00] cursor-pointer transition-colors"
                         title="Manage Payout Account"
                       >
                         <span className="material-symbols-outlined text-[18px]">open_in_new</span>
                       </button>
                     </div>
 
-                    {/* Blaka Gradient Payout Card */}
-                    <div className="rounded-2xl p-5 text-white bg-gradient-to-br from-[#0D0F14] via-[#1C2029] to-[#FF1E1E] shadow-md relative overflow-hidden">
+                    {/* Blaka 7-Color Brand Escrow Card */}
+                    <div className="rounded-2xl p-5 text-white bg-gradient-to-br from-[#8941FF] via-[#5B21B6] to-[#FF6915] shadow-xl border border-white/15 relative overflow-hidden">
                       <div className="flex items-center justify-between mb-5">
-                        <div className="w-9 h-7 rounded-md bg-amber-200/90 border border-amber-100/70 grid grid-cols-3 gap-0.5 p-1">
-                          <span className="bg-amber-500/40 rounded-2xs" />
-                          <span className="bg-amber-500/40 rounded-2xs" />
-                          <span className="bg-amber-500/40 rounded-2xs" />
-                          <span className="bg-amber-500/40 rounded-2xs" />
-                          <span className="bg-amber-500/40 rounded-2xs" />
-                          <span className="bg-amber-500/40 rounded-2xs" />
+                        <div className="w-9 h-7 rounded-md bg-[#CCFF00]/90 border border-black/20 grid grid-cols-3 gap-0.5 p-1">
+                          <span className="bg-black/25 rounded-2xs" />
+                          <span className="bg-black/25 rounded-2xs" />
+                          <span className="bg-black/25 rounded-2xs" />
+                          <span className="bg-black/25 rounded-2xs" />
+                          <span className="bg-black/25 rounded-2xs" />
+                          <span className="bg-black/25 rounded-2xs" />
                         </div>
-                        <span className="text-xs font-black tracking-wider uppercase">BLAKA Â· ESCROW</span>
+                        <span className="px-2 py-0.5 rounded-full bg-black/45 text-[#CCFF00] text-[10px] font-black tracking-wider uppercase">
+                          BLAKA · ESCROW
+                        </span>
                       </div>
 
-                      <div className="font-mono tabular-nums text-base sm:text-lg font-bold tracking-widest mb-5">
+                      <div className="font-mono tabular-nums text-base font-black tracking-wider mb-5 whitespace-nowrap">
                         {withdrawAccount
-                          ? `â€¢â€¢â€¢â€¢  â€¢â€¢â€¢â€¢  â€¢â€¢â€¢â€¢  ${withdrawAccount.slice(-4)}`
+                          ? `••••  ••••  ••••  ${withdrawAccount.slice(-4)}`
                           : 'NO BANK LINKED YET'}
                       </div>
 
                       <div className="flex items-end justify-between text-[11px]">
                         <div>
-                          <span className="text-white/70 uppercase block text-[9px] font-bold">Beneficiary</span>
-                          <span className="font-bold tracking-wide uppercase">{sellerDisplayName}</span>
+                          <span className="text-white/75 uppercase block text-[9px] font-bold">Beneficiary</span>
+                          <span className="font-black tracking-wide uppercase">{sellerDisplayName}</span>
                         </div>
                         <div className="text-right">
-                          <span className="text-white/70 uppercase block text-[9px] font-bold">Settlement</span>
-                          <span className="font-mono font-bold">ZAR</span>
+                          <span className="text-white/75 uppercase block text-[9px] font-bold">Settlement</span>
+                          <span className="font-mono font-black text-[#CCFF00]">ZAR</span>
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  <dl className="space-y-2.5 text-xs pt-5 mt-4 border-t border-neutral-100">
+                  <dl className="space-y-2.5 text-xs pt-5 mt-4 border-t border-white/10">
                     <div className="flex items-center justify-between gap-3">
-                      <dt className="text-neutral-400">Settlement Bank</dt>
-                      <dd className="font-bold text-[#0D0F14]">
+                      <dt className="text-white/55">Settlement Bank</dt>
+                      <dd className="font-bold text-white">
                         {withdrawBank || 'Not linked yet'}
                       </dd>
                     </div>
                     <div className="flex items-center justify-between gap-3">
-                      <dt className="text-neutral-400">Account Holder</dt>
-                      <dd className="font-bold text-[#0D0F14]">{sellerDisplayName}</dd>
+                      <dt className="text-white/55">Account Holder</dt>
+                      <dd className="font-bold text-white">{sellerDisplayName}</dd>
                     </div>
                     <div className="flex items-center justify-between gap-3">
-                      <dt className="text-neutral-400">Branch Code</dt>
-                      <dd className="font-mono tabular-nums font-bold text-[#0D0F14]">
-                        {withdrawBranch || 'â€”'}
+                      <dt className="text-white/55">Branch Code</dt>
+                      <dd className="font-mono tabular-nums font-bold text-white">
+                        {withdrawBranch || '—'}
                       </dd>
                     </div>
                     <div className="flex items-center justify-between gap-3">
-                      <dt className="text-neutral-400">Studio Monthly GMV</dt>
-                      <dd className="font-mono tabular-nums font-bold text-[#0D0F14]">
+                      <dt className="text-white/55">Studio Monthly GMV</dt>
+                      <dd className="font-mono tabular-nums font-bold text-white">
                         R {monthlyGmvZAR.toLocaleString()}
                       </dd>
                     </div>
                     <div className="flex items-center justify-between gap-3">
-                      <dt className="text-neutral-400">Available Balance</dt>
-                      <dd className="font-mono tabular-nums font-black text-emerald-600">
+                      <dt className="text-white/55">Available Balance</dt>
+                      <dd className="font-mono tabular-nums font-black text-[#CCFF00]">
                         R {availablePayoutZAR.toLocaleString()}
                       </dd>
                     </div>
@@ -1420,11 +1305,11 @@ export default function SellerStudio({
               </div>
 
               {/* Bottom Strip: Scheduled Shows & Featured Drops */}
-              <div className="bg-white rounded-2xl border border-neutral-200/80 shadow-xs p-5 sm:p-6 space-y-4">
+              <div className="bg-[#0E0E14] rounded-3xl border border-white/12 p-5 sm:p-6 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <h3 className="text-sm font-black text-[#0D0F14]">Scheduled Shows &amp; Drops</h3>
-                    <span className="text-xs text-neutral-400 tabular-nums">
+                    <h3 className="text-sm font-black text-white">Scheduled Shows &amp; Drops</h3>
+                    <span className="px-2 py-0.5 rounded-full bg-[#8941FF]/25 text-[#CCFF00] text-[11px] font-black tabular-nums">
                       {scheduledShows.length} {scheduledShows.length === 1 ? 'Show' : 'Shows'}
                     </span>
                   </div>
@@ -1480,7 +1365,7 @@ export default function SellerStudio({
                               Format: <span className="font-semibold text-neutral-700">{show.format}</span>
                             </div>
                             <div className="truncate font-mono tabular-nums">
-                              {show.scheduleTime} Â· {show.itemsCount} lots
+                              {show.scheduleTime} · {show.itemsCount} lots
                             </div>
                           </div>
 
@@ -1581,9 +1466,9 @@ export default function SellerStudio({
                           <h4 className="text-xs font-black text-[#0D0F14] truncate">{item.title}</h4>
                           <div className="flex items-center gap-1.5 text-[11px] text-neutral-500 mt-0.5">
                             <span>{item.category}</span>
-                            <span aria-hidden="true">Â·</span>
+                            <span aria-hidden="true">·</span>
                             <span>{item.subcategory}</span>
-                            <span aria-hidden="true">Â·</span>
+                            <span aria-hidden="true">·</span>
                             <span>{item.type === 'Digital' ? 'Digital Asset' : item.stockType || '1-of-1'}</span>
                           </div>
                         </div>
@@ -1657,7 +1542,7 @@ export default function SellerStudio({
                       <span className={activeStreamId ? 'text-[#8941FF]' : 'text-neutral-400'}>
                         {activeStreamId ? 'â— READY' : 'â—‹ OFFLINE'}
                       </span>
-                      <span>Â·</span>
+                      <span>·</span>
                       <span>{liveViewerCount} VIEWERS</span>
                     </div>
                   </div>
@@ -1786,7 +1671,7 @@ export default function SellerStudio({
                             },
                           });
                           setIsTimerRunning(false);
-                          showToast(`Showcasing "${targetItem.title}" â€” click Start Auction when ready.`, 'visibility');
+                          showToast(`Showcasing "${targetItem.title}" — click Start Auction when ready.`, 'visibility');
                         }}
                         className="w-full sm:w-auto px-3.5 py-2.5 bg-neutral-100 hover:bg-neutral-200 disabled:opacity-50 text-[#0D0F14] font-bold text-xs rounded-xl cursor-pointer whitespace-nowrap"
                       >
@@ -1884,7 +1769,7 @@ export default function SellerStudio({
                     <div className="pt-3 border-t border-neutral-100 space-y-1.5">
                       <label className="text-[11px] font-bold text-neutral-600 flex items-center gap-1.5">
                         <span className="material-symbols-outlined text-[15px] text-amber-500">queue_play_next</span>
-                        <span>Next Coming Item (Shown under Stream Shop â†’ Up Next)</span>
+                        <span>Next Coming Item (Shown under Stream Shop → Up Next)</span>
                       </label>
                       <div className="flex flex-col sm:flex-row items-center gap-2.5">
                         <select
@@ -1970,7 +1855,7 @@ export default function SellerStudio({
                   </div>
                   <div className="text-xs text-neutral-500 leading-relaxed">
                     {giveawayEntries.length > 0
-                      ? giveawayEntries.map((u) => `@${u}`).join(' Â· ')
+                      ? giveawayEntries.map((u) => `@${u}`).join(' · ')
                       : 'No viewers have entered this keyword in live chat yet.'}
                   </div>
                 </div>
@@ -2096,7 +1981,7 @@ export default function SellerStudio({
                       <div className="space-y-1">
                         <div className="flex items-center gap-2 text-xs">
                           <span className="font-mono font-black text-[#0D0F14]">{ord.orderNumber}</span>
-                          <span aria-hidden="true" className="text-neutral-300">Â·</span>
+                          <span aria-hidden="true" className="text-neutral-300">·</span>
                           <span
                             className={`font-bold ${
                               ord.status === 'Pending Dispatch'
@@ -2111,7 +1996,7 @@ export default function SellerStudio({
                         </div>
                         <h4 className="text-xs font-bold text-[#0D0F14]">{ord.itemTitle}</h4>
                         <p className="text-xs text-neutral-500">
-                          Buyer: {ord.buyerName} Â· Carrier: {ord.carrier} Â· {ord.date}
+                          Buyer: {ord.buyerName} · Carrier: {ord.carrier} · {ord.date}
                         </p>
                       </div>
 
@@ -2319,7 +2204,7 @@ export default function SellerStudio({
                                     <div className="min-w-0">
                                       <p className="font-bold text-[#0D0F14] truncate max-w-[220px]">{item.title}</p>
                                       <p className="text-[11px] text-neutral-500">
-                                        R {item.price.toLocaleString()} Â· {item.category}
+                                        R {item.price.toLocaleString()} · {item.category}
                                       </p>
                                     </div>
                                   </div>
@@ -2346,7 +2231,7 @@ export default function SellerStudio({
                                     }}
                                     className="px-3 py-1.5 rounded-lg bg-[#0D0F14] hover:bg-[#8941FF] text-white text-[11px] font-bold cursor-pointer transition-colors"
                                   >
-                                    Details â†’
+                                    Details →
                                   </button>
                                 </td>
                               </tr>
@@ -2422,7 +2307,7 @@ export default function SellerStudio({
               onClick={() => setIsBulkCsvModalOpen(false)}
               className="absolute top-4 right-4 w-8 h-8 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-600 flex items-center justify-center text-xs cursor-pointer"
             >
-              âœ•
+              ✕
             </button>
             <span className="text-xs font-bold text-[#8941FF] block">Blaka Bulk Catalog Import</span>
             <h3 className="text-lg font-black text-[#0D0F14]">Upload Inventory CSV</h3>
@@ -2501,7 +2386,7 @@ export default function SellerStudio({
               onClick={() => setEditingItem(null)}
               className="absolute top-4 right-4 w-7 h-7 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-600 flex items-center justify-center text-xs cursor-pointer"
             >
-              âœ•
+              ✕
             </button>
             <h3 className="text-lg font-black text-[#0D0F14]">Edit Inventory Item</h3>
             <form
@@ -2766,7 +2651,7 @@ export default function SellerStudio({
             {withdrawalReceipt ? (
               <div className="p-6 text-center space-y-4">
                 <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto text-2xl">
-                  âœ“
+                  ✓
                 </div>
                 <div>
                   <span className="text-xs font-bold text-emerald-600">Payout Dispatched</span>
@@ -2774,7 +2659,7 @@ export default function SellerStudio({
                     R {withdrawalReceipt.amount.toLocaleString()} ZAR
                   </h4>
                   <p className="text-xs text-neutral-500 mt-1">
-                    Transferred to {withdrawalReceipt.bank} Account â€¢â€¢â€¢â€¢ {withdrawalReceipt.account.slice(-4)}
+                    Transferred to {withdrawalReceipt.bank} Account •••• {withdrawalReceipt.account.slice(-4)}
                   </p>
                 </div>
                 <div className="p-4 bg-[#F5F7FA] rounded-xl border border-neutral-200 text-left space-y-1.5 text-xs font-mono">
@@ -2930,7 +2815,7 @@ export default function SellerStudio({
                 </div>
                 <p className="font-bold text-[#0D0F14] pt-1">{trackingOrder.itemTitle}</p>
                 <p className="text-neutral-500">
-                  Buyer: {trackingOrder.buyerName} Â· R {trackingOrder.amountZAR.toLocaleString()}
+                  Buyer: {trackingOrder.buyerName} · R {trackingOrder.amountZAR.toLocaleString()}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -2980,7 +2865,7 @@ export default function SellerStudio({
                 }}
                 className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"
               >
-                âœ•
+                ✕
               </button>
             </div>
 
@@ -3297,7 +3182,7 @@ export default function SellerStudio({
                             <div className="min-w-0 flex-1">
                               <p className="text-xs font-bold text-[#0D0F14] truncate">{item.title}</p>
                               <p className="text-[10px] text-neutral-500">
-                                {item.listingType === 'auction' ? 'Live Auction' : 'Buy Now'} Â· R{' '}
+                                {item.listingType === 'auction' ? 'Live Auction' : 'Buy Now'} · R{' '}
                                 {item.price.toLocaleString()}
                               </p>
                             </div>
@@ -3345,7 +3230,7 @@ export default function SellerStudio({
                 onClick={() => setIsPromoteModalOpen(false)}
                 className="w-7 h-7 rounded-full bg-neutral-100 hover:bg-neutral-200 flex items-center justify-center text-xs cursor-pointer"
               >
-                âœ•
+                ✕
               </button>
             </div>
             <div className="space-y-2.5">

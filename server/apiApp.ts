@@ -2,6 +2,7 @@ import express from 'express';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import { z } from 'zod';
 import agoraTokenPkg from 'agora-token';
 import { GoogleGenAI } from '@google/genai';
 import {
@@ -41,6 +42,44 @@ import {
 } from './brevoEmail';
 
 const { RtcTokenBuilder, RtcRole } = agoraTokenPkg as any;
+
+const inventorySchema = z
+  .object({
+    title: z.string().trim().min(1, 'Item title is required.').max(120),
+    price: z.coerce.number().finite().positive('Price must be greater than 0.').max(1_000_000),
+    quantity: z.coerce.number().int().min(1).max(10_000).optional().default(1),
+    description: z.string().trim().max(2000).optional(),
+  })
+  .passthrough();
+
+const bidSchema = z
+  .object({
+    itemId: z.string().trim().min(1).max(100).optional(),
+    streamId: z.string().trim().min(1).max(100).optional(),
+    auctionId: z.string().trim().min(1).max(100).optional(),
+    amount: z.coerce.number().finite().positive().max(1_000_000).optional(),
+    amountZar: z.coerce.number().finite().positive().max(1_000_000).optional(),
+    bidAmount: z.coerce.number().finite().positive().max(1_000_000).optional(),
+  })
+  .passthrough()
+  .refine(
+    (d) => {
+      const amt = d.amountZar ?? d.amount ?? d.bidAmount;
+      return typeof amt === 'number' && Number.isFinite(amt) && amt > 0;
+    },
+    { message: 'Valid bid amount in ZAR (1 - 1,000,000) is required.' }
+  );
+
+const checkoutSchema = z
+  .object({
+    itemId: z.string().trim().min(1).max(100).optional(),
+    itemTitle: z.string().trim().min(1).max(200).optional(),
+    quantity: z.coerce.number().int().min(1).max(100).optional().default(1),
+    totalZAR: z.coerce.number().finite().positive().max(5_000_000).optional(),
+    subtotalZAR: z.coerce.number().finite().nonnegative().max(5_000_000).optional(),
+    idempotencyKey: z.string().trim().min(8).max(128).optional(),
+  })
+  .passthrough();
 
 function createServerGeminiClient(): GoogleGenAI | null {
   const apiKey = String(process.env.GEMINI_API_KEY || '').trim();
@@ -164,6 +203,36 @@ async function requireAdmin(req: express.Request, res: express.Response) {
 
 export function createApiApp(options?: { enableLocalUploads?: boolean }) {
   const app = express();
+
+  // Lightweight sliding-window rate limiter & checkout idempotency cache
+  const rateLimitBuckets = new Map<string, number[]>();
+  const checkoutIdempotencyCache = new Map<string, { createdAt: number; response: any }>();
+
+  const createRateLimiter = (bucketName: string, maxRequests: number, windowMs: number) => {
+    return (req: express.Request, res: express.Response, next: express.NextFunction) => {
+      const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+      const clientIp = forwarded || req.ip || 'unknown';
+      const key = `${bucketName}:${clientIp}`;
+      const now = Date.now();
+      const recent = (rateLimitBuckets.get(key) || []).filter((ts) => now - ts < windowMs);
+      if (recent.length >= maxRequests) {
+        return res.status(429).json({
+          ok: false,
+          error: 'Too many requests. Please wait a few minutes and try again.',
+        });
+      }
+      recent.push(now);
+      rateLimitBuckets.set(key, recent);
+      next();
+    };
+  };
+
+  const safeServerError = (err: any, fallback: string) =>
+    process.env.NODE_ENV === 'production' ? fallback : err?.message || fallback;
+
+  const authRateLimit = createRateLimiter('auth', 10, 15 * 60 * 1000);
+  const aiRateLimit = createRateLimiter('ai', 20, 15 * 60 * 1000);
+  const publicWriteRateLimit = createRateLimiter('public-write', 15, 15 * 60 * 1000);
 
   // Trust reverse proxy headers (Cloudflare / Render / Railway / Nginx) for HTTPS detection
   app.set('trust proxy', 1);
@@ -373,10 +442,14 @@ export function createApiApp(options?: { enableLocalUploads?: boolean }) {
   });
 
   // =========================================================================
-  // 2. CLOUDFLARE R2 IMAGE UPLOADS
+  // 2. CLOUDFLARE R2 IMAGE UPLOADS (Authenticated Only)
   // =========================================================================
   app.post('/api/uploads/r2', async (req, res) => {
     try {
+      const auth = await authenticateRequest(req);
+      if (!auth.ok) {
+        return res.status(auth.status).json({ ok: false, error: auth.error });
+      }
       const { dataUrl, folder } = req.body || {};
       if (!dataUrl || typeof dataUrl !== 'string') {
         return res.status(400).json({ ok: false, error: 'Image dataUrl is required.' });
@@ -606,15 +679,33 @@ export function createApiApp(options?: { enableLocalUploads?: boolean }) {
       };
 
       const updated = await repo.updateUser(auth.userId, {
-        seller_application_status: 'pending_admin_review',
+        role: 'seller',
+        is_seller: true,
+        is_seller_verified: true,
+        seller_onboarding_completed: true,
+        seller_application_status: 'active_seller',
         seller_application: applicationRecord,
         ...(sanitizedStorefront ? { storefront_config: sanitizedStorefront } : {}),
         ...(appBody.contactPhone ? { phone: String(appBody.contactPhone).trim() } : {}),
       });
 
-      return res.json({ ok: true, profile: mapUserRowToCurrentUser(updated) });
+      const targetEmail = String(updated?.email || auth.email || '').trim();
+      let emailRes: any = null;
+      if (targetEmail) {
+        emailRes = await sendSellerApprovalEmail(
+          targetEmail,
+          updated?.full_name || auth.fullName || 'Seller',
+          storeName
+        ).catch((err) => ({ ok: false, error: err?.message || 'Brevo seller email error' }));
+      }
+
+      return res.json({
+        ok: true,
+        profile: mapUserRowToCurrentUser(updated),
+        emailSent: Boolean(emailRes?.ok),
+      });
     } catch (err: any) {
-      return res.status(500).json({ ok: false, error: err?.message || 'Seller application failed.' });
+      return res.status(500).json({ ok: false, error: safeServerError(err, 'Seller application failed.') });
     }
   });
 
@@ -695,42 +786,78 @@ export function createApiApp(options?: { enableLocalUploads?: boolean }) {
   app.post('/api/inventory', async (req, res) => {
     try {
       const auth = await authenticateRequest(req);
-      const body = req.body || {};
-      if (!body.title || !String(body.title).trim()) {
-        return res.status(400).json({ ok: false, error: 'Item title is required.' });
+      if (!auth.ok) {
+        return res.status(auth.status).json({ ok: false, error: auth.error });
       }
+      const parsed = inventorySchema.safeParse(req.body || {});
+      if (!parsed.success) {
+        return res.status(400).json({
+          ok: false,
+          error: 'Invalid inventory payload.',
+          details: parsed.error.flatten(),
+        });
+      }
+      const body = parsed.data;
       const saved = await repo.saveInventoryItem({
         ...body,
-        sellerId: auth.ok ? auth.userId : body.sellerId || null,
-        sellerHandle: body.sellerHandle || (auth.ok ? auth.handle : '@seller'),
+        sellerId: auth.userId,
+        sellerHandle: auth.handle || String(body.sellerHandle || '@seller'),
       });
       return res.json({ ok: true, item: saved });
     } catch (err: any) {
-      return res.status(500).json({ ok: false, error: err?.message || 'Failed to save inventory item.' });
+      return res.status(500).json({ ok: false, error: safeServerError(err, 'Failed to save inventory item.') });
     }
   });
 
   app.patch('/api/inventory/:id', async (req, res) => {
     try {
+      const auth = await authenticateRequest(req);
+      if (!auth.ok) {
+        return res.status(auth.status).json({ ok: false, error: auth.error });
+      }
       const id = String(req.params.id);
       const items = await repo.listInventory();
       const existing = items.find((i) => i.id === id);
       if (!existing) {
         return res.status(404).json({ ok: false, error: 'Item not found.' });
       }
-      const updated = await repo.saveInventoryItem({ ...existing, ...req.body, id });
+      const isOwner =
+        auth.isAdmin ||
+        (existing.sellerHandle &&
+          normalizeHandle(existing.sellerHandle) === normalizeHandle(auth.handle));
+      if (!isOwner) {
+        return res.status(403).json({ ok: false, error: 'Forbidden: you do not own this item.' });
+      }
+      const updated = await repo.saveInventoryItem({ ...existing, ...req.body, id, sellerHandle: existing.sellerHandle });
       return res.json({ ok: true, item: updated });
     } catch (err: any) {
-      return res.status(500).json({ ok: false, error: err?.message || 'Failed to update item.' });
+      return res.status(500).json({ ok: false, error: safeServerError(err, 'Failed to update item.') });
     }
   });
 
   app.delete('/api/inventory/:id', async (req, res) => {
     try {
-      await repo.deleteInventoryItem(String(req.params.id));
+      const auth = await authenticateRequest(req);
+      if (!auth.ok) {
+        return res.status(auth.status).json({ ok: false, error: auth.error });
+      }
+      const id = String(req.params.id);
+      const items = await repo.listInventory();
+      const existing = items.find((i) => i.id === id);
+      if (!existing) {
+        return res.status(404).json({ ok: false, error: 'Item not found.' });
+      }
+      const isOwner =
+        auth.isAdmin ||
+        (existing.sellerHandle &&
+          normalizeHandle(existing.sellerHandle) === normalizeHandle(auth.handle));
+      if (!isOwner) {
+        return res.status(403).json({ ok: false, error: 'Forbidden: you do not own this item.' });
+      }
+      await repo.deleteInventoryItem(id);
       return res.json({ ok: true });
     } catch (err: any) {
-      return res.status(500).json({ ok: false, error: err?.message || 'Failed to delete item.' });
+      return res.status(500).json({ ok: false, error: safeServerError(err, 'Failed to delete item.') });
     }
   });
 
@@ -986,13 +1113,18 @@ export function createApiApp(options?: { enableLocalUploads?: boolean }) {
   const handlePlaceBid = async (req: express.Request, res: express.Response) => {
     try {
       const auth = await authenticateRequest(req);
-      const body = req.body || {};
-      const amountZar = Number(body.amountZar ?? body.amount ?? body.bidAmount ?? 0);
-      if (!Number.isFinite(amountZar) || amountZar <= 0) {
-        return res.status(400).json({ ok: false, error: 'Valid bid amount in ZAR is required.' });
+      const parsed = bidSchema.safeParse(req.body || {});
+      if (!parsed.success) {
+        return res.status(400).json({
+          ok: false,
+          error: 'Valid bid amount in ZAR is required.',
+          details: parsed.error.flatten(),
+        });
       }
+      const body = parsed.data;
+      const amountZar = Number(body.amountZar ?? body.amount ?? body.bidAmount ?? 0);
       const bidderHandle = normalizeHandle(
-        body.bidderHandle || body.bidder || (auth.ok ? auth.handle : '@member')
+        String(body.bidderHandle || body.bidder || (auth.ok ? auth.handle : '@member'))
       );
       const streamId = body.streamId ? String(body.streamId) : undefined;
       const auctionId = body.auctionId ? String(body.auctionId) : undefined;
@@ -1070,26 +1202,60 @@ export function createApiApp(options?: { enableLocalUploads?: boolean }) {
   app.post('/api/bids/place', handlePlaceBid);
 
   // =========================================================================
-  // 7. ORDERS & ESCROW CHECKOUT
+  // 7. ORDERS & ESCROW CHECKOUT (Auth + Ownership + Idempotency Protected)
   // =========================================================================
   app.get('/api/orders', async (req, res) => {
     try {
-      const buyerHandle = req.query.buyerHandle ? String(req.query.buyerHandle) : undefined;
-      const sellerHandle = req.query.sellerHandle ? String(req.query.sellerHandle) : undefined;
-      const orders = await repo.listOrders({ buyerHandle, sellerHandle });
+      const auth = await authenticateRequest(req);
+      if (!auth.ok) {
+        return res.status(auth.status).json({ ok: false, error: auth.error });
+      }
+      const requestedBuyer = req.query.buyerHandle ? String(req.query.buyerHandle) : undefined;
+      const requestedSeller = req.query.sellerHandle ? String(req.query.sellerHandle) : undefined;
+      const buyerHandle = auth.isAdmin ? requestedBuyer : auth.handle;
+      const sellerHandle = auth.isAdmin ? requestedSeller : requestedSeller ? auth.handle : undefined;
+      const orders = await repo.listOrders(
+        auth.isAdmin
+          ? { buyerHandle: requestedBuyer, sellerHandle: requestedSeller }
+          : requestedSeller
+            ? { sellerHandle }
+            : { buyerHandle }
+      );
       return res.json({ ok: true, orders });
     } catch (err: any) {
-      return res.status(500).json({ ok: false, error: err?.message || 'Failed to load orders.' });
+      return res.status(500).json({ ok: false, error: safeServerError(err, 'Failed to load orders.') });
     }
   });
 
   app.post('/api/checkout/complete', async (req, res) => {
     try {
       const auth = await authenticateRequest(req);
-      const body = req.body || {};
+      if (!auth.ok) {
+        return res.status(auth.status).json({ ok: false, error: 'Sign in required to complete checkout.' });
+      }
+      const parsed = checkoutSchema.safeParse(req.body || {});
+      if (!parsed.success) {
+        return res.status(400).json({
+          ok: false,
+          error: 'Invalid checkout payload.',
+          details: parsed.error.flatten(),
+        });
+      }
+      const body = parsed.data;
+      const idempotencyKey = String(
+        req.headers['idempotency-key'] || body.idempotencyKey || ''
+      ).trim();
+      if (idempotencyKey) {
+        const cached = checkoutIdempotencyCache.get(`${auth.userId}:${idempotencyKey}`);
+        if (cached && Date.now() - cached.createdAt < 10 * 60 * 1000) {
+          return res.json({ ...cached.response, deduplicated: true });
+        }
+      }
+
       const order = await repo.saveOrder({
         ...body,
-        buyerId: auth.ok ? auth.userId : null,
+        buyerId: auth.userId,
+        buyerHandle: auth.handle || body.buyerHandle,
         status: body.isDigital ? 'DELIVERED_RELEASED' : 'HELD_IN_ESCROW',
       });
 
@@ -1107,20 +1273,44 @@ export function createApiApp(options?: { enableLocalUploads?: boolean }) {
         });
       }
 
-      return res.json({
+      const responsePayload = {
         ok: true,
         order,
         digitalDownloadUrl: order.digital_download_url || '',
-      });
+      };
+      if (idempotencyKey) {
+        checkoutIdempotencyCache.set(`${auth.userId}:${idempotencyKey}`, {
+          createdAt: Date.now(),
+          response: responsePayload,
+        });
+      }
+      return res.json(responsePayload);
     } catch (err: any) {
-      return res.status(500).json({ ok: false, error: err?.message || 'Checkout failed.' });
+      return res.status(500).json({ ok: false, error: safeServerError(err, 'Checkout failed.') });
     }
   });
 
   app.post('/api/orders/update-status', async (req, res) => {
     try {
+      const auth = await authenticateRequest(req);
+      if (!auth.ok) {
+        return res.status(auth.status).json({ ok: false, error: auth.error });
+      }
       const { orderNumber, status, trackingNumber } = req.body || {};
       if (!orderNumber) return res.status(400).json({ ok: false, error: 'orderNumber required.' });
+      const existingOrders = await repo.listOrders();
+      const targetOrder = existingOrders.find(
+        (o: any) => o.order_number === String(orderNumber) || o.id === String(orderNumber)
+      );
+      if (!targetOrder) return res.status(404).json({ ok: false, error: 'Order not found.' });
+      const caller = normalizeHandle(auth.handle);
+      const isAuthorized =
+        auth.isAdmin ||
+        normalizeHandle(targetOrder.seller_handle || '') === caller ||
+        normalizeHandle(targetOrder.buyer_handle || '') === caller;
+      if (!isAuthorized) {
+        return res.status(403).json({ ok: false, error: 'Forbidden: you cannot modify this order.' });
+      }
       const updated = await repo.updateOrderByNumber(String(orderNumber), {
         status: status ? String(status) : undefined,
         trackingNumber: trackingNumber !== undefined ? String(trackingNumber) : undefined,
@@ -1128,25 +1318,36 @@ export function createApiApp(options?: { enableLocalUploads?: boolean }) {
       if (!updated) return res.status(404).json({ ok: false, error: 'Order not found.' });
       return res.json({ ok: true, order: updated });
     } catch (err: any) {
-      return res.status(500).json({ ok: false, error: err?.message || 'Order update failed.' });
+      return res.status(500).json({ ok: false, error: safeServerError(err, 'Order update failed.') });
     }
   });
 
   app.post('/api/orders/digital-download', async (req, res) => {
     try {
+      const auth = await authenticateRequest(req);
+      if (!auth.ok) {
+        return res.status(auth.status).json({ ok: false, error: auth.error });
+      }
       const { orderNumber } = req.body || {};
       const orders = await repo.listOrders();
       const found = orders.find(
         (o: any) => o.order_number === orderNumber || o.id === orderNumber
       );
       if (!found) return res.status(404).json({ ok: false, error: 'Order not found.' });
+      const isBuyerOrAdmin =
+        auth.isAdmin ||
+        found.buyer_id === auth.userId ||
+        normalizeHandle(found.buyer_handle || '') === normalizeHandle(auth.handle);
+      if (!isBuyerOrAdmin) {
+        return res.status(403).json({ ok: false, error: 'Forbidden: download restricted to order buyer.' });
+      }
       return res.json({
         ok: true,
         downloadUrl: found.digital_download_url || '',
         itemTitle: found.item_title,
       });
     } catch (err: any) {
-      return res.status(500).json({ ok: false, error: err?.message || 'Download link unavailable.' });
+      return res.status(500).json({ ok: false, error: safeServerError(err, 'Download link unavailable.') });
     }
   });
 
@@ -1156,12 +1357,13 @@ export function createApiApp(options?: { enableLocalUploads?: boolean }) {
   app.get('/api/messages', async (req, res) => {
     try {
       const auth = await authenticateRequest(req);
+      if (!auth.ok) {
+        return res.status(auth.status).json({ ok: false, error: auth.error });
+      }
       const threadKey = req.query.threadKey ? String(req.query.threadKey) : undefined;
-      const participantHandle = auth.ok
-        ? auth.handle
-        : req.query.handle
+      const participantHandle = auth.isAdmin && req.query.handle
         ? String(req.query.handle)
-        : undefined;
+        : auth.handle;
       const messages = await repo.listDirectMessages({ threadKey, participantHandle });
       return res.json({ ok: true, messages });
     } catch (err: any) {
@@ -1191,12 +1393,14 @@ export function createApiApp(options?: { enableLocalUploads?: boolean }) {
     }
   });
 
-  app.get('/api/disputes', async (_req, res) => {
+  app.get('/api/disputes', async (req, res) => {
     try {
+      const admin = await requireAdmin(req, res);
+      if (!admin) return;
       const disputes = await repo.listDisputes();
       return res.json({ ok: true, disputes });
     } catch (err: any) {
-      return res.status(500).json({ ok: false, error: err?.message || 'Failed to fetch disputes.' });
+      return res.status(500).json({ ok: false, error: safeServerError(err, 'Failed to fetch disputes.') });
     }
   });
 
@@ -1346,7 +1550,7 @@ export function createApiApp(options?: { enableLocalUploads?: boolean }) {
     }
   });
 
-  app.post('/api/footer/contact', async (req, res) => {
+  app.post('/api/footer/contact', publicWriteRateLimit, async (req, res) => {
     try {
       const { name, email, subject, category, message } = req.body || {};
       if (!name || !email || !subject || !message) {
@@ -1407,7 +1611,7 @@ export function createApiApp(options?: { enableLocalUploads?: boolean }) {
   // =========================================================================
   // 11. ADMIN AUTH & OPERATIONS (Clerk / Signed Admin Token + Neon + Brevo)
   // =========================================================================
-  app.post('/api/auth/admin-login', async (req, res) => {
+  app.post('/api/auth/admin-login', authRateLimit, async (req, res) => {
     try {
       const identifier = String(req.body?.email || req.body?.handle || '').trim().toLowerCase();
       const password = String(req.body?.password || '').trim();
@@ -1835,7 +2039,7 @@ export function createApiApp(options?: { enableLocalUploads?: boolean }) {
   // =========================================================================
   // 14. SERVER-SIDE GEMINI AI SCANNER & OPS RESEARCH
   // =========================================================================
-  app.post('/api/scanner/analyze', async (req, res) => {
+  app.post('/api/scanner/analyze', aiRateLimit, async (req, res) => {
     try {
       const ai = createServerGeminiClient();
       if (!ai) {
@@ -1947,7 +2151,7 @@ Respond ONLY with raw JSON:
     }
   });
 
-  app.post('/api/ops/research', async (req, res) => {
+  app.post('/api/ops/research', aiRateLimit, async (req, res) => {
     try {
       const ai = createServerGeminiClient();
       if (!ai) {
