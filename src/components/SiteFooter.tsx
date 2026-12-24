@@ -128,7 +128,7 @@ export default function SiteFooter({
             <div className="lg:col-span-4 space-y-3">
               <BlakaSingleColorLogo color="#CCFF00" eyeColor="#000000" size="lg" showDot={false} />
               <p className="text-sm font-medium text-[#E4E4E4]/70 max-w-xs leading-relaxed">
-                Turn attention into paying customers — South Africa&apos;s live video auction &amp; creator stage in ZAR.
+                Shop live, buy rare drops, and bid in real time — South Africa&apos;s live video shopping &amp; auction stage in ZAR.
               </p>
             </div>
 
@@ -155,7 +155,7 @@ export default function SiteFooter({
                   onClick: () => setActiveDoc('seller-guidelines'),
                 },
                 {
-                  label: 'Escrow Payouts',
+                  label: 'Seller Payouts',
                   onClick: () => setActiveDoc('escrow-payouts'),
                 },
                 {
@@ -206,7 +206,7 @@ export default function SiteFooter({
           {/* Quiet Legal Strip */}
           <div className="pt-6 border-t border-[#525252]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#E4E4E4]/55">
             <span>© {new Date().getFullYear()} Blaka South Africa. All rights reserved.</span>
-            <span>South Africa (ZAR) · Escrow Protected Exchange</span>
+            <span>South Africa (ZAR) · Buyer Protected Exchange</span>
           </div>
         </div>
       </footer>

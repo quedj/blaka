@@ -58,8 +58,8 @@ const BUYING_STEPS: StepCard[] = [
   {
     id: 3,
     label: 'Step #3',
-    title: 'Escrow & Dispatch',
-    desc: 'When you win, funds lock safely in ZAR escrow while the seller ships via PUDO Smart Locker or The Courier Guy.',
+    title: 'Protected Checkout & Dispatch',
+    desc: 'When you win, your payment is protected by Blaka Buyer Protection while the seller ships via PUDO Smart Locker or The Courier Guy.',
     mascot: 'shield',
     mascotColor: '#CCFF00',
     mascotEye: '#000000',
@@ -235,7 +235,7 @@ export default function HowBuyingWorksSection({
 
             <div className="lg:pt-2 lg:-rotate-3 max-w-[240px]">
               <p className="text-xs sm:text-[13px] font-bold italic leading-snug text-[#E4E4E4]/85">
-                Four steps from stream to doorstep — verified rooms, ZAR escrow &amp; SA courier tracking.
+                Four steps from stream to doorstep — verified rooms, Buyer Protection &amp; SA courier tracking.
               </p>
             </div>
 

@@ -218,7 +218,7 @@ export default function OnboardingFlow({
                     Become a Buyer
                   </h3>
                   <p className="text-sm text-[#E4E4E4]/75 leading-relaxed">
-                    Watch live video inspections, bid in real time, join interactive workshops &amp; classes, and shop with 100% ZAR Escrow protection via PUDO &amp; The Courier Guy.
+                    Watch live video inspections, bid in real time, join interactive workshops &amp; classes, and shop with 100% Buyer Protection via PUDO &amp; The Courier Guy.
                   </p>
                 </div>
 
