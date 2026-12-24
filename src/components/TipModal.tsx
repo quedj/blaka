@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 
 interface TipModalProps {
   isOpen: boolean;
@@ -54,7 +54,7 @@ export default function TipModal({
                 <h4 className="text-xs font-black text-white">{creatorName}</h4>
                 <span className="w-2 h-2 rounded-full bg-emerald-500" />
               </div>
-              <p className="text-[10px] text-neutral-400">@helen_sculpts • Mecha Sculptor</p>
+              <p className="text-[10px] text-neutral-400">@helen_sculpts â€¢ Mecha Sculptor</p>
             </div>
           </div>
 
@@ -62,7 +62,7 @@ export default function TipModal({
             onClick={onClose}
             className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-neutral-300 hover:text-white cursor-pointer transition-colors"
           >
-            ✕
+            âœ•
           </button>
         </div>
 
@@ -88,7 +88,7 @@ export default function TipModal({
                   }}
                   className={`py-2 text-xs font-black rounded-xl border transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-[#14532D] border-[#14532D] text-white shadow-md shadow-[#ff5a1f]/20 scale-[1.02]'
+                      ? 'bg-[#8941FF] border-[#8941FF] text-white shadow-md shadow-[#ff5a1f]/20 scale-[1.02]'
                       : 'bg-[#1b202c] border-neutral-700/60 text-neutral-200 hover:bg-[#232938]'
                   }`}
                 >
@@ -111,7 +111,7 @@ export default function TipModal({
                 setCustomAmount(e.target.value);
                 setSelectedTip(0);
               }}
-              className="w-full pl-8 pr-3 py-2.5 bg-[#1a1f2c] border border-neutral-700 rounded-xl text-xs font-semibold text-white placeholder-neutral-500 focus:outline-none focus:border-[#14532D]"
+              className="w-full pl-8 pr-3 py-2.5 bg-[#1a1f2c] border border-neutral-700 rounded-xl text-xs font-semibold text-white placeholder-neutral-500 focus:outline-none focus:border-[#8941FF]"
             />
           </div>
 
@@ -120,7 +120,7 @@ export default function TipModal({
             <div className="flex items-center justify-between">
               <label className="text-[11px] font-bold text-neutral-300 flex items-center gap-1 cursor-pointer">
                 <span>Add a thank you note</span>
-                <span className="text-[10px] text-neutral-500">♡</span>
+                <span className="text-[10px] text-neutral-500">â™¡</span>
               </label>
 
               {/* Toggle switch */}
@@ -128,7 +128,7 @@ export default function TipModal({
                 type="button"
                 onClick={() => setHasNote(!hasNote)}
                 className={`w-9 h-5 rounded-full transition-colors relative cursor-pointer ${
-                  hasNote ? 'bg-[#14532D]' : 'bg-neutral-700'
+                  hasNote ? 'bg-[#8941FF]' : 'bg-neutral-700'
                 }`}
               >
                 <span
@@ -146,7 +146,7 @@ export default function TipModal({
                   maxLength={120}
                   value={noteText}
                   onChange={(e) => setNoteText(e.target.value)}
-                  className="w-full p-2.5 bg-[#1a1f2c] border border-neutral-700 rounded-xl text-xs text-neutral-200 placeholder-neutral-500 focus:outline-none focus:border-[#14532D] resize-none"
+                  className="w-full p-2.5 bg-[#1a1f2c] border border-neutral-700 rounded-xl text-xs text-neutral-200 placeholder-neutral-500 focus:outline-none focus:border-[#8941FF] resize-none"
                   placeholder="Leave an encouraging note for the artist..."
                 />
                 <div className="flex justify-between items-center text-[9px] text-neutral-500 px-1 mt-0.5">
@@ -161,13 +161,13 @@ export default function TipModal({
           <button
             onClick={handleSendTip}
             disabled={isSubmitting || effectiveAmount <= 0}
-            className="w-full py-3 bg-[#14532D] hover:bg-[#e04e18] active:scale-[0.98] text-white font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-lg shadow-[#ff5a1f]/20 cursor-pointer flex items-center justify-center gap-2"
+            className="w-full py-3 bg-[#8941FF] hover:bg-[#e04e18] active:scale-[0.98] text-white font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-lg shadow-[#ff5a1f]/20 cursor-pointer flex items-center justify-center gap-2"
           >
             {isSubmitting ? (
               <span>Processing Tip...</span>
             ) : (
               <>
-                <span>R{effectiveAmount} • Instant Tip</span>
+                <span>R{effectiveAmount} â€¢ Instant Tip</span>
                 <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
               </>
             )}
@@ -175,7 +175,7 @@ export default function TipModal({
 
           {/* Zero Platform Cut Notice */}
           <p className="text-[10px] text-center text-neutral-500">
-            Instant payout via platform escrow • Zero platform cut
+            Instant payout via platform escrow â€¢ Zero platform cut
           </p>
         </div>
       </div>

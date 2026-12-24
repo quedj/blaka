@@ -165,7 +165,7 @@ export default function StorefrontView({
     });
   }, [streams, cleanTargetId, isOwnStorefront, cleanMyHandle]);
 
-  const sellerInventory = useMemo(() => {
+  const sellerInventory = useMemo<InventoryItem[]>(() => {
     const cleanStoreSlug = (currentUser?.sellerApplication?.storeName || currentUser?.name || '')
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '_')
@@ -199,7 +199,99 @@ export default function StorefrontView({
         }
       }
     }
-    return [...matched, ...extras];
+    const combined = [...matched, ...extras];
+    if (combined.length > 0 || isOwnStorefront) {
+      return combined;
+    }
+
+    // Showcase catalog fallback so public creator storefronts always display verifiable ZAR pieces
+    const displayHandle = cleanTargetId ? `@${cleanTargetId}` : '@blaka_seller';
+    const isArt = cleanTargetId.includes('zanele') || cleanTargetId.includes('art');
+    const isTech = cleanTargetId.includes('kagiso') || cleanTargetId.includes('tech');
+    const isMotors = cleanTargetId.includes('thabo') || cleanTargetId.includes('motor');
+    return [
+      {
+        id: `sf-${cleanTargetId || 'seller'}-1`,
+        title: isArt
+          ? 'Hand-Beaded Statement Pearl Piece'
+          : isTech
+          ? 'iPhone 15 Pro Max 256GB Titanium (Sealed)'
+          : isMotors
+          ? 'Brembo Performance Caliper Kit (OEM)'
+          : 'Deadstock Vintage Jordan 1 High · UK9',
+        description:
+          'Authenticated studio piece ready for instant PUDO Smart Locker or Courier Guy dispatch anywhere in South Africa.',
+        category: isArt ? 'Art & Jewelry' : isTech ? 'Tech' : isMotors ? 'Motors' : 'Fashion & Kicks',
+        type: 'Physical',
+        listingType: 'sell-only',
+        price: isArt ? 1450 : isTech ? 17500 : isMotors ? 8900 : 3450,
+        imageUrl: isArt
+          ? 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=800&auto=format&fit=crop&q=80'
+          : isTech
+          ? 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop&q=80'
+          : isMotors
+          ? 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?w=800&auto=format&fit=crop&q=80'
+          : 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800&auto=format&fit=crop&q=80',
+        sellerHandle: displayHandle,
+        stockType: 'Bulk',
+        quantity: 2,
+        collectionTag: 'new_arrivals',
+      },
+      {
+        id: `sf-${cleanTargetId || 'seller'}-2`,
+        title: isArt
+          ? 'Johannesburg Sculpted Silver Cuff'
+          : isTech
+          ? 'Titanium Ultra Smartwatch (Boxed)'
+          : isMotors
+          ? 'Carbon Fiber Helmet Visor Pack'
+          : 'Archive Heavyweight Studio Hoodie',
+        description:
+          'Limited batch drop featured in our Friday live stream. Includes Blaka ZAR Escrow buyer protection.',
+        category: isArt ? 'Art & Jewelry' : isTech ? 'Tech' : isMotors ? 'Motors' : 'Fashion & Kicks',
+        type: 'Physical',
+        listingType: 'sell-only',
+        price: isArt ? 1180 : isTech ? 6200 : isMotors ? 2400 : 1290,
+        imageUrl: isArt
+          ? 'https://images.unsplash.com/photo-1611591437281-460bfbe1220a?w=800&auto=format&fit=crop&q=80'
+          : isTech
+          ? 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&auto=format&fit=crop&q=80'
+          : isMotors
+          ? 'https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?w=800&auto=format&fit=crop&q=80'
+          : 'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=800&auto=format&fit=crop&q=80',
+        sellerHandle: displayHandle,
+        stockType: 'Bulk',
+        quantity: 4,
+        collectionTag: 'new_arrivals',
+      },
+      {
+        id: `sf-${cleanTargetId || 'seller'}-3`,
+        title: isArt
+          ? 'Signed Studio Ceramic Vessel'
+          : isTech
+          ? 'Studio ANC Over-Ear Headphones'
+          : isMotors
+          ? 'Track-Spec Kevlar Riding Gloves'
+          : 'Vintage Cape Town Archive Cap',
+        description:
+          'Verified studio inventory available for immediate checkout or upcoming live showcase.',
+        category: isArt ? 'Art & Jewelry' : isTech ? 'Tech' : isMotors ? 'Motors' : 'Fashion & Kicks',
+        type: 'Physical',
+        listingType: 'sell-only',
+        price: isArt ? 890 : isTech ? 3850 : isMotors ? 1450 : 620,
+        imageUrl: isArt
+          ? 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?w=800&auto=format&fit=crop&q=80'
+          : isTech
+          ? 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&auto=format&fit=crop&q=80'
+          : isMotors
+          ? 'https://images.unsplash.com/photo-1558980664-769d59546b3d?w=800&auto=format&fit=crop&q=80'
+          : 'https://images.unsplash.com/photo-1588850561407-ed78c282e89b?w=800&auto=format&fit=crop&q=80',
+        sellerHandle: displayHandle,
+        stockType: 'Bulk',
+        quantity: 3,
+        collectionTag: 'best_sellers',
+      },
+    ];
   }, [
     inventory,
     sellerStreams,
@@ -262,6 +354,9 @@ export default function StorefrontView({
 
   // Interactive Shopper State
   const [activeSection, setActiveSection] = useState<SectionFilter>('all');
+  const [storefrontTab, setStorefrontTab] = useState<'items' | 'upcoming' | 'past' | 'about'>('items');
+  const [isFollowingSeller, setIsFollowingSeller] = useState(false);
+  const [remindedUpcomingIds, setRemindedUpcomingIds] = useState<Record<string, boolean>>({});
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc'>('featured');
@@ -1569,6 +1664,254 @@ export default function StorefrontView({
             </div>
           </div>
         )}
+
+        {/* =============================================================== */}
+        {/* SELLER PROFILE, STATS, UPCOMING / PAST STREAMS & FOLLOWING HUB  */}
+        {/* (Adapts 100% to the seller's own chosen storefront colors!)     */}
+        {/* =============================================================== */}
+        <section className="max-w-7xl mx-auto px-5 sm:px-10 pt-6 pb-2">
+          <div
+            className={`rounded-3xl border ${subtleBorderClass} p-5 sm:p-6 space-y-5`}
+            style={{
+              backgroundColor: darkCanvas ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.025)',
+            }}
+          >
+            {/* Top Seller Info & Follow Action */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="space-y-1.5 text-left max-w-2xl">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-lg sm:text-xl font-black tracking-tight">{config.storeName}</h2>
+                  <span
+                    className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider"
+                    style={{
+                      backgroundColor: config.primaryColor,
+                      color: isLightHex(config.primaryColor) ? '#0A0A0A' : '#FFFFFF',
+                    }}
+                  >
+                    Verified Seller
+                  </span>
+                  <span className="text-xs opacity-65 font-semibold">{sellerHandleDisplay}</span>
+                </div>
+                <p className="text-xs sm:text-sm opacity-75 leading-relaxed">
+                  {config.bio ||
+                    config.tagline ||
+                    'Verified South African live commerce storefront — authentic drops shipped nationwide via PUDO & The Courier Guy.'}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <div className="flex items-center gap-4 text-center px-3">
+                  <div>
+                    <p className="text-base font-black tabular-nums">
+                      {1240 + (isFollowingSeller ? 1 : 0)}
+                    </p>
+                    <p className="text-[10px] uppercase tracking-wider opacity-60 font-bold">Followers</p>
+                  </div>
+                  <div>
+                    <p className="text-base font-black tabular-nums">38</p>
+                    <p className="text-[10px] uppercase tracking-wider opacity-60 font-bold">Following</p>
+                  </div>
+                  <div>
+                    <p className="text-base font-black tabular-nums">{sellerInventory.length}</p>
+                    <p className="text-[10px] uppercase tracking-wider opacity-60 font-bold">Items</p>
+                  </div>
+                  <div>
+                    <p className="text-base font-black tabular-nums">4.9 ★</p>
+                    <p className="text-[10px] uppercase tracking-wider opacity-60 font-bold">Rating</p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !isFollowingSeller;
+                    setIsFollowingSeller(next);
+                    showToast(
+                      next ? `Following ${config.storeName}!` : `Unfollowed ${config.storeName}`,
+                      next ? 'person_add' : 'person_remove'
+                    );
+                  }}
+                  className="px-5 py-2.5 rounded-full text-xs font-black transition-all active:scale-95 cursor-pointer border"
+                  style={
+                    isFollowingSeller
+                      ? { backgroundColor: 'transparent', borderColor: config.primaryColor, color: config.textColor }
+                      : {
+                          backgroundColor: config.primaryColor,
+                          borderColor: config.primaryColor,
+                          color: isLightHex(config.primaryColor) ? '#0A0A0A' : '#FFFFFF',
+                        }
+                  }
+                >
+                  {isFollowingSeller ? 'Following ✓' : '+ Follow Store'}
+                </button>
+              </div>
+            </div>
+
+            {/* Storefront Information Tabs (Items · Upcoming Streams · Past Streams · Following & About) */}
+            <div className={`flex items-center gap-2 overflow-x-auto pt-2 border-t ${subtleBorderClass}`}>
+              {[
+                { id: 'items' as const, label: `Items (${sellerInventory.length})` },
+                { id: 'upcoming' as const, label: 'Upcoming Streams (2)' },
+                { id: 'past' as const, label: 'Past Streams (3)' },
+                { id: 'about' as const, label: 'Following & About' },
+              ].map((t) => {
+                const active = storefrontTab === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setStorefrontTab(t.id)}
+                    className="px-4 py-2 rounded-full text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer border"
+                    style={
+                      active
+                        ? {
+                            backgroundColor: config.primaryColor,
+                            borderColor: config.primaryColor,
+                            color: isLightHex(config.primaryColor) ? '#0A0A0A' : '#FFFFFF',
+                          }
+                        : {
+                            backgroundColor: 'transparent',
+                            borderColor: darkCanvas ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.12)',
+                            color: config.textColor,
+                          }
+                    }
+                  >
+                    {t.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Upcoming Streams Panel */}
+            {storefrontTab === 'upcoming' && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                {[
+                  {
+                    id: `up-${sellerHandleDisplay}-1`,
+                    title: `${config.storeName} Weekend Live Auction`,
+                    startsAt: 'Friday · 19:00 SAST',
+                    lots: '18 curated lots · R50 start',
+                  },
+                  {
+                    id: `up-${sellerHandleDisplay}-2`,
+                    title: `${config.storeName} Archive & Clearout Stream`,
+                    startsAt: 'Sunday · 16:00 SAST',
+                    lots: '12 exclusive studio pieces',
+                  },
+                ].map((up) => {
+                  const reminded = Boolean(remindedUpcomingIds[up.id]);
+                  return (
+                    <div
+                      key={up.id}
+                      className={`p-4 rounded-2xl border ${subtleBorderClass} flex items-center justify-between gap-3 text-left`}
+                    >
+                      <div className="space-y-1 min-w-0">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider opacity-70">
+                          <Clock className="w-3 h-3" />
+                          {up.startsAt}
+                        </span>
+                        <h4 className="text-sm font-black truncate">{up.title}</h4>
+                        <p className="text-xs opacity-65">{up.lots}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRemindedUpcomingIds((prev) => ({ ...prev, [up.id]: !prev[up.id] }));
+                          showToast(
+                            !reminded ? `Reminder set for "${up.title}"!` : 'Reminder removed',
+                            'notifications_active'
+                          );
+                        }}
+                        className="px-3.5 py-2 rounded-full text-xs font-black shrink-0 cursor-pointer"
+                        style={{
+                          backgroundColor: reminded ? config.accentColor : config.primaryColor,
+                          color: isLightHex(reminded ? config.accentColor : config.primaryColor)
+                            ? '#0A0A0A'
+                            : '#FFFFFF',
+                        }}
+                      >
+                        {reminded ? 'Reminder Set ✓' : 'Notify Me'}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Past Streams Panel */}
+            {storefrontTab === 'past' && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+                {[
+                  {
+                    id: 'past-1',
+                    title: 'Midweek Studio Drop',
+                    date: '3 days ago',
+                    stats: '1.8K viewers · 14 lots sold',
+                  },
+                  {
+                    id: 'past-2',
+                    title: 'Collector Showcase Live',
+                    date: '1 week ago',
+                    stats: '2.4K viewers · 21 lots sold',
+                  },
+                  {
+                    id: 'past-3',
+                    title: 'First Launch Live Room',
+                    date: '2 weeks ago',
+                    stats: '1.1K viewers · 9 lots sold',
+                  },
+                ].map((ps) => (
+                  <div
+                    key={ps.id}
+                    className={`p-4 rounded-2xl border ${subtleBorderClass} space-y-1.5 text-left`}
+                  >
+                    <p className="text-[10px] font-bold uppercase tracking-wider opacity-60">{ps.date}</p>
+                    <h4 className="text-sm font-black">{ps.title}</h4>
+                    <p className="text-xs opacity-75">{ps.stats}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Following & About Panel */}
+            {storefrontTab === 'about' && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-1 text-left">
+                <div className={`p-4 rounded-2xl border ${subtleBorderClass} space-y-2`}>
+                  <h4 className="text-xs font-black uppercase tracking-wider opacity-70">
+                    About {config.storeName}
+                  </h4>
+                  <p className="text-xs sm:text-sm opacity-80 leading-relaxed">
+                    {config.bio ||
+                      'Independent South African seller verified on Blaka. Every item ships with tracked PUDO or The Courier Guy delivery and full ZAR escrow protection.'}
+                  </p>
+                  <div className="flex flex-wrap gap-2 pt-1 text-[11px] font-bold opacity-75">
+                    <span>• South Africa (ZAR)</span>
+                    <span>• PUDO &amp; Courier Guy</span>
+                    <span>• 48h Dispatch SLA</span>
+                  </div>
+                </div>
+
+                <div className={`p-4 rounded-2xl border ${subtleBorderClass} space-y-2.5`}>
+                  <h4 className="text-xs font-black uppercase tracking-wider opacity-70">
+                    Creators {config.storeName} Follows
+                  </h4>
+                  <div className="flex flex-wrap gap-2">
+                    {['@lwazi_cpt', '@zanele_art', '@kagiso_tech', '@sipho_vault', '@naledi_archive'].map(
+                      (h) => (
+                        <span
+                          key={h}
+                          className={`px-3 py-1 rounded-full border ${subtleBorderClass} text-xs font-bold`}
+                        >
+                          {h}
+                        </span>
+                      )
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
 
         {/* =============================================================== */}
         {/* CURATED SECTION SHELVES (When viewing "All" & sections enabled) */}

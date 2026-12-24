@@ -8,7 +8,7 @@ import AgoraRTC, {
   ConnectionState,
 } from 'agora-rtc-sdk-ng';
 
-import { getAuthHeaders } from './apiClient';
+import { getAuthHeaders, resolveApiUrl } from './apiClient';
 
 // Suppress internal Agora SDK console spam / rollback errors when running in test/sandbox environments
 try {
@@ -69,7 +69,7 @@ export async function fetchAgoraRtcToken(
       ...authHeaders,
     };
 
-    const response = await fetch('/api/agora/token', {
+    const response = await fetch(resolveApiUrl('/api/agora/token'), {
       method: 'POST',
       headers,
       body: JSON.stringify({

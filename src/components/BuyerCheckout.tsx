@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { executePaystackEscrowZAR } from '../services/mockBackend';
 import { completeEscrowCheckout } from '../services/apiClient';
 import { ShieldCheck, Lock, CreditCard, Building2, QrCode, CheckCircle2, ChevronRight, X, Clock } from 'lucide-react';
@@ -209,7 +209,7 @@ export default function BuyerCheckout({
 
   const handleShareWinCard = () => {
     navigator.clipboard?.writeText(
-      `🏆 I just won ${activeItem.title} on Blaka for R ${activeItem.price.toLocaleString()}! Shop live South African drops: https://blaka.co.za`
+      `ðŸ† I just won ${activeItem.title} on Blaka for R ${activeItem.price.toLocaleString()}! Shop live South African drops: https://blaka.co.za`
     );
     showToast('Win Card summary copied to clipboard! Share on X / WhatsApp.', 'share');
   };
@@ -248,7 +248,7 @@ export default function BuyerCheckout({
         {paymentStep === 'review' ? (
           <div className="space-y-6 animate-fadeIn">
             <div>
-              <span className="text-[10px] font-black uppercase tracking-widest text-[#14532D] block">
+              <span className="text-[10px] font-black uppercase tracking-widest text-[#8941FF] block">
                 WON AUCTION CHECKOUT
               </span>
               <h1 className="text-2xl sm:text-3xl font-black text-neutral-950 tracking-tight mt-1">
@@ -267,7 +267,7 @@ export default function BuyerCheckout({
                 className="w-20 h-20 rounded-2xl object-cover border border-neutral-200 shrink-0"
               />
               <div className="min-w-0 flex-1">
-                <span className="text-[10px] font-black uppercase text-[#14532D] tracking-wider block">
+                <span className="text-[10px] font-black uppercase text-[#8941FF] tracking-wider block">
                   Winning Bid
                 </span>
                 <h3 className="text-sm font-black text-neutral-950 truncate">{activeItem.title}</h3>
@@ -448,7 +448,7 @@ export default function BuyerCheckout({
                   href={digitalDownloadUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-4 py-2.5 bg-[#14532D] hover:bg-[#0A0A0A] text-white font-black text-xs uppercase rounded-full shrink-0"
+                  className="px-4 py-2.5 bg-[#8941FF] hover:bg-[#0A0A0A] text-white font-black text-xs uppercase rounded-full shrink-0"
                 >
                   Download Asset
                 </a>
@@ -570,7 +570,7 @@ export default function BuyerCheckout({
               {onBackToLiveStream && (
                 <button
                   onClick={onBackToLiveStream}
-                  className="w-full sm:flex-1 py-3 bg-[#14532D] hover:bg-[#0A0A0A] text-white font-black text-xs uppercase tracking-wider rounded-full transition-all cursor-pointer shadow-lg flex items-center justify-center gap-1.5"
+                  className="w-full sm:flex-1 py-3 bg-[#8941FF] hover:bg-[#0A0A0A] text-white font-black text-xs uppercase tracking-wider rounded-full transition-all cursor-pointer shadow-lg flex items-center justify-center gap-1.5"
                 >
                   <span className="material-symbols-outlined text-[16px]">live_tv</span>
                   <span>Return to Live Show</span>
@@ -581,7 +581,7 @@ export default function BuyerCheckout({
                 onClick={onConfirmAndPay}
                 className="w-full sm:flex-1 py-3 bg-black hover:bg-neutral-800 text-white font-black text-xs uppercase tracking-wider rounded-full transition-all cursor-pointer shadow-lg"
               >
-                Track in Purchases →
+                Track in Purchases â†’
               </button>
             </div>
           </div>

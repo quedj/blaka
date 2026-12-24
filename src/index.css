@@ -88,6 +88,120 @@ html {
   background: #cbd5e1;
   border-radius: 9999px;
 }
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* ========================================================================= */
+/* BLAKA UNIFIED PURE-BLACK STREAMING UI THEME (ALL PAGES & ALL DEVICES)     */
+/* ========================================================================= */
+html,
+body {
+  background-color: #000000;
+  color: #ffffff;
+}
+
+.blaka-dark-page-host {
+  background-color: #000000 !important;
+  color: #f5f5f5 !important;
+}
+
+/* Harmonize legacy light surfaces inside secondary app pages to pure black + obsidian cards */
+.blaka-dark-page-host .bg-white,
+.blaka-dark-page-host .bg-\[\#FFFFFF\],
+.blaka-dark-page-host .bg-\[\#ffffff\],
+.blaka-dark-page-host .bg-neutral-50,
+.blaka-dark-page-host .bg-slate-50,
+.blaka-dark-page-host .bg-gray-50,
+.blaka-dark-page-host .bg-\[\#F7F8FA\],
+.blaka-dark-page-host .bg-\[\#F5FEEF\],
+.blaka-dark-page-host .bg-\[\#E4FCD6\] {
+  background-color: #111114 !important;
+  color: #f5f5f5 !important;
+}
+
+.blaka-dark-page-host .bg-neutral-100,
+.blaka-dark-page-host .bg-neutral-200,
+.blaka-dark-page-host .bg-slate-100,
+.blaka-dark-page-host .bg-gray-100,
+.blaka-dark-page-host .bg-\[\#F4F5F6\] {
+  background-color: #1a1a1f !important;
+  color: #f5f5f5 !important;
+}
+
+.blaka-dark-page-host .text-black,
+.blaka-dark-page-host .text-neutral-950,
+.blaka-dark-page-host .text-neutral-900,
+.blaka-dark-page-host .text-neutral-800,
+.blaka-dark-page-host .text-slate-900,
+.blaka-dark-page-host .text-\[\#0A0A0A\],
+.blaka-dark-page-host .text-\[\#0D0F14\] {
+  color: #ffffff !important;
+}
+
+.blaka-dark-page-host .text-neutral-700,
+.blaka-dark-page-host .text-neutral-600,
+.blaka-dark-page-host .text-neutral-500,
+.blaka-dark-page-host .text-slate-600,
+.blaka-dark-page-host .text-slate-500,
+.blaka-dark-page-host .text-gray-600,
+.blaka-dark-page-host .text-gray-500 {
+  color: rgba(255, 255, 255, 0.65) !important;
+}
+
+.blaka-dark-page-host .border-neutral-100,
+.blaka-dark-page-host .border-neutral-200,
+.blaka-dark-page-host .border-neutral-300,
+.blaka-dark-page-host .border-slate-200,
+.blaka-dark-page-host .border-gray-200,
+.blaka-dark-page-host .border-black\/10 {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.blaka-dark-page-host input,
+.blaka-dark-page-host select,
+.blaka-dark-page-host textarea {
+  background-color: #17171b !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+.blaka-dark-page-host input::placeholder,
+.blaka-dark-page-host textarea::placeholder {
+  color: rgba(255, 255, 255, 0.4) !important;
+}
+
+/* Preserve Blaka Acid Lime (#CCFF00) & Electric Purple (#8941FF) accents inside dark host */
+.blaka-dark-page-host .bg-\[\#7CE84E\],
+.blaka-dark-page-host .bg-\[\#CCFF00\] {
+  background-color: #ccff00 !important;
+  color: #000000 !important;
+}
+
+.blaka-dark-page-host .bg-\[\#7CE84E\] *,
+.blaka-dark-page-host .bg-\[\#CCFF00\] * {
+  color: #000000 !important;
+}
+
+.blaka-dark-page-host .bg-\[\#14532D\] {
+  background-color: #8941ff !important;
+  color: #ffffff !important;
+}
+
+.blaka-dark-page-host .bg-\[\#14532D\] * {
+  color: #ffffff !important;
+}
+
+.blaka-dark-page-host .text-\[\#14532D\],
+.blaka-dark-page-host .text-\[\#7CE84E\] {
+  color: #ccff00 !important;
+}
+
 .dark-scrollbar::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: #525252;
 }

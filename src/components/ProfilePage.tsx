@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { AppView, CurrentUser } from '../types';
 
 interface ProfilePageProps {
@@ -45,11 +45,11 @@ export default function ProfilePage({
           className="flex items-center gap-3.5 cursor-pointer group flex-1"
         >
           {/* Circular Avatar */}
-          <div className="w-14 h-14 rounded-full bg-[#14532D] text-white font-black text-2xl flex items-center justify-center shrink-0 shadow-sm ring-4 ring-[#ff5a1f]/10">
+          <div className="w-14 h-14 rounded-full bg-[#8941FF] text-white font-black text-2xl flex items-center justify-center shrink-0 shadow-sm ring-4 ring-[#ff5a1f]/10">
             {displayInitial}
           </div>
           <div className="min-w-0">
-            <h2 className="text-base font-black text-neutral-950 group-hover:text-[#14532D] transition-colors truncate">
+            <h2 className="text-base font-black text-neutral-950 group-hover:text-[#8941FF] transition-colors truncate">
               {displayName}
             </h2>
             <div className="flex items-center gap-1.5 text-xs text-neutral-500 font-bold mt-0.5">
@@ -73,7 +73,7 @@ export default function ProfilePage({
             onClick={onCloseModal}
             className="ml-2 w-7 h-7 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-600 flex items-center justify-center cursor-pointer text-xs"
           >
-            ✕
+            âœ•
           </button>
         )}
       </div>
@@ -86,7 +86,7 @@ export default function ProfilePage({
             onClick={() => handleNav('refer-friends')}
             className="h-24 p-2 rounded-2xl border border-neutral-200 hover:border-neutral-400 hover:bg-neutral-50/70 transition-all flex flex-col items-center justify-center text-center cursor-pointer group shadow-2xs"
           >
-            <span className="material-symbols-outlined text-2xl text-neutral-800 group-hover:text-[#14532D] mb-1 transition-colors">
+            <span className="material-symbols-outlined text-2xl text-neutral-800 group-hover:text-[#8941FF] mb-1 transition-colors">
               featured_seasonal_and_gifts
             </span>
             <span className="text-[11px] font-bold text-neutral-800 leading-tight">
@@ -97,9 +97,9 @@ export default function ProfilePage({
           {/* 2. Become a Seller */}
           <button
             onClick={() => handleNav('seller-onboarding')}
-            className="h-24 p-2 rounded-2xl border border-neutral-200 hover:border-[#14532D] hover:bg-amber-50/40 transition-all flex flex-col items-center justify-center text-center cursor-pointer group shadow-2xs"
+            className="h-24 p-2 rounded-2xl border border-neutral-200 hover:border-[#8941FF] hover:bg-amber-50/40 transition-all flex flex-col items-center justify-center text-center cursor-pointer group shadow-2xs"
           >
-            <span className="material-symbols-outlined text-2xl text-neutral-800 group-hover:text-[#14532D] mb-1 transition-colors">
+            <span className="material-symbols-outlined text-2xl text-neutral-800 group-hover:text-[#8941FF] mb-1 transition-colors">
               storefront
             </span>
             <span className="text-[11px] font-bold text-neutral-800 leading-tight">
@@ -112,7 +112,7 @@ export default function ProfilePage({
             onClick={() => handleNav('payments-shipping')}
             className="h-24 p-2 rounded-2xl border border-neutral-200 hover:border-neutral-400 hover:bg-neutral-50/70 transition-all flex flex-col items-center justify-center text-center cursor-pointer group shadow-2xs"
           >
-            <span className="material-symbols-outlined text-2xl text-neutral-800 group-hover:text-[#14532D] mb-1 transition-colors">
+            <span className="material-symbols-outlined text-2xl text-neutral-800 group-hover:text-[#8941FF] mb-1 transition-colors">
               credit_card
             </span>
             <span className="text-[11px] font-bold text-neutral-800 leading-tight">
@@ -125,7 +125,7 @@ export default function ProfilePage({
             onClick={() => handleNav('saved')}
             className="h-24 p-2 rounded-2xl border border-neutral-200 hover:border-neutral-400 hover:bg-neutral-50/70 transition-all flex flex-col items-center justify-center text-center cursor-pointer group shadow-2xs"
           >
-            <span className="material-symbols-outlined text-2xl text-neutral-800 group-hover:text-[#14532D] mb-1 transition-colors">
+            <span className="material-symbols-outlined text-2xl text-neutral-800 group-hover:text-[#8941FF] mb-1 transition-colors">
               bookmark
             </span>
             <span className="text-[11px] font-bold text-neutral-800 leading-tight">
@@ -138,7 +138,7 @@ export default function ProfilePage({
             onClick={() => handleNav('offers')}
             className="h-24 p-2 rounded-2xl border border-neutral-200 hover:border-neutral-400 hover:bg-neutral-50/70 transition-all flex flex-col items-center justify-center text-center cursor-pointer group shadow-2xs"
           >
-            <span className="material-symbols-outlined text-2xl text-neutral-800 group-hover:text-[#14532D] mb-1 transition-colors">
+            <span className="material-symbols-outlined text-2xl text-neutral-800 group-hover:text-[#8941FF] mb-1 transition-colors">
               percent
             </span>
             <span className="text-[11px] font-bold text-neutral-800 leading-tight">
@@ -151,7 +151,7 @@ export default function ProfilePage({
             onClick={() => handleNav('purchases')}
             className="h-24 p-2 rounded-2xl border border-neutral-200 hover:border-neutral-400 hover:bg-neutral-50/70 transition-all flex flex-col items-center justify-center text-center cursor-pointer group shadow-2xs"
           >
-            <span className="material-symbols-outlined text-2xl text-neutral-800 group-hover:text-[#14532D] mb-1 transition-colors">
+            <span className="material-symbols-outlined text-2xl text-neutral-800 group-hover:text-[#8941FF] mb-1 transition-colors">
               shopping_bag
             </span>
             <span className="text-[11px] font-bold text-neutral-800 leading-tight">
@@ -164,7 +164,7 @@ export default function ProfilePage({
             onClick={() => handleNav('account-health')}
             className="h-24 p-2 rounded-2xl border border-neutral-200 hover:border-neutral-400 hover:bg-neutral-50/70 transition-all flex flex-col items-center justify-center text-center cursor-pointer group shadow-2xs"
           >
-            <span className="material-symbols-outlined text-2xl text-neutral-800 group-hover:text-[#14532D] mb-1 transition-colors">
+            <span className="material-symbols-outlined text-2xl text-neutral-800 group-hover:text-[#8941FF] mb-1 transition-colors">
               shield
             </span>
             <span className="text-[11px] font-bold text-neutral-800 leading-tight">
@@ -210,7 +210,7 @@ export default function ProfilePage({
             className="w-full p-3 flex items-center justify-between hover:bg-neutral-50 rounded-xl transition-colors cursor-pointer text-left"
           >
             <div className="flex items-center gap-3">
-              <span className="material-symbols-outlined text-xl text-[#14532D]">star_rate</span>
+              <span className="material-symbols-outlined text-xl text-[#8941FF]">star_rate</span>
               <span className="text-xs font-bold text-neutral-900">Rate Blaka</span>
             </div>
             <span className="material-symbols-outlined text-[18px] text-neutral-400">chevron_right</span>

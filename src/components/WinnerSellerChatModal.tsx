@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+﻿import React, { useState, useEffect, useCallback } from 'react';
 import { X, Send, ShieldCheck, Package, Loader2 } from 'lucide-react';
 import { fetchDirectMessages, sendDirectMessage } from '../services/apiClient';
 import { liveSync } from '../services/liveSyncBus';
@@ -163,7 +163,7 @@ export default function WinnerSellerChatModal({
                 </span>
               </div>
               <p className="text-[11px] text-neutral-400 truncate">
-                Won: {lotTitle} •{' '}
+                Won: {lotTitle} â€¢{' '}
                 <strong className="text-white font-mono">R {priceZAR.toLocaleString()}</strong>
               </p>
             </div>
@@ -212,14 +212,14 @@ export default function WinnerSellerChatModal({
                 <div
                   className={`max-w-[85%] rounded-2xl p-3 text-xs leading-relaxed shadow-md ${
                     m.isMine
-                      ? 'bg-[#14532D] text-white rounded-br-xs'
+                      ? 'bg-[#8941FF] text-white rounded-br-xs'
                       : 'bg-neutral-800 text-neutral-100 rounded-bl-xs border border-neutral-700'
                   }`}
                 >
                   <p>{m.text}</p>
                 </div>
                 <span className="text-[10px] text-neutral-500 mt-1 px-1">
-                  {m.senderHandle} · {m.timestamp}
+                  {m.senderHandle} Â· {m.timestamp}
                 </span>
               </div>
             ))
@@ -241,7 +241,7 @@ export default function WinnerSellerChatModal({
           <button
             type="submit"
             disabled={isSending || !inputMsg.trim()}
-            className="bg-[#14532D] hover:bg-[#0A0A0A] disabled:opacity-50 text-white p-2.5 rounded-xl cursor-pointer transition-all shadow-md active:scale-95 flex items-center justify-center shrink-0"
+            className="bg-[#8941FF] hover:bg-[#0A0A0A] disabled:opacity-50 text-white p-2.5 rounded-xl cursor-pointer transition-all shadow-md active:scale-95 flex items-center justify-center shrink-0"
             title="Send Message"
           >
             {isSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}

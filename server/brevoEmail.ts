@@ -1,4 +1,6 @@
-import nodemailer from 'nodemailer';
+// Note: nodemailer is loaded lazily inside sendViaBrevoSmtp so edge runtimes (Cloudflare Workers)
+// can use Brevo's HTTPS REST API v3 directly without bundling Node TCP SMTP transports.
+const IS_EDGE_WORKER = typeof (globalThis as any).WebSocketPair !== 'undefined';
 
 export interface BrevoEmailParams {
   to: string | string[];
@@ -150,6 +152,8 @@ async function sendViaBrevoSmtp(
   params: BrevoEmailParams
 ): Promise<BrevoEmailResult> {
   try {
+    const mod = await import('nodemailer');
+    const nodemailer = (mod as any).default || mod;
     const transporter = nodemailer.createTransport({
       host: cfg.smtpHost,
       port: cfg.smtpPort,
@@ -435,8 +439,12 @@ export async function sendBrevoEmail(params: BrevoEmailParams): Promise<BrevoEma
     };
   }
 
-  // Prefer Brevo SMTP relay when configured (matches user's smtp-relay.brevo.com:587 settings),
-  // falling back automatically to Brevo REST API v3 if API key is also provided.
+  // On Cloudflare Workers, prefer Brevo HTTPS REST API v3 (outbound TCP SMTP is unavailable).
+  if (IS_EDGE_WORKER && cfg.apiConfigured) {
+    return sendViaBrevoApi(cfg, toList, params);
+  }
+
+  // On Node.js, prefer Brevo SMTP relay when configured, falling back to Brevo REST API v3.
   if (cfg.smtpConfigured) {
     const smtpResult = await sendViaBrevoSmtp(cfg, toList, params);
     if (smtpResult.ok || !cfg.apiConfigured) {

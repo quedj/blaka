@@ -27,6 +27,9 @@ export interface MobileVideoItem {
 }
 
 const R2_SHOWCASE_BASE = 'https://pub-f9b4281225b243478dd20017894c3cab.r2.dev/showcase';
+// Clean dark 1x1 SVG poster prevents Android WebView's giant default gray play-icon placeholder while R2 video buffers
+const DARK_VIDEO_POSTER =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 16'%3E%3Crect width='9' height='16' fill='%230A0A0A'/%3E%3C/svg%3E";
 
 export const BRAND_SHOWCASE_REELS: MobileVideoItem[] = [
   {
@@ -515,7 +518,7 @@ export default function MobileExploreStack({
                             }
                           }
                         }}
-                        poster={item.fallbackPoster || undefined}
+                        poster={item.fallbackPoster || DARK_VIDEO_POSTER}
                         className="w-full h-full object-cover object-center"
                       />
                     ) : (

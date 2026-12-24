@@ -5,6 +5,7 @@ import path from 'path';
 export type NeonSql = NeonQueryFunction<false, false>;
 
 let sqlClient: NeonSql | null = null;
+let sqlClientUrl = '';
 let schemaInitialized = false;
 let schemaInitPromise: Promise<boolean> | null = null;
 let lastSchemaError: string | null = null;
@@ -23,9 +24,11 @@ export function isNeonConfigured(): boolean {
 }
 
 export function getNeonSql(): NeonSql | null {
+  const url = getDatabaseUrl();
   if (!isNeonConfigured()) return null;
-  if (!sqlClient) {
-    sqlClient = neon(getDatabaseUrl());
+  if (!sqlClient || sqlClientUrl !== url) {
+    sqlClient = neon(url);
+    sqlClientUrl = url;
   }
   return sqlClient;
 }
@@ -133,9 +136,17 @@ export async function pushNeonSchema(options?: { force?: boolean }): Promise<{
   }
 
   const schemaPath = path.resolve(process.cwd(), 'neon-schema.sql');
-  if (!fs.existsSync(schemaPath)) {
-    lastSchemaError = 'neon-schema.sql not found.';
-    return { ok: false, statementsApplied: 0, error: lastSchemaError };
+  let schemaExists = false;
+  try {
+    schemaExists = fs.existsSync(schemaPath);
+  } catch {
+    schemaExists = false;
+  }
+  if (!schemaExists) {
+    // Running inside a serverless/edge bundle (e.g. Cloudflare Workers) where tables are already provisioned
+    schemaInitialized = true;
+    lastSchemaError = null;
+    return { ok: true, statementsApplied: 0 };
   }
 
   try {

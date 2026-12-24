@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { Star, X } from 'lucide-react';
 import { CurrentUser, PlatformReview } from '../types';
 import { submitPlatformReview } from '../services/apiClient';
@@ -92,14 +92,14 @@ export default function PlatformReviewsModal({
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#14532D] block">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#8941FF] block">
               Rate Blaka
             </span>
             <h3 className="text-xl font-black text-[#0A0A0A] tracking-tight mt-0.5">
               Share your honest review
             </h3>
             <p className="text-xs text-neutral-500 mt-1">
-              Every rating is published transparently on Blaka—good or critical.
+              Every rating is published transparently on Blakaâ€”good or critical.
             </p>
           </div>
           <button
@@ -114,8 +114,8 @@ export default function PlatformReviewsModal({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Interactive 1-5 Star Selector */}
-          <div className="p-4 rounded-2xl bg-[#F5FEEF] border border-[#14532D]/15 text-center space-y-2">
-            <span className="text-xs font-bold text-[#14532D] block">
+          <div className="p-4 rounded-2xl bg-[#000000] border border-[#8941FF]/15 text-center space-y-2">
+            <span className="text-xs font-bold text-[#8941FF] block">
               Tap a star to rate the Blaka app
             </span>
             <div className="flex items-center justify-center gap-2">
@@ -140,7 +140,7 @@ export default function PlatformReviewsModal({
               ))}
             </div>
             <span className="text-xs font-mono font-bold text-[#0A0A0A] block">
-              {activeStar}.0 / 5.0 ·{' '}
+              {activeStar}.0 / 5.0 Â·{' '}
               {activeStar === 5
                 ? 'Outstanding'
                 : activeStar === 4
@@ -205,7 +205,7 @@ export default function PlatformReviewsModal({
               required
               value={comment}
               onChange={(e) => setComment(e.target.value)}
-              placeholder="Tell others what stood out—or what we should improve..."
+              placeholder="Tell others what stood outâ€”or what we should improve..."
               className="w-full px-3.5 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl text-xs outline-none focus:border-[#0A0A0A]"
             />
           </div>
@@ -225,7 +225,7 @@ export default function PlatformReviewsModal({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-6 py-2.5 rounded-full bg-[#0A0A0A] hover:bg-[#14532D] disabled:opacity-60 text-white text-xs font-black uppercase tracking-wider cursor-pointer transition-colors"
+              className="px-6 py-2.5 rounded-full bg-[#0A0A0A] hover:bg-[#8941FF] disabled:opacity-60 text-white text-xs font-black uppercase tracking-wider cursor-pointer transition-colors"
             >
               {isSubmitting ? 'Publishing...' : 'Submit Review'}
             </button>

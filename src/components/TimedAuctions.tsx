@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { TimedAuctionListing, MacroCategory } from '../types';
 import { MACRO_CATEGORIES } from '../services/mockBackend';
 
@@ -71,7 +71,7 @@ export default function TimedAuctions({
   }, [timedAuctions]);
 
   const formatTimer = (seconds: number) => {
-    if (seconds <= 0) return '00:00:00 • ENDED';
+    if (seconds <= 0) return '00:00:00 â€¢ ENDED';
     const hrs = Math.floor(seconds / 3600);
     const mins = Math.floor((seconds % 3600) / 60);
     const secs = seconds % 60;
@@ -146,7 +146,7 @@ export default function TimedAuctions({
                 <span className="material-symbols-outlined text-[16px]">arrow_back</span>
                 <span>Home</span>
               </button>
-              <span className="text-neutral-300">•</span>
+              <span className="text-neutral-300">â€¢</span>
               <span className="px-2 py-0.5 rounded-full bg-black text-white text-[9px] font-black uppercase tracking-widest">
                 TIMED AUCTIONS
               </span>
@@ -163,7 +163,7 @@ export default function TimedAuctions({
             {isSeller && onOpenCreateTimedAuction && (
               <button
                 onClick={onOpenCreateTimedAuction}
-                className="px-4 py-2 bg-[#14532D] hover:bg-[#e04e18] text-white rounded-full text-xs font-black transition-all cursor-pointer shadow-md flex items-center gap-1.5"
+                className="px-4 py-2 bg-[#8941FF] hover:bg-[#e04e18] text-white rounded-full text-xs font-black transition-all cursor-pointer shadow-md flex items-center gap-1.5"
               >
                 <span className="material-symbols-outlined text-[16px]">add_circle</span>
                 <span>List Timed Auction</span>
@@ -188,7 +188,7 @@ export default function TimedAuctions({
                   : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
               }`}
             >
-              ✦ All Scheduled Lots ({timedAuctions.length})
+              âœ¦ All Scheduled Lots ({timedAuctions.length})
             </button>
 
             {MACRO_CATEGORIES.map((macro) => {
@@ -294,7 +294,7 @@ export default function TimedAuctions({
 
                   {/* Digital Badge */}
                   {auction.isDigital && (
-                    <span className="absolute top-3 right-3 bg-[#14532D] text-white text-[9px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider flex items-center gap-1 shadow-sm">
+                    <span className="absolute top-3 right-3 bg-[#8941FF] text-white text-[9px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider flex items-center gap-1 shadow-sm">
                       <span className="material-symbols-outlined text-[12px]">cloud_download</span>
                       <span>Digital 3D STL</span>
                     </span>
@@ -303,7 +303,7 @@ export default function TimedAuctions({
                   {/* Countdown Bar Overlay */}
                   <div className="absolute bottom-3 inset-x-3 bg-black/90 backdrop-blur-md rounded-2xl p-2.5 border border-white/10 text-white flex items-center justify-between shadow-lg">
                     <div className="flex items-center gap-1.5">
-                      <span className={`material-symbols-outlined text-[16px] ${isEnded ? 'text-red-500' : 'text-[#14532D] animate-pulse'}`}>
+                      <span className={`material-symbols-outlined text-[16px] ${isEnded ? 'text-red-500' : 'text-[#8941FF] animate-pulse'}`}>
                         timer
                       </span>
                       <span className="text-xs font-mono font-black tracking-wider">
@@ -336,7 +336,7 @@ export default function TimedAuctions({
                         {auction.sellerHandle.startsWith('@') ? auction.sellerHandle : `@${auction.sellerHandle}`}
                       </span>
                     </div>
-                    <span className="text-[10px] font-bold text-neutral-500">⭐ {auction.sellerRating}</span>
+                    <span className="text-[10px] font-bold text-neutral-500">â­ {auction.sellerRating}</span>
                   </div>
 
                   {/* Title & Condition */}
@@ -408,7 +408,7 @@ export default function TimedAuctions({
                         </button>
                       ) : (
                         <div className="w-full py-2.5 bg-neutral-200 text-neutral-600 font-bold text-xs rounded-full text-center">
-                          Auction Closed • Won by{' '}
+                          Auction Closed â€¢ Won by{' '}
                           {auction.highestBidder?.startsWith('@')
                             ? auction.highestBidder
                             : `@${auction.highestBidder || 'buyer'}`}
@@ -418,7 +418,7 @@ export default function TimedAuctions({
                       <button
                         type="button"
                         onClick={() => checkEligibility(auction)}
-                        className="w-full py-2.5 px-4 bg-[#14532D] hover:bg-[#0A0A0A] active:scale-95 text-white font-black text-xs uppercase tracking-wider rounded-full shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2"
+                        className="w-full py-2.5 px-4 bg-[#8941FF] hover:bg-[#0A0A0A] active:scale-95 text-white font-black text-xs uppercase tracking-wider rounded-full shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2"
                       >
                         <span className="material-symbols-outlined text-[15px]">credit_card</span>
                         <span>{hasRegisteredCard ? 'Join Auction to Bid' : 'Join & Register Card'}</span>
@@ -426,7 +426,7 @@ export default function TimedAuctions({
                     ) : (
                       <div className="space-y-2">
                         <div className="text-[11px] font-bold text-emerald-700">
-                          ✓ Auction Joined · Card Verified
+                          âœ“ Auction Joined Â· Card Verified
                         </div>
                         <div className="flex items-center gap-2">
                           <button
@@ -468,10 +468,10 @@ export default function TimedAuctions({
               onClick={() => setSelectedAuction(null)}
               className="absolute top-4 right-4 w-8 h-8 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-600 flex items-center justify-center text-xs cursor-pointer"
             >
-              ✕
+              âœ•
             </button>
 
-            <span className="text-[10px] font-black uppercase text-[#14532D] tracking-widest block">
+            <span className="text-[10px] font-black uppercase text-[#8941FF] tracking-widest block">
               TIMED AUCTION BID
             </span>
 

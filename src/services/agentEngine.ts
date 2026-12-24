@@ -8,6 +8,7 @@
  */
 
 // Research calls are routed through the server-side /api/ops/research endpoint.
+import { getAuthHeaders, resolveApiUrl } from './apiClient';
 
 export type AgentRole = 
   | 'research'
@@ -618,9 +619,10 @@ export const SEEDED_DIGITAL_OPPORTUNITIES: FullProductOpportunity[] = [
 
 export async function runResearchAgent(topicPrompt: string): Promise<FullProductOpportunity['researchNiche']> {
   try {
-    const res = await fetch('/api/ops/research', {
+    const authHeaders = await getAuthHeaders();
+    const res = await fetch(resolveApiUrl('/api/ops/research'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...authHeaders },
       body: JSON.stringify({ topicPrompt }),
     });
     const data = await res.json().catch(() => null);

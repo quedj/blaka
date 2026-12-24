@@ -7,7 +7,7 @@ import './index.css';
 if (Capacitor.isNativePlatform()) {
   import('@capacitor/status-bar')
     .then(({ StatusBar, Style }) => {
-      StatusBar.setBackgroundColor({ color: '#E4FCD6' }).catch(() => {});
+      StatusBar.setBackgroundColor({ color: '#FFFFFF' }).catch(() => {});
       StatusBar.setStyle({ style: Style.Light }).catch(() => {});
     })
     .catch(() => {});

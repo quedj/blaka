@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+﻿import React, { useState, useMemo, useEffect } from 'react';
 import {
   InventoryItem,
   LiveStream,
@@ -680,10 +680,10 @@ export default function SellerStudio({
     const total = orders.length;
     if (total === 0) {
       return {
-        onTimeScanRate: '—',
-        refundFreeRate: '—',
-        cancellationFreeRate: '—',
-        escrowClearanceRate: '—',
+        onTimeScanRate: 'â€”',
+        refundFreeRate: 'â€”',
+        cancellationFreeRate: 'â€”',
+        escrowClearanceRate: 'â€”',
         disputesCount: 0,
       };
     }
@@ -701,7 +701,7 @@ export default function SellerStudio({
   }, [orders]);
 
   const topMacroPillar = useMemo(() => {
-    if (inventory.length === 0) return { name: '—', share: 'No listings yet' };
+    if (inventory.length === 0) return { name: 'â€”', share: 'No listings yet' };
     const counts: Record<string, number> = {};
     for (const item of inventory) {
       const cat = item.category || 'General';
@@ -893,7 +893,7 @@ export default function SellerStudio({
   const tabMeta = TAB_TITLES[activeTab];
 
   return (
-    <div className="min-h-full bg-[#F5F7FA] text-[#0D0F14] flex flex-col lg:flex-row antialiased selection:bg-[#0A0A0A] selection:text-[#7CE84E]">
+    <div className="min-h-full bg-[#F5F7FA] text-[#0D0F14] flex flex-col lg:flex-row antialiased selection:bg-[#0A0A0A] selection:text-[#CCFF00]">
       {/* ========================================================= */}
       {/* LEFT SIDEBAR NAVIGATION (Image 1 Arion-Inspired Studio Rail) */}
       {/* ========================================================= */}
@@ -944,7 +944,7 @@ export default function SellerStudio({
               onClick={() => setActiveTab('overview')}
               className={`px-3 py-2.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === 'overview'
-                  ? 'bg-[#FFF1F0] text-[#14532D]'
+                  ? 'bg-[#FFF1F0] text-[#8941FF]'
                   : 'text-neutral-600 hover:text-[#0D0F14] hover:bg-neutral-50'
               }`}
             >
@@ -981,14 +981,14 @@ export default function SellerStudio({
                       onClick={() => setActiveTab(sub.id)}
                       className={`w-full px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer ${
                         activeTab === sub.id
-                          ? 'text-[#14532D] font-bold bg-[#FFF1F0]/70'
+                          ? 'text-[#8941FF] font-bold bg-[#FFF1F0]/70'
                           : 'text-neutral-500 hover:text-[#0D0F14] hover:bg-neutral-50'
                       }`}
                     >
                       <span className="flex items-center gap-2">
                         <span
                           className={`w-1.5 h-1.5 rounded-full ${
-                            activeTab === sub.id ? 'bg-[#14532D]' : 'bg-neutral-300'
+                            activeTab === sub.id ? 'bg-[#8941FF]' : 'bg-neutral-300'
                           }`}
                         />
                         <span>{sub.label}</span>
@@ -1008,7 +1008,7 @@ export default function SellerStudio({
               onClick={() => setActiveTab('inventory')}
               className={`lg:hidden px-3 py-2.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === 'inventory'
-                  ? 'bg-[#FFF1F0] text-[#14532D]'
+                  ? 'bg-[#FFF1F0] text-[#8941FF]'
                   : 'text-neutral-600 hover:text-[#0D0F14]'
               }`}
             >
@@ -1020,7 +1020,7 @@ export default function SellerStudio({
               onClick={() => setActiveTab('orders')}
               className={`lg:hidden px-3 py-2.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === 'orders'
-                  ? 'bg-[#FFF1F0] text-[#14532D]'
+                  ? 'bg-[#FFF1F0] text-[#8941FF]'
                   : 'text-neutral-600 hover:text-[#0D0F14]'
               }`}
             >
@@ -1032,7 +1032,7 @@ export default function SellerStudio({
               onClick={() => setActiveTab('control-room')}
               className={`lg:hidden px-3 py-2.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === 'control-room'
-                  ? 'bg-[#FFF1F0] text-[#14532D]'
+                  ? 'bg-[#FFF1F0] text-[#8941FF]'
                   : 'text-neutral-600 hover:text-[#0D0F14]'
               }`}
             >
@@ -1045,7 +1045,7 @@ export default function SellerStudio({
               onClick={() => setActiveTab('storefront-builder')}
               className={`px-3 py-2.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === 'storefront-builder'
-                  ? 'bg-[#FFF1F0] text-[#14532D]'
+                  ? 'bg-[#FFF1F0] text-[#8941FF]'
                   : 'text-neutral-600 hover:text-[#0D0F14] hover:bg-neutral-50'
               }`}
             >
@@ -1058,7 +1058,7 @@ export default function SellerStudio({
               onClick={() => setActiveTab('analytics')}
               className={`px-3 py-2.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === 'analytics'
-                  ? 'bg-[#FFF1F0] text-[#14532D]'
+                  ? 'bg-[#FFF1F0] text-[#8941FF]'
                   : 'text-neutral-600 hover:text-[#0D0F14] hover:bg-neutral-50'
               }`}
             >
@@ -1082,7 +1082,7 @@ export default function SellerStudio({
           <button
             type="button"
             onClick={onGoLiveNow}
-            className="w-full py-2.5 px-4 rounded-xl bg-[#14532D] hover:bg-[#E01919] text-white text-xs font-bold shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+            className="w-full py-2.5 px-4 rounded-xl bg-[#8941FF] hover:bg-[#E01919] text-white text-xs font-bold shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
           >
             <span className="material-symbols-outlined text-[17px]">videocam</span>
             <span>Test &amp; Go Live</span>
@@ -1125,7 +1125,7 @@ export default function SellerStudio({
               <button
                 type="button"
                 onClick={onOpenAddItem}
-                className="px-3.5 py-2 rounded-xl bg-[#14532D] hover:bg-[#E04B15] text-white text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                className="px-3.5 py-2 rounded-xl bg-[#8941FF] hover:bg-[#E04B15] text-white text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
               >
                 <span className="material-symbols-outlined text-[16px]">add</span>
                 <span>List Item</span>
@@ -1227,7 +1227,7 @@ export default function SellerStudio({
                         setWithdrawalReceipt(null);
                         setIsWithdrawalModalOpen(true);
                       }}
-                      className="mt-4 px-5 py-2.5 rounded-full bg-[#14532D] hover:bg-[#E01919] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer flex items-center gap-2 font-mono tabular-nums whitespace-nowrap"
+                      className="mt-4 px-5 py-2.5 rounded-full bg-[#8941FF] hover:bg-[#E01919] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer flex items-center gap-2 font-mono tabular-nums whitespace-nowrap"
                     >
                       <span className="material-symbols-outlined text-[16px]">account_balance_wallet</span>
                       <span>Balance: R {availablePayoutZAR.toLocaleString()}</span>
@@ -1246,7 +1246,7 @@ export default function SellerStudio({
                     <div className="flex items-center gap-2.5">
                       <span className="material-symbols-outlined text-[16px] text-neutral-400">star</span>
                       <span className="tabular-nums">
-                        {sellerRating !== null ? `${sellerRating.toFixed(1)} Seller Rating` : 'New Seller'} ·{' '}
+                        {sellerRating !== null ? `${sellerRating.toFixed(1)} Seller Rating` : 'New Seller'} Â·{' '}
                         {followersCount.toLocaleString()} {followersCount === 1 ? 'Follower' : 'Followers'}
                       </span>
                     </div>
@@ -1262,7 +1262,7 @@ export default function SellerStudio({
                       <button
                         type="button"
                         onClick={() => setActiveTab('storefront-builder')}
-                        className="text-neutral-400 hover:text-[#14532D] cursor-pointer transition-colors"
+                        className="text-neutral-400 hover:text-[#8941FF] cursor-pointer transition-colors"
                         title="Edit Studio Details"
                       >
                         <span className="material-symbols-outlined text-[18px]">edit_square</span>
@@ -1300,7 +1300,7 @@ export default function SellerStudio({
                       <button
                         type="button"
                         onClick={() => setActiveTab('orders')}
-                        className="text-neutral-400 hover:text-[#14532D] cursor-pointer transition-colors"
+                        className="text-neutral-400 hover:text-[#8941FF] cursor-pointer transition-colors"
                         title="Open Dispatch Queue"
                       >
                         <span className="material-symbols-outlined text-[18px]">edit_square</span>
@@ -1314,7 +1314,7 @@ export default function SellerStudio({
                       </div>
                       <div className="flex items-center justify-between gap-3">
                         <dt className="text-neutral-400">Pending Dispatch</dt>
-                        <dd className="font-mono tabular-nums font-bold text-[#14532D] text-right">
+                        <dd className="font-mono tabular-nums font-bold text-[#8941FF] text-right">
                           {pendingDispatchCount} {pendingDispatchCount === 1 ? 'Order' : 'Orders'}
                         </dd>
                       </div>
@@ -1346,7 +1346,7 @@ export default function SellerStudio({
                           setWithdrawalReceipt(null);
                           setIsWithdrawalModalOpen(true);
                         }}
-                        className="text-neutral-400 hover:text-[#14532D] cursor-pointer transition-colors"
+                        className="text-neutral-400 hover:text-[#8941FF] cursor-pointer transition-colors"
                         title="Manage Payout Account"
                       >
                         <span className="material-symbols-outlined text-[18px]">open_in_new</span>
@@ -1364,12 +1364,12 @@ export default function SellerStudio({
                           <span className="bg-amber-500/40 rounded-2xs" />
                           <span className="bg-amber-500/40 rounded-2xs" />
                         </div>
-                        <span className="text-xs font-black tracking-wider uppercase">BLAKA · ESCROW</span>
+                        <span className="text-xs font-black tracking-wider uppercase">BLAKA Â· ESCROW</span>
                       </div>
 
                       <div className="font-mono tabular-nums text-base sm:text-lg font-bold tracking-widest mb-5">
                         {withdrawAccount
-                          ? `••••  ••••  ••••  ${withdrawAccount.slice(-4)}`
+                          ? `â€¢â€¢â€¢â€¢  â€¢â€¢â€¢â€¢  â€¢â€¢â€¢â€¢  ${withdrawAccount.slice(-4)}`
                           : 'NO BANK LINKED YET'}
                       </div>
 
@@ -1400,7 +1400,7 @@ export default function SellerStudio({
                     <div className="flex items-center justify-between gap-3">
                       <dt className="text-neutral-400">Branch Code</dt>
                       <dd className="font-mono tabular-nums font-bold text-[#0D0F14]">
-                        {withdrawBranch || '—'}
+                        {withdrawBranch || 'â€”'}
                       </dd>
                     </div>
                     <div className="flex items-center justify-between gap-3">
@@ -1434,7 +1434,7 @@ export default function SellerStudio({
                       <button
                         type="button"
                         onClick={() => setShowAllShows((v) => !v)}
-                        className="text-xs font-bold text-[#14532D] hover:underline cursor-pointer"
+                        className="text-xs font-bold text-[#8941FF] hover:underline cursor-pointer"
                       >
                         {showAllShows ? 'Show Less' : 'View All'}
                       </button>
@@ -1480,7 +1480,7 @@ export default function SellerStudio({
                               Format: <span className="font-semibold text-neutral-700">{show.format}</span>
                             </div>
                             <div className="truncate font-mono tabular-nums">
-                              {show.scheduleTime} · {show.itemsCount} lots
+                              {show.scheduleTime} Â· {show.itemsCount} lots
                             </div>
                           </div>
 
@@ -1488,7 +1488,7 @@ export default function SellerStudio({
                             <button
                               type="button"
                               onClick={onGoLiveNow}
-                              className="px-2.5 py-1 rounded-lg bg-[#14532D] hover:bg-[#E01919] text-white text-[11px] font-bold cursor-pointer transition-colors whitespace-nowrap"
+                              className="px-2.5 py-1 rounded-lg bg-[#8941FF] hover:bg-[#E01919] text-white text-[11px] font-bold cursor-pointer transition-colors whitespace-nowrap"
                             >
                               Start Show
                             </button>
@@ -1532,7 +1532,7 @@ export default function SellerStudio({
                     <button
                       type="button"
                       onClick={onOpenAddItem}
-                      className="px-4 py-2 rounded-xl bg-[#14532D] hover:bg-[#E01919] text-white text-xs font-bold cursor-pointer transition-colors flex items-center gap-1.5 whitespace-nowrap"
+                      className="px-4 py-2 rounded-xl bg-[#8941FF] hover:bg-[#E01919] text-white text-xs font-bold cursor-pointer transition-colors flex items-center gap-1.5 whitespace-nowrap"
                     >
                       <span className="material-symbols-outlined text-[16px]">add_circle</span>
                       <span>+ List New Item</span>
@@ -1581,9 +1581,9 @@ export default function SellerStudio({
                           <h4 className="text-xs font-black text-[#0D0F14] truncate">{item.title}</h4>
                           <div className="flex items-center gap-1.5 text-[11px] text-neutral-500 mt-0.5">
                             <span>{item.category}</span>
-                            <span aria-hidden="true">·</span>
+                            <span aria-hidden="true">Â·</span>
                             <span>{item.subcategory}</span>
-                            <span aria-hidden="true">·</span>
+                            <span aria-hidden="true">Â·</span>
                             <span>{item.type === 'Digital' ? 'Digital Asset' : item.stockType || '1-of-1'}</span>
                           </div>
                         </div>
@@ -1599,7 +1599,7 @@ export default function SellerStudio({
                             setSelectedAnalyticsItemId(item.id);
                             setActiveTab('analytics');
                           }}
-                          className="h-8 px-3 rounded-lg bg-[#E4FCD6] hover:bg-[#14532D] hover:text-white text-[#14532D] font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer"
+                          className="h-8 px-3 rounded-lg bg-[#16161C] hover:bg-[#8941FF] hover:text-white text-[#8941FF] font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer"
                         >
                           <span className="material-symbols-outlined text-[15px]">analytics</span>
                           <span>Analytics</span>
@@ -1654,10 +1654,10 @@ export default function SellerStudio({
                       Broadcasting Studio Feed (1080p60)
                     </p>
                     <div className="flex items-center justify-center gap-2 font-mono tabular-nums text-xs font-bold text-white">
-                      <span className={activeStreamId ? 'text-[#14532D]' : 'text-neutral-400'}>
-                        {activeStreamId ? '● READY' : '○ OFFLINE'}
+                      <span className={activeStreamId ? 'text-[#8941FF]' : 'text-neutral-400'}>
+                        {activeStreamId ? 'â— READY' : 'â—‹ OFFLINE'}
                       </span>
-                      <span>·</span>
+                      <span>Â·</span>
                       <span>{liveViewerCount} VIEWERS</span>
                     </div>
                   </div>
@@ -1668,7 +1668,7 @@ export default function SellerStudio({
                         type="button"
                         onClick={() => setCameraActive(!cameraActive)}
                         className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer flex items-center gap-1.5 ${
-                          cameraActive ? 'bg-white text-[#0D0F14]' : 'bg-[#14532D] text-white'
+                          cameraActive ? 'bg-white text-[#0D0F14]' : 'bg-[#8941FF] text-white'
                         }`}
                       >
                         <span className="material-symbols-outlined text-[15px]">
@@ -1681,7 +1681,7 @@ export default function SellerStudio({
                         type="button"
                         onClick={() => setMicActive(!micActive)}
                         className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer flex items-center gap-1.5 ${
-                          micActive ? 'bg-white text-[#0D0F14]' : 'bg-[#14532D] text-white'
+                          micActive ? 'bg-white text-[#0D0F14]' : 'bg-[#8941FF] text-white'
                         }`}
                       >
                         <span className="material-symbols-outlined text-[15px]">
@@ -1694,7 +1694,7 @@ export default function SellerStudio({
                     <button
                       type="button"
                       onClick={onGoLiveNow}
-                      className="px-3 py-1.5 rounded-lg bg-[#14532D] hover:bg-[#E01919] text-white font-bold cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg bg-[#8941FF] hover:bg-[#E01919] text-white font-bold cursor-pointer"
                     >
                       Launch Live Room
                     </button>
@@ -1704,10 +1704,10 @@ export default function SellerStudio({
                 <div className="p-5 bg-white rounded-2xl border border-neutral-200/80 shadow-xs space-y-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="material-symbols-outlined text-[20px] text-[#14532D]">gavel</span>
+                      <span className="material-symbols-outlined text-[20px] text-[#8941FF]">gavel</span>
                       <h3 className="text-sm font-black text-[#0D0F14]">Live Auction Manager</h3>
                     </div>
-                    <span className="text-xs font-mono tabular-nums font-bold text-[#14532D]">
+                    <span className="text-xs font-mono tabular-nums font-bold text-[#8941FF]">
                       Timer: {timerSeconds}s
                     </span>
                   </div>
@@ -1786,7 +1786,7 @@ export default function SellerStudio({
                             },
                           });
                           setIsTimerRunning(false);
-                          showToast(`Showcasing "${targetItem.title}" — click Start Auction when ready.`, 'visibility');
+                          showToast(`Showcasing "${targetItem.title}" â€” click Start Auction when ready.`, 'visibility');
                         }}
                         className="w-full sm:w-auto px-3.5 py-2.5 bg-neutral-100 hover:bg-neutral-200 disabled:opacity-50 text-[#0D0F14] font-bold text-xs rounded-xl cursor-pointer whitespace-nowrap"
                       >
@@ -1884,7 +1884,7 @@ export default function SellerStudio({
                     <div className="pt-3 border-t border-neutral-100 space-y-1.5">
                       <label className="text-[11px] font-bold text-neutral-600 flex items-center gap-1.5">
                         <span className="material-symbols-outlined text-[15px] text-amber-500">queue_play_next</span>
-                        <span>Next Coming Item (Shown under Stream Shop → Up Next)</span>
+                        <span>Next Coming Item (Shown under Stream Shop â†’ Up Next)</span>
                       </label>
                       <div className="flex flex-col sm:flex-row items-center gap-2.5">
                         <select
@@ -1944,7 +1944,7 @@ export default function SellerStudio({
 
               <div className="bg-white rounded-2xl border border-neutral-200/80 shadow-xs p-5 space-y-4 h-fit">
                 <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[20px] text-[#14532D]">featured_seasonal_and_gifts</span>
+                  <span className="material-symbols-outlined text-[20px] text-[#8941FF]">featured_seasonal_and_gifts</span>
                   <h3 className="text-sm font-black text-[#0D0F14]">Live Giveaway Tool</h3>
                 </div>
                 <p className="text-xs text-neutral-500">
@@ -1964,13 +1964,13 @@ export default function SellerStudio({
                 <div className="p-3 bg-[#F8FAFC] rounded-xl border border-neutral-200/80 space-y-2">
                   <div className="flex items-center justify-between text-xs font-bold text-[#0D0F14]">
                     <span>Eligible Entries</span>
-                    <span className="font-mono tabular-nums text-[#14532D]">
+                    <span className="font-mono tabular-nums text-[#8941FF]">
                       {giveawayEntries.length} {giveawayEntries.length === 1 ? 'Viewer' : 'Viewers'}
                     </span>
                   </div>
                   <div className="text-xs text-neutral-500 leading-relaxed">
                     {giveawayEntries.length > 0
-                      ? giveawayEntries.map((u) => `@${u}`).join(' · ')
+                      ? giveawayEntries.map((u) => `@${u}`).join(' Â· ')
                       : 'No viewers have entered this keyword in live chat yet.'}
                   </div>
                 </div>
@@ -1986,7 +1986,7 @@ export default function SellerStudio({
                   type="button"
                   disabled={giveawayEntries.length === 0}
                   onClick={drawGiveawayWinner}
-                  className="w-full py-2.5 bg-[#14532D] hover:bg-[#E04B15] disabled:opacity-50 text-white font-bold text-xs rounded-xl cursor-pointer transition-colors"
+                  className="w-full py-2.5 bg-[#8941FF] hover:bg-[#E04B15] disabled:opacity-50 text-white font-bold text-xs rounded-xl cursor-pointer transition-colors"
                 >
                   Draw Random Winner
                 </button>
@@ -2096,11 +2096,11 @@ export default function SellerStudio({
                       <div className="space-y-1">
                         <div className="flex items-center gap-2 text-xs">
                           <span className="font-mono font-black text-[#0D0F14]">{ord.orderNumber}</span>
-                          <span aria-hidden="true" className="text-neutral-300">·</span>
+                          <span aria-hidden="true" className="text-neutral-300">Â·</span>
                           <span
                             className={`font-bold ${
                               ord.status === 'Pending Dispatch'
-                                ? 'text-[#14532D]'
+                                ? 'text-[#8941FF]'
                                 : ord.status === 'In Transit'
                                 ? 'text-blue-600'
                                 : 'text-emerald-600'
@@ -2111,7 +2111,7 @@ export default function SellerStudio({
                         </div>
                         <h4 className="text-xs font-bold text-[#0D0F14]">{ord.itemTitle}</h4>
                         <p className="text-xs text-neutral-500">
-                          Buyer: {ord.buyerName} · Carrier: {ord.carrier} · {ord.date}
+                          Buyer: {ord.buyerName} Â· Carrier: {ord.carrier} Â· {ord.date}
                         </p>
                       </div>
 
@@ -2241,7 +2241,7 @@ export default function SellerStudio({
                   </div>
                   <div className="p-5 bg-white rounded-2xl border border-neutral-200/80 shadow-xs">
                     <span className="text-xs font-semibold text-neutral-500">Storefront Earnings</span>
-                    <span className="text-2xl font-black font-mono tabular-nums text-[#14532D] block mt-1 truncate">
+                    <span className="text-2xl font-black font-mono tabular-nums text-[#8941FF] block mt-1 truncate">
                       R {totalItemEarnings.toLocaleString()}
                     </span>
                     <span className="text-xs text-neutral-500 mt-1 block">
@@ -2264,7 +2264,7 @@ export default function SellerStudio({
                       onClick={onPreviewStorefront}
                       className="px-3.5 py-2 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-xs font-bold text-neutral-900 cursor-pointer self-start sm:self-auto"
                     >
-                      Open Storefront ↗
+                      Open Storefront â†—
                     </button>
                   </div>
 
@@ -2319,13 +2319,13 @@ export default function SellerStudio({
                                     <div className="min-w-0">
                                       <p className="font-bold text-[#0D0F14] truncate max-w-[220px]">{item.title}</p>
                                       <p className="text-[11px] text-neutral-500">
-                                        R {item.price.toLocaleString()} · {item.category}
+                                        R {item.price.toLocaleString()} Â· {item.category}
                                       </p>
                                     </div>
                                   </div>
                                 </td>
                                 <td className="py-3 px-4 text-right font-mono font-bold tabular-nums text-[#0D0F14]">
-                                  {isLoadingItemAnalytics ? '…' : views.toLocaleString()}
+                                  {isLoadingItemAnalytics ? 'â€¦' : views.toLocaleString()}
                                 </td>
                                 <td className="py-3 px-4 text-right font-mono tabular-nums">
                                   <span className="font-bold text-[#0D0F14]">{engagement.toLocaleString()}</span>
@@ -2334,7 +2334,7 @@ export default function SellerStudio({
                                 <td className="py-3 px-4 text-right font-mono font-bold tabular-nums text-[#0D0F14]">
                                   {shares.toLocaleString()}
                                 </td>
-                                <td className="py-3 px-4 text-right font-mono font-black tabular-nums text-[#14532D]">
+                                <td className="py-3 px-4 text-right font-mono font-black tabular-nums text-[#8941FF]">
                                   R {earnings.toLocaleString()}
                                 </td>
                                 <td className="py-3 px-4 text-right">
@@ -2344,9 +2344,9 @@ export default function SellerStudio({
                                       e.stopPropagation();
                                       setSelectedAnalyticsItemId(item.id);
                                     }}
-                                    className="px-3 py-1.5 rounded-lg bg-[#0D0F14] hover:bg-[#14532D] text-white text-[11px] font-bold cursor-pointer transition-colors"
+                                    className="px-3 py-1.5 rounded-lg bg-[#0D0F14] hover:bg-[#8941FF] text-white text-[11px] font-bold cursor-pointer transition-colors"
                                   >
-                                    Details →
+                                    Details â†’
                                   </button>
                                 </td>
                               </tr>
@@ -2393,7 +2393,7 @@ export default function SellerStudio({
                             <div
                               className={`w-full max-w-12 rounded-t-xl ${
                                 b.totalZAR > 0
-                                  ? 'bg-gradient-to-t from-[#14532D] to-[#7CE84E]'
+                                  ? 'bg-gradient-to-t from-[#8941FF] to-[#CCFF00]'
                                   : 'bg-neutral-200'
                               }`}
                               style={{ height: b.totalZAR > 0 ? `${pct}%` : '6px' }}
@@ -2422,9 +2422,9 @@ export default function SellerStudio({
               onClick={() => setIsBulkCsvModalOpen(false)}
               className="absolute top-4 right-4 w-8 h-8 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-600 flex items-center justify-center text-xs cursor-pointer"
             >
-              ✕
+              âœ•
             </button>
-            <span className="text-xs font-bold text-[#14532D] block">Blaka Bulk Catalog Import</span>
+            <span className="text-xs font-bold text-[#8941FF] block">Blaka Bulk Catalog Import</span>
             <h3 className="text-lg font-black text-[#0D0F14]">Upload Inventory CSV</h3>
             <p className="text-xs text-neutral-600">
               Bulk import your listings. Supported columns: <code>title, price, category, stock_count, description</code>.
@@ -2460,7 +2460,7 @@ export default function SellerStudio({
       {deleteTargetItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
           <div className="bg-white rounded-2xl max-w-sm w-full p-6 text-center space-y-4 shadow-2xl border border-neutral-200">
-            <div className="w-12 h-12 rounded-full bg-red-100 text-[#14532D] flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-full bg-red-100 text-[#8941FF] flex items-center justify-center mx-auto">
               <span className="material-symbols-outlined text-[24px]">delete</span>
             </div>
             <div>
@@ -2484,7 +2484,7 @@ export default function SellerStudio({
                   showToast(`Removed ${deleteTargetItem.title}`, 'delete');
                   setDeleteTargetItem(null);
                 }}
-                className="flex-1 py-2.5 rounded-xl bg-[#14532D] hover:bg-[#0A0A0A] text-xs font-bold text-white cursor-pointer"
+                className="flex-1 py-2.5 rounded-xl bg-[#8941FF] hover:bg-[#0A0A0A] text-xs font-bold text-white cursor-pointer"
               >
                 Confirm Delete
               </button>
@@ -2501,7 +2501,7 @@ export default function SellerStudio({
               onClick={() => setEditingItem(null)}
               className="absolute top-4 right-4 w-7 h-7 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-600 flex items-center justify-center text-xs cursor-pointer"
             >
-              ✕
+              âœ•
             </button>
             <h3 className="text-lg font-black text-[#0D0F14]">Edit Inventory Item</h3>
             <form
@@ -2576,7 +2576,7 @@ export default function SellerStudio({
                       onClick={() => setEditListingType('auction')}
                       className={`flex-1 h-9.5 rounded-xl text-xs font-bold cursor-pointer ${
                         editListingType === 'auction'
-                          ? 'bg-[#14532D] text-white'
+                          ? 'bg-[#8941FF] text-white'
                           : 'bg-neutral-100 text-neutral-700'
                       }`}
                     >
@@ -2700,7 +2700,7 @@ export default function SellerStudio({
                         key={opt.tag}
                         className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer transition-colors ${
                           checked
-                            ? 'bg-[#E4FCD6] border-[#14532D] text-[#14532D]'
+                            ? 'bg-[#16161C] border-[#8941FF] text-[#8941FF]'
                             : 'bg-[#F5F7FA] border-neutral-200 text-neutral-700'
                         }`}
                       >
@@ -2714,7 +2714,7 @@ export default function SellerStudio({
                                 : [...prev, opt.tag]
                             );
                           }}
-                          className="accent-[#14532D]"
+                          className="accent-[#8941FF]"
                         />
                         <span>{opt.label}</span>
                       </label>
@@ -2748,7 +2748,7 @@ export default function SellerStudio({
           <div className="bg-white rounded-2xl max-w-md w-full border border-neutral-200 shadow-2xl overflow-hidden">
             <div className="p-4 bg-[#0D0F14] text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[20px] text-[#14532D]">account_balance</span>
+                <span className="material-symbols-outlined text-[20px] text-[#8941FF]">account_balance</span>
                 <div>
                   <h3 className="text-xs font-bold">South African Bank Withdrawal</h3>
                   <span className="text-[11px] text-neutral-400">Escrow Payout Direct to SA Bank</span>
@@ -2766,7 +2766,7 @@ export default function SellerStudio({
             {withdrawalReceipt ? (
               <div className="p-6 text-center space-y-4">
                 <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto text-2xl">
-                  ✓
+                  âœ“
                 </div>
                 <div>
                   <span className="text-xs font-bold text-emerald-600">Payout Dispatched</span>
@@ -2774,7 +2774,7 @@ export default function SellerStudio({
                     R {withdrawalReceipt.amount.toLocaleString()} ZAR
                   </h4>
                   <p className="text-xs text-neutral-500 mt-1">
-                    Transferred to {withdrawalReceipt.bank} Account •••• {withdrawalReceipt.account.slice(-4)}
+                    Transferred to {withdrawalReceipt.bank} Account â€¢â€¢â€¢â€¢ {withdrawalReceipt.account.slice(-4)}
                   </p>
                 </div>
                 <div className="p-4 bg-[#F5F7FA] rounded-xl border border-neutral-200 text-left space-y-1.5 text-xs font-mono">
@@ -2906,7 +2906,7 @@ export default function SellerStudio({
           <div className="bg-white rounded-2xl max-w-lg w-full border border-neutral-200 shadow-2xl overflow-hidden">
             <div className="p-4 bg-[#0D0F14] text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[20px] text-[#14532D]">local_shipping</span>
+                <span className="material-symbols-outlined text-[20px] text-[#8941FF]">local_shipping</span>
                 <div>
                   <h3 className="text-xs font-bold">{trackingOrder.carrier} Waybill</h3>
                   <span className="text-[11px] text-neutral-400 font-mono">
@@ -2930,7 +2930,7 @@ export default function SellerStudio({
                 </div>
                 <p className="font-bold text-[#0D0F14] pt-1">{trackingOrder.itemTitle}</p>
                 <p className="text-neutral-500">
-                  Buyer: {trackingOrder.buyerName} · R {trackingOrder.amountZAR.toLocaleString()}
+                  Buyer: {trackingOrder.buyerName} Â· R {trackingOrder.amountZAR.toLocaleString()}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -2962,7 +2962,7 @@ export default function SellerStudio({
           <div className="bg-white rounded-2xl max-w-lg w-full border border-neutral-200 shadow-2xl overflow-hidden my-8">
             <div className="p-4 bg-[#0D0F14] text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[20px] text-[#7CE84E]">calendar_month</span>
+                <span className="material-symbols-outlined text-[20px] text-[#CCFF00]">calendar_month</span>
                 <div>
                   <h3 className="text-xs font-bold">Schedule a Live Show</h3>
                   <span className="text-[11px] text-neutral-400">
@@ -2980,7 +2980,7 @@ export default function SellerStudio({
                 }}
                 className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"
               >
-                ✕
+                âœ•
               </button>
             </div>
 
@@ -3233,7 +3233,7 @@ export default function SellerStudio({
                         onClearPendingScheduleItem?.();
                         onOpenAddItem();
                       }}
-                      className="text-[11px] font-bold text-[#14532D] hover:underline cursor-pointer"
+                      className="text-[11px] font-bold text-[#8941FF] hover:underline cursor-pointer"
                     >
                       + List New Item
                     </button>
@@ -3273,7 +3273,7 @@ export default function SellerStudio({
                             key={item.id}
                             className={`flex items-center gap-3 p-2.5 rounded-xl border cursor-pointer transition-colors ${
                               checked
-                                ? 'bg-[#F5FEEF] border-[#14532D]'
+                                ? 'bg-[#000000] border-[#8941FF]'
                                 : 'bg-[#F5F7FA] border-neutral-200 hover:border-neutral-300'
                             }`}
                           >
@@ -3287,7 +3287,7 @@ export default function SellerStudio({
                                     : [...prev, item.id]
                                 );
                               }}
-                              className="w-4 h-4 accent-[#14532D] shrink-0"
+                              className="w-4 h-4 accent-[#8941FF] shrink-0"
                             />
                             <img
                               src={item.imageUrl}
@@ -3297,7 +3297,7 @@ export default function SellerStudio({
                             <div className="min-w-0 flex-1">
                               <p className="text-xs font-bold text-[#0D0F14] truncate">{item.title}</p>
                               <p className="text-[10px] text-neutral-500">
-                                {item.listingType === 'auction' ? 'Live Auction' : 'Buy Now'} · R{' '}
+                                {item.listingType === 'auction' ? 'Live Auction' : 'Buy Now'} Â· R{' '}
                                 {item.price.toLocaleString()}
                               </p>
                             </div>
@@ -3322,7 +3322,7 @@ export default function SellerStudio({
                 <button
                   type="submit"
                   disabled={selectedShowItemIds.length === 0}
-                  className="flex-1 py-2.5 rounded-xl bg-[#14532D] hover:bg-[#0A0A0A] disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs cursor-pointer transition-colors"
+                  className="flex-1 py-2.5 rounded-xl bg-[#8941FF] hover:bg-[#0A0A0A] disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs cursor-pointer transition-colors"
                 >
                   Publish Show Schedule
                 </button>
@@ -3337,7 +3337,7 @@ export default function SellerStudio({
           <div className="bg-white rounded-2xl max-w-sm w-full border border-neutral-200 shadow-2xl p-5 space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-neutral-100">
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[#14532D] text-xl">rocket_launch</span>
+                <span className="material-symbols-outlined text-[#8941FF] text-xl">rocket_launch</span>
                 <h3 className="text-sm font-black text-[#0D0F14]">Promote Show</h3>
               </div>
               <button
@@ -3345,7 +3345,7 @@ export default function SellerStudio({
                 onClick={() => setIsPromoteModalOpen(false)}
                 className="w-7 h-7 rounded-full bg-neutral-100 hover:bg-neutral-200 flex items-center justify-center text-xs cursor-pointer"
               >
-                ✕
+                âœ•
               </button>
             </div>
             <div className="space-y-2.5">
@@ -3358,11 +3358,11 @@ export default function SellerStudio({
                   setIsPromoteModalOpen(false);
                   showToast('Show boosted! 2x Discovery Feed priority active.', 'rocket_launch');
                 }}
-                className="w-full p-3.5 rounded-xl bg-[#FFF7ED] border border-orange-200 hover:border-[#14532D] text-left cursor-pointer space-y-1"
+                className="w-full p-3.5 rounded-xl bg-[#FFF7ED] border border-orange-200 hover:border-[#8941FF] text-left cursor-pointer space-y-1"
               >
                 <div className="flex items-center justify-between text-xs font-bold text-[#0D0F14]">
                   <span>2x Feed Ranking Boost</span>
-                  <span className="font-mono text-[#14532D]">R 99 ZAR</span>
+                  <span className="font-mono text-[#8941FF]">R 99 ZAR</span>
                 </div>
                 <p className="text-[11px] text-neutral-600">
                   Prioritizes your stream at the top of category feeds for 2 hours.
@@ -3381,7 +3381,7 @@ export default function SellerStudio({
               >
                 <div className="flex items-center justify-between text-xs font-bold">
                   <span>Full Show Hero Banner</span>
-                  <span className="font-mono text-[#14532D]">R 299 ZAR</span>
+                  <span className="font-mono text-[#8941FF]">R 299 ZAR</span>
                 </div>
                 <p className="text-[11px] text-neutral-300">
                   Featured top banner with collector push notifications.

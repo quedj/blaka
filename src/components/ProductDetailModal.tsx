@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { PreBidLot } from '../types';
 
 interface ProductDetailModalProps {
@@ -72,7 +72,7 @@ export default function ProductDetailModal({
                 showToast(isSaved ? 'Removed from saved lots' : 'Saved to your watchlist!', 'bookmark');
               }}
               className={`w-8 h-8 rounded-full hover:bg-neutral-100 flex items-center justify-center cursor-pointer ${
-                isSaved ? 'text-[#14532D]' : 'text-neutral-600 hover:text-black'
+                isSaved ? 'text-[#8941FF]' : 'text-neutral-600 hover:text-black'
               }`}
               title="Save Lot"
             >
@@ -113,7 +113,7 @@ export default function ProductDetailModal({
               onClick={() => setIs3dRotating(!is3dRotating)}
               className="absolute bottom-3 right-3 px-3 py-1 rounded-full bg-black/80 hover:bg-black text-white text-[10px] font-extrabold uppercase tracking-wider backdrop-blur-md border border-white/20 flex items-center gap-1 cursor-pointer shadow-lg"
             >
-              <span className="material-symbols-outlined text-[14px] text-[#14532D]">
+              <span className="material-symbols-outlined text-[14px] text-[#8941FF]">
                 3d_rotation
               </span>
               <span>{is3dRotating ? 'Resting' : '3D Tour'}</span>
@@ -122,7 +122,7 @@ export default function ProductDetailModal({
 
           {/* Title & Badge */}
           <div>
-            <span className="text-[10px] font-black uppercase tracking-wider text-[#14532D] block mb-1">
+            <span className="text-[10px] font-black uppercase tracking-wider text-[#8941FF] block mb-1">
               {lot.badge}
             </span>
             <h2 className="text-xl font-black text-neutral-950 tracking-tight leading-snug">
@@ -132,10 +132,10 @@ export default function ProductDetailModal({
               <span className="font-extrabold text-neutral-900">
                 STARTING BID R{lot.startingBidZAR} ZAR
               </span>
-              <span>•</span>
+              <span>â€¢</span>
               <span>{lot.viewsCount} views</span>
-              <span>•</span>
-              <span className="text-[#14532D] font-bold">{lot.preBiddersCount} Pre-bidders</span>
+              <span>â€¢</span>
+              <span className="text-[#8941FF] font-bold">{lot.preBiddersCount} Pre-bidders</span>
             </div>
           </div>
 
@@ -150,16 +150,16 @@ export default function ProductDetailModal({
               <div>
                 <div className="flex items-center gap-1">
                   <h4 className="text-xs font-bold text-neutral-900">{lot.sellerName}</h4>
-                  <span className="material-symbols-outlined text-[14px] text-[#14532D]" style={{ fontVariationSettings: "'FILL' 1" }}>
+                  <span className="material-symbols-outlined text-[14px] text-[#8941FF]" style={{ fontVariationSettings: "'FILL' 1" }}>
                     verified
                   </span>
                 </div>
-                <p className="text-[10px] text-neutral-500">{lot.sellerHandle} • {lot.sellerRole}</p>
+                <p className="text-[10px] text-neutral-500">{lot.sellerHandle} â€¢ {lot.sellerRole}</p>
               </div>
             </div>
 
             <div className="flex items-center gap-1 text-xs font-black text-neutral-900">
-              <span className="text-amber-500">★</span>
+              <span className="text-amber-500">â˜…</span>
               <span>{lot.sellerRating}</span>
             </div>
           </div>
@@ -180,7 +180,7 @@ export default function ProductDetailModal({
                   key={spec}
                   className="px-2.5 py-1 rounded-lg bg-neutral-100 text-neutral-800 text-[10px] font-bold border border-neutral-200"
                 >
-                  ✓ {spec}
+                  âœ“ {spec}
                 </span>
               ))}
             </div>
@@ -192,7 +192,7 @@ export default function ProductDetailModal({
               <h4 className="text-xs font-black uppercase tracking-wider text-neutral-900">
                 Lock In Maximum Pre-Bid
               </h4>
-              <span className="text-[9px] font-extrabold text-[#14532D] uppercase tracking-wider bg-[#14532D]/10 px-2 py-0.5 rounded-full">
+              <span className="text-[9px] font-extrabold text-[#8941FF] uppercase tracking-wider bg-[#8941FF]/10 px-2 py-0.5 rounded-full">
                 Guaranteed Time
               </span>
             </div>
@@ -208,7 +208,7 @@ export default function ProductDetailModal({
                   }}
                   className={`py-2 text-xs font-extrabold rounded-xl border transition-all cursor-pointer ${
                     selectedBid === opt && !customBid
-                      ? 'bg-[#14532D] border-[#14532D] text-white shadow-sm'
+                      ? 'bg-[#8941FF] border-[#8941FF] text-white shadow-sm'
                       : 'bg-neutral-50 border-neutral-200 text-neutral-800 hover:bg-neutral-100'
                   }`}
                 >
@@ -223,7 +223,7 @@ export default function ProductDetailModal({
                   onChange={(e) => setCustomBid(e.target.value)}
                   className={`w-full h-full text-center py-2 text-xs font-extrabold rounded-xl border transition-all outline-none ${
                     customBid
-                      ? 'bg-[#14532D] border-[#14532D] text-white placeholder-white'
+                      ? 'bg-[#8941FF] border-[#8941FF] text-white placeholder-white'
                       : 'bg-neutral-50 border-neutral-200 text-neutral-800 placeholder-neutral-400'
                   }`}
                 />
@@ -234,7 +234,7 @@ export default function ProductDetailModal({
             <button
               onClick={handleConfirmPreBid}
               disabled={isSubmitting || effectiveBid < basePrice}
-              className="w-full py-3 bg-[#14532D] hover:bg-[#e04e18] active:scale-[0.99] text-white font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-md shadow-[#ff5a1f]/20 cursor-pointer flex items-center justify-center gap-1.5"
+              className="w-full py-3 bg-[#8941FF] hover:bg-[#e04e18] active:scale-[0.99] text-white font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-md shadow-[#ff5a1f]/20 cursor-pointer flex items-center justify-center gap-1.5"
             >
               {isSubmitting ? (
                 <span>Locking Pre-bid...</span>
@@ -252,7 +252,7 @@ export default function ProductDetailModal({
                 shield
               </span>
               <span>
-                <strong>Buyer Escrow Protected</strong> • Instant refund if outbid before live show. Funds held securely until lot verification.
+                <strong>Buyer Escrow Protected</strong> â€¢ Instant refund if outbid before live show. Funds held securely until lot verification.
               </span>
             </div>
           </div>

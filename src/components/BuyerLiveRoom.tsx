@@ -432,7 +432,7 @@ export default function BuyerLiveRoom({
         text: `🔨 SOLD TO ${winningHandleDisplay} FOR R ${finalPrice.toLocaleString()}! Awaiting next item from host.`,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         isSystem: true,
-        userColor: 'bg-[#14532D] text-white',
+        userColor: 'bg-[#8941FF] text-white',
       },
     ]);
 
@@ -499,7 +499,7 @@ export default function BuyerLiveRoom({
               isBid: c.is_bid,
               isWin: c.is_winner_notification,
               userColor: c.is_winner_notification
-                ? 'bg-[#14532D] text-white'
+                ? 'bg-[#8941FF] text-white'
                 : c.is_bid
                 ? 'bg-emerald-600 text-white'
                 : undefined,
@@ -602,7 +602,7 @@ export default function BuyerLiveRoom({
               isBid: newChat.is_bid,
               isWin: newChat.is_win,
               userColor: newChat.is_win
-                ? 'bg-[#14532D] text-white'
+                ? 'bg-[#8941FF] text-white'
                 : newChat.is_bid
                 ? 'bg-emerald-600 text-white'
                 : undefined,
@@ -1182,6 +1182,13 @@ export default function BuyerLiveRoom({
 
   const handleBuyNowInstant = (item: ShopItem) => {
     if (!stream) return;
+    if (featuredItem.id && item.id !== featuredItem.id) {
+      showToast(
+        'Only the current item on display can be purchased. Queued items are view-only until the host showcases them.',
+        'lock'
+      );
+      return;
+    }
     const proceed = () => {
       onRouteToCheckout({
         itemId: item.id,
@@ -1461,7 +1468,7 @@ export default function BuyerLiveRoom({
               </div>
 
               <div className="flex items-center gap-1.5">
-                <span className="px-2.5 py-0.5 rounded-full bg-[#14532D] text-white font-black text-[11px] uppercase tracking-wider shadow-md">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#8941FF] text-white font-black text-[11px] uppercase tracking-wider shadow-md">
                   LIVE
                 </span>
 
@@ -1565,7 +1572,7 @@ export default function BuyerLiveRoom({
                       showToast(isFollowing ? 'Unfollowed' : `Following ${creatorHandle}`, 'favorite');
                     }}
                     className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase transition-all cursor-pointer ${
-                      isFollowing ? 'bg-neutral-800 text-neutral-300' : 'bg-[#14532D] text-white hover:bg-[#0A0A0A]'
+                      isFollowing ? 'bg-neutral-800 text-neutral-300' : 'bg-[#8941FF] text-white hover:bg-[#0A0A0A]'
                     }`}
                   >
                     {isFollowing ? 'Following' : 'Follow'}
@@ -1574,7 +1581,7 @@ export default function BuyerLiveRoom({
               </div>
 
               <div className="flex items-center gap-1.5">
-                <span className="px-2 py-0.5 rounded-full bg-[#14532D] text-white font-black text-[10px] uppercase tracking-wider shadow-md">
+                <span className="px-2 py-0.5 rounded-full bg-[#8941FF] text-white font-black text-[10px] uppercase tracking-wider shadow-md">
                   LIVE
                 </span>
 
@@ -1643,7 +1650,7 @@ export default function BuyerLiveRoom({
                 className="flex flex-col items-center gap-0.5 group cursor-pointer"
                 title="Send Hearts"
               >
-                <div className="w-10 h-10 rounded-full bg-[#14532D] hover:bg-[#0A0A0A] active:scale-90 text-white flex items-center justify-center shadow-lg transition-all">
+                <div className="w-10 h-10 rounded-full bg-[#8941FF] hover:bg-[#0A0A0A] active:scale-90 text-white flex items-center justify-center shadow-lg transition-all">
                   <span className="material-symbols-outlined text-[20px] fill-current">favorite</span>
                 </div>
                 <span className="text-[10px] font-black text-white/90 drop-shadow-md">
@@ -1757,7 +1764,7 @@ export default function BuyerLiveRoom({
                             <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" /> SHOWCASE
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-md bg-[#14532D] text-white text-[9px] font-black uppercase tracking-wider">
+                          <span className="px-2 py-0.5 rounded-md bg-[#8941FF] text-white text-[9px] font-black uppercase tracking-wider">
                             ACTIVE LOT
                           </span>
                         )}
@@ -1827,7 +1834,7 @@ export default function BuyerLiveRoom({
                               onClick={() => setSelectedIncrement(inc)}
                               className={`px-2.5 py-1 rounded-xl text-[11px] font-black transition-all cursor-pointer ${
                                 selectedIncrement === inc
-                                  ? 'bg-[#14532D] text-white shadow-md'
+                                  ? 'bg-[#8941FF] text-white shadow-md'
                                   : 'bg-neutral-800/90 text-neutral-300 hover:bg-neutral-700'
                               }`}
                             >
@@ -1861,7 +1868,7 @@ export default function BuyerLiveRoom({
                       <button
                         type="button"
                         onClick={() => ensureJoinedAndCard()}
-                        className="w-full py-3.5 px-5 rounded-2xl bg-[#14532D] hover:bg-[#0A0A0A] active:scale-[0.98] text-white font-black text-sm flex items-center justify-between shadow-xl cursor-pointer transition-all"
+                        className="w-full py-3.5 px-5 rounded-2xl bg-[#8941FF] hover:bg-[#0A0A0A] active:scale-[0.98] text-white font-black text-sm flex items-center justify-between shadow-xl cursor-pointer transition-all"
                       >
                         <span className="flex items-center gap-2">
                           <span className="material-symbols-outlined text-[20px]">credit_card</span>
@@ -1888,7 +1895,7 @@ export default function BuyerLiveRoom({
                       <button
                         disabled={!isBiddingOpen}
                         onClick={() => handlePlaceBid(selectedIncrement)}
-                        className="w-full py-3.5 px-5 rounded-2xl font-black text-sm flex items-center justify-between shadow-xl transition-all group bg-[#14532D] hover:bg-[#0A0A0A] active:scale-[0.98] text-white cursor-pointer"
+                        className="w-full py-3.5 px-5 rounded-2xl font-black text-sm flex items-center justify-between shadow-xl transition-all group bg-[#8941FF] hover:bg-[#0A0A0A] active:scale-[0.98] text-white cursor-pointer"
                       >
                         <span className="flex items-center gap-2">
                           <span className="material-symbols-outlined text-[20px] group-hover:rotate-12 transition-transform">
@@ -1993,60 +2000,71 @@ export default function BuyerLiveRoom({
                     key={p.id}
                     className={`p-3 rounded-2xl transition-all border ${
                       isCurrent
-                        ? 'bg-neutral-800/90 border-[#14532D] shadow-lg ring-1 ring-[#FF1E1E]/50'
+                        ? 'bg-[#141A12] border-[#CCFF00] shadow-lg ring-1 ring-[#CCFF00]/40'
                         : isUpNext
                         ? 'bg-amber-500/5 border-amber-500/40'
-                        : 'bg-neutral-900/60 border-neutral-800 hover:border-neutral-700'
+                        : 'bg-neutral-950/80 border-white/10 hover:border-white/20'
                     }`}
                   >
                     <div className="flex gap-2.5">
                       <img src={p.imageUrl} alt={p.title} className="w-14 h-14 rounded-xl object-cover bg-neutral-800 shrink-0" />
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-1.5 mb-1">
-                          <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-md ${
-                            p.type === 'Buy Now' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-red-500/20 text-red-400 border border-red-500/30'
-                          }`}>
-                            {p.type}
-                          </span>
-                          {isUpNext && (
+                        <div className="flex items-center flex-wrap gap-1.5 mb-1">
+                          {isCurrent ? (
+                            <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-md bg-[#CCFF00] text-[#0A0A0A]">
+                              On Display
+                            </span>
+                          ) : isUpNext ? (
                             <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/35">
                               Up Next
                             </span>
+                          ) : (
+                            <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-md bg-white/10 text-neutral-300">
+                              In Queue
+                            </span>
                           )}
+                          <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-md ${
+                            p.type === 'Buy Now' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-white/10 text-white/80 border border-white/15'
+                          }`}>
+                            {p.type}
+                          </span>
                         </div>
-                        <p className="text-xs font-bold text-neutral-200 line-clamp-2 leading-tight">{p.title}</p>
-                        <p className="text-xs font-black text-white mt-1 font-mono">R {p.priceZAR.toLocaleString()}</p>
+                        <p className="text-xs font-bold text-neutral-100 line-clamp-2 leading-tight">{p.title}</p>
+                        {p.description && (
+                          <p className="text-[10px] text-neutral-400 line-clamp-1 mt-0.5">{p.description}</p>
+                        )}
+                        <p className="text-xs font-black text-[#CCFF00] mt-1 font-mono">R {p.priceZAR.toLocaleString()}</p>
                       </div>
                     </div>
 
                     <div className="mt-2.5 flex items-center gap-2">
-                      {p.type === 'Buy Now' && (!isCurrent || isBiddingOpen) ? (
+                      {isCurrent && p.type === 'Buy Now' && !isAuctionConcluded && isBiddingOpen ? (
                         <button
                           onClick={() => handleBuyNowInstant(p)}
-                          className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black py-1.5 px-3 rounded-xl cursor-pointer transition-all shadow-md"
+                          className="flex-1 bg-[#CCFF00] hover:bg-[#D9FF40] text-[#0A0A0A] text-[11px] font-black py-1.5 px-3 rounded-xl cursor-pointer transition-all shadow-md"
                         >
-                          Buy Now
+                          Buy Current Item
                         </button>
                       ) : isCurrent && !isAuctionConcluded && isBiddingOpen ? (
                         <button
                           onClick={() => handlePlaceBid(50)}
-                          className="flex-1 bg-[#14532D] hover:bg-[#0A0A0A] text-white text-[11px] font-black py-1.5 px-3 rounded-xl cursor-pointer transition-all shadow-md"
+                          className="flex-1 bg-[#CCFF00] hover:bg-[#D9FF40] text-[#0A0A0A] text-[11px] font-black py-1.5 px-3 rounded-xl cursor-pointer transition-all shadow-md"
                         >
-                          Bid +R50
+                          Bid +R50 (Live)
                         </button>
                       ) : (
                         <div className={`flex-1 text-[11px] font-bold py-1.5 px-3 rounded-xl text-center border ${
                           isUpNext
-                            ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-                            : 'bg-neutral-800/80 text-neutral-400 border-white/5'
+                            ? 'bg-amber-500/10 text-amber-300 border-amber-500/30'
+                            : 'bg-neutral-900 text-neutral-400 border-white/10'
                         }`}>
                           {isCurrent
                             ? isAuctionConcluded
                               ? 'Sold • Awaiting Next'
-                              : 'Host Showcasing'
+                              : 'On Display • Awaiting Host Go'
                             : isUpNext
-                            ? 'Coming Up Next'
-                            : 'Queued for Host'}
+                            ? 'Up Next • View Only (Locked)'
+                            : 'In Queue • View Only'}
                         </div>
                       )}
                     </div>
@@ -2155,7 +2173,7 @@ export default function BuyerLiveRoom({
                     ✓ Auction Joined
                   </span>
                 )}
-                <div className="bg-[#14532D] px-2.5 py-1 rounded-full text-white font-black text-xs flex items-center gap-1.5 shadow-md">
+                <div className="bg-[#8941FF] px-2.5 py-1 rounded-full text-white font-black text-xs flex items-center gap-1.5 shadow-md">
                   <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
                   <span>{stream?.viewerCount ?? 0} Viewers</span>
                 </div>
@@ -2201,7 +2219,7 @@ export default function BuyerLiveRoom({
 
               <button
                 onClick={handleLikeClick}
-                className="w-10 h-10 rounded-full bg-[#14532D] hover:bg-[#0A0A0A] active:scale-95 text-white flex items-center justify-center cursor-pointer shadow-lg transition-all"
+                className="w-10 h-10 rounded-full bg-[#8941FF] hover:bg-[#0A0A0A] active:scale-95 text-white flex items-center justify-center cursor-pointer shadow-lg transition-all"
                 title="Like Stream"
               >
                 <span className="material-symbols-outlined text-[20px] fill-current">favorite</span>
@@ -2233,7 +2251,7 @@ export default function BuyerLiveRoom({
                   </div>
                 ) : (
                   <div className="flex items-center gap-2">
-                    <div className="flex items-center gap-1.5 bg-[#14532D] text-white backdrop-blur-md px-3 py-1 rounded-full text-xs font-black shadow-lg">
+                    <div className="flex items-center gap-1.5 bg-[#8941FF] text-white backdrop-blur-md px-3 py-1 rounded-full text-xs font-black shadow-lg">
                       <span className="material-symbols-outlined text-[15px]">gavel</span>
                       <span>LIVE AUCTION — BIDDING ACTIVE</span>
                     </div>
@@ -2311,7 +2329,7 @@ export default function BuyerLiveRoom({
                       <button
                         type="button"
                         onClick={() => ensureJoinedAndCard()}
-                        className="px-5 py-3 rounded-xl bg-[#14532D] hover:bg-[#0A0A0A] active:scale-95 text-white font-black text-xs cursor-pointer transition-all shadow-lg flex items-center gap-2 shrink-0"
+                        className="px-5 py-3 rounded-xl bg-[#8941FF] hover:bg-[#0A0A0A] active:scale-95 text-white font-black text-xs cursor-pointer transition-all shadow-lg flex items-center gap-2 shrink-0"
                       >
                         <span className="material-symbols-outlined text-[16px]">credit_card</span>
                         <span>{hasRegisteredCard ? 'Join Auction to Bid' : 'Join & Add Card'}</span>
@@ -2338,7 +2356,7 @@ export default function BuyerLiveRoom({
                         <button
                           disabled={!isBiddingOpen}
                           onClick={() => handlePlaceBid(250)}
-                          className="px-5 py-2.5 bg-[#14532D] hover:bg-[#0A0A0A] active:scale-95 text-white rounded-xl text-xs font-black shadow-lg cursor-pointer flex items-center gap-1.5"
+                          className="px-5 py-2.5 bg-[#8941FF] hover:bg-[#0A0A0A] active:scale-95 text-white rounded-xl text-xs font-black shadow-lg cursor-pointer flex items-center gap-1.5"
                         >
                           <span className="material-symbols-outlined text-[16px]">gavel</span>
                           <span>Bid +R250</span>
@@ -2377,9 +2395,9 @@ export default function BuyerLiveRoom({
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
                 placeholder="Type a message..."
-                className="flex-1 bg-neutral-800/80 text-white text-xs px-3 py-2 rounded-xl outline-none border border-neutral-700 focus:border-[#14532D]"
+                className="flex-1 bg-neutral-800/80 text-white text-xs px-3 py-2 rounded-xl outline-none border border-neutral-700 focus:border-[#8941FF]"
               />
-              <button type="submit" className="px-3 py-2 bg-[#14532D] hover:bg-[#0A0A0A] text-white rounded-xl text-xs font-black cursor-pointer">
+              <button type="submit" className="px-3 py-2 bg-[#8941FF] hover:bg-[#0A0A0A] text-white rounded-xl text-xs font-black cursor-pointer">
                 Send
               </button>
             </form>
@@ -2412,7 +2430,7 @@ export default function BuyerLiveRoom({
                 type="button"
                 onClick={() => setIsMaxBidAutoToggle(!isMaxBidAutoToggle)}
                 className={`w-12 h-6 flex items-center rounded-full p-1 cursor-pointer transition-colors ${
-                  isMaxBidAutoToggle ? 'bg-[#14532D]' : 'bg-neutral-700'
+                  isMaxBidAutoToggle ? 'bg-[#8941FF]' : 'bg-neutral-700'
                 }`}
               >
                 <div
@@ -2440,7 +2458,7 @@ export default function BuyerLiveRoom({
                   placeholder={(currentBid + 100).toString()}
                   value={customBidAmount}
                   onChange={(e) => setCustomBidAmount(e.target.value)}
-                  className="w-full pl-8 pr-4 py-2.5 bg-black border border-neutral-700 focus:border-[#14532D] rounded-xl text-white font-mono text-base font-bold outline-none"
+                  className="w-full pl-8 pr-4 py-2.5 bg-black border border-neutral-700 focus:border-[#8941FF] rounded-xl text-white font-mono text-base font-bold outline-none"
                 />
               </div>
               <div className="flex gap-2">
@@ -2453,7 +2471,7 @@ export default function BuyerLiveRoom({
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2 rounded-xl bg-[#14532D] text-white font-black text-xs shadow-md cursor-pointer"
+                  className="flex-1 py-2 rounded-xl bg-[#8941FF] text-white font-black text-xs shadow-md cursor-pointer"
                 >
                   {isMaxBidAutoToggle ? 'Set Auto-Bid 🤖' : 'Place Bid'}
                 </button>
@@ -2579,28 +2597,36 @@ export default function BuyerLiveRoom({
                     <img src={item.imageUrl} alt={item.title} className="w-14 h-14 rounded-xl object-cover bg-neutral-800 shrink-0" />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-md ${
-                          item.type === 'Buy Now' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400'
-                        }`}>
-                          {item.type}
-                        </span>
-                        {isUpNext && (
+                        {isCurrent ? (
+                          <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-md bg-[#CCFF00] text-[#0A0A0A]">
+                            On Display
+                          </span>
+                        ) : isUpNext ? (
                           <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30">
                             Up Next
                           </span>
+                        ) : (
+                          <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-md bg-white/10 text-neutral-300">
+                            In Queue
+                          </span>
                         )}
+                        <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-md ${
+                          item.type === 'Buy Now' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/10 text-white/80'
+                        }`}>
+                          {item.type}
+                        </span>
                       </div>
                       <p className="text-xs font-bold text-white truncate mt-1">{item.title}</p>
-                      <p className="text-xs font-black text-emerald-400 font-mono">R {item.priceZAR.toLocaleString()}</p>
+                      <p className="text-xs font-black text-[#CCFF00] font-mono">R {item.priceZAR.toLocaleString()}</p>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      {item.type === 'Buy Now' && (!isCurrent || isBiddingOpen) ? (
+                      {isCurrent && item.type === 'Buy Now' && !isAuctionConcluded && isBiddingOpen ? (
                         <button
                           onClick={() => {
                             setIsCatalogDrawerOpen(false);
                             handleBuyNowInstant(item);
                           }}
-                          className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black transition-all cursor-pointer"
+                          className="px-3 py-1.5 rounded-xl bg-[#CCFF00] hover:bg-[#D9FF40] text-[#0A0A0A] text-xs font-black transition-all cursor-pointer"
                         >
                           Buy Now
                         </button>
@@ -2610,7 +2636,7 @@ export default function BuyerLiveRoom({
                             ? isAuctionConcluded
                               ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
                               : isBiddingOpen
-                              ? 'bg-[#14532D] text-white'
+                              ? 'bg-[#CCFF00] text-[#0A0A0A]'
                               : 'bg-sky-500/20 text-sky-300 border border-sky-500/30'
                             : isUpNext
                             ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
@@ -2623,8 +2649,8 @@ export default function BuyerLiveRoom({
                               ? 'Bidding Live'
                               : 'Showcasing'
                             : isUpNext
-                            ? 'Up Next'
-                            : 'Upcoming'}
+                            ? 'Up Next • Locked'
+                            : 'Queue • View Only'}
                         </span>
                       )}
                     </div>
@@ -2703,7 +2729,7 @@ export default function BuyerLiveRoom({
                         imageUrl: featuredItem.imageUrl,
                       });
                     }}
-                    className="w-full py-3.5 px-6 rounded-full bg-[#14532D] hover:bg-[#0A0A0A] active:scale-95 text-white font-black text-xs uppercase tracking-wider transition-all cursor-pointer shadow-lg flex items-center justify-center gap-2"
+                    className="w-full py-3.5 px-6 rounded-full bg-[#8941FF] hover:bg-[#0A0A0A] active:scale-95 text-white font-black text-xs uppercase tracking-wider transition-all cursor-pointer shadow-lg flex items-center justify-center gap-2"
                   >
                     <span>Proceed to Escrow Checkout Now</span>
                     <span className="material-symbols-outlined text-[16px]">arrow_forward</span>

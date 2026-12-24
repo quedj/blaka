@@ -13,6 +13,7 @@ import {
   FileText
 } from 'lucide-react';
 import { ScanResultData } from '../types';
+import { getAuthHeaders, resolveApiUrl } from '../services/apiClient';
 
 export type ScannerMode = 'Collectibles' | 'Clearout';
 export type InputTab = 'image' | 'scraper';
@@ -28,9 +29,10 @@ export async function analyzeImage(
   description: string,
   mode: ScannerMode
 ): Promise<ScanResultData> {
-  const response = await fetch('/api/scanner/analyze', {
+  const authHeaders = await getAuthHeaders();
+  const response = await fetch(resolveApiUrl('/api/scanner/analyze'), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeaders },
     body: JSON.stringify({
       image,
       description: description.trim(),

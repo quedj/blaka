@@ -1,4 +1,4 @@
-import { getAuthHeaders } from './apiClient';
+import { getAuthHeaders, resolveApiUrl } from './apiClient';
 
 export interface R2UploadResult {
   ok: boolean;
@@ -77,7 +77,7 @@ export async function uploadDataUrlToR2(
     }
 
     const authHeaders = await getAuthHeaders();
-    const res = await fetch('/api/uploads/r2', {
+    const res = await fetch(resolveApiUrl('/api/uploads/r2'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import AgoraRTC, {
   IAgoraRTCClient,
   ICameraVideoTrack,
@@ -171,7 +171,7 @@ export default function SellerLiveStream({
       timer = setInterval(() => {
         setCountdownRemaining((prev) => {
           if (prev === null || prev <= 1) {
-            showToast('🚀 Countdown finished! Stream is LIVE!', 'celebration');
+            showToast('ðŸš€ Countdown finished! Stream is LIVE!', 'celebration');
             liveSync.broadcast({
               type: 'SELLER_COUNTDOWN_ALERT',
               payload: {
@@ -205,7 +205,7 @@ export default function SellerLiveStream({
   const handleStartCountdown = (seconds: number) => {
     setCountdownRemaining(seconds);
     setShowCountdownModal(false);
-    showToast(`🔔 ${seconds}s countdown started & notification sent to shoppers!`, 'notifications_active');
+    showToast(`ðŸ”” ${seconds}s countdown started & notification sent to shoppers!`, 'notifications_active');
     liveSync.broadcast({
       type: 'SELLER_COUNTDOWN_ALERT',
       payload: {
@@ -237,7 +237,7 @@ export default function SellerLiveStream({
         setAuctionTimer((prev) => {
           if (prev <= 1) {
             setIsTimerRunning(false);
-            showToast('⏰ Countdown finished! Gavel sold or reset timer to continue bidding.', 'timer');
+            showToast('â° Countdown finished! Gavel sold or reset timer to continue bidding.', 'timer');
             return 0;
           }
           return prev - 1;
@@ -487,12 +487,12 @@ export default function SellerLiveStream({
             id: `bid-${Date.now()}`,
             userId: `buyer-${Date.now()}`,
             username: event.payload.bidder,
-            text: `🔨 Placed bid of R ${event.payload.amount.toLocaleString()}!`,
+            text: `ðŸ”¨ Placed bid of R ${event.payload.amount.toLocaleString()}!`,
             timestamp: event.payload.timestamp || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             isBid: true,
           },
         ]);
-        showToast(`⚡ Real-time bid: R ${event.payload.amount.toLocaleString()} by ${formatAtHandle(event.payload.bidder)}!`, 'gavel');
+        showToast(`âš¡ Real-time bid: R ${event.payload.amount.toLocaleString()} by ${formatAtHandle(event.payload.bidder)}!`, 'gavel');
       }
     });
 
@@ -646,8 +646,8 @@ export default function SellerLiveStream({
         userId: 'host',
         username: 'AUCTIONEER',
         text: isSellOnly
-          ? `🛍️ Buy Now OPEN for "${currentItem.title}" at R ${currentBid.toLocaleString()}!`
-          : `⚡ Auction STARTED for "${currentItem.title}"! Starting at R ${currentBid.toLocaleString()} (${seconds}s on the clock). Place your bids!`,
+          ? `ðŸ›ï¸ Buy Now OPEN for "${currentItem.title}" at R ${currentBid.toLocaleString()}!`
+          : `âš¡ Auction STARTED for "${currentItem.title}"! Starting at R ${currentBid.toLocaleString()} (${seconds}s on the clock). Place your bids!`,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         isSystem: true,
         userColor: 'bg-emerald-600 text-white',
@@ -686,7 +686,7 @@ export default function SellerLiveStream({
         id: `reset-${Date.now()}`,
         userId: 'host',
         username: 'HOST NOTICE',
-        text: `⏱️ Auction timer reset to ${seconds}s! "${defaultReason}". Keep bidding!`,
+        text: `â±ï¸ Auction timer reset to ${seconds}s! "${defaultReason}". Keep bidding!`,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         isSystem: true,
         userColor: 'bg-amber-500 text-black',
@@ -725,7 +725,7 @@ export default function SellerLiveStream({
         id: `next-${Date.now()}`,
         userId: 'host',
         username: 'UP NEXT',
-        text: `⏭️ Coming up next in this stream: "${item.title}" (R ${item.price.toLocaleString()})`,
+        text: `â­ï¸ Coming up next in this stream: "${item.title}" (R ${item.price.toLocaleString()})`,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         isSystem: true,
         userColor: 'bg-amber-500 text-black',
@@ -748,7 +748,7 @@ export default function SellerLiveStream({
     handleSelectSpecificItem(inventory[nextIdx], nextIdx);
   };
 
-  // Select Specific Item from catalog to Showcase on Camera (buyers see Awaiting Next Item • Host Showcasing)
+  // Select Specific Item from catalog to Showcase on Camera (buyers see Awaiting Next Item â€¢ Host Showcasing)
   const handleSelectSpecificItem = (item: InventoryItem, idx: number) => {
     const upcomingAfterThis = resolveNextItem(
       item.id,
@@ -803,8 +803,8 @@ export default function SellerLiveStream({
       userId: 'host',
       username: 'HOST ANNOUNCEMENT',
       text: isSellOnly
-        ? `✨ Now showcasing fixed-price item: "${item.title}" (R ${item.price.toLocaleString()}). Host will open Buy Now once ready!`
-        : `✨ Now showcasing: "${item.title}" (Starting bid R ${item.price.toLocaleString()}). Host is presenting the item — auction starts when ready!`,
+        ? `âœ¨ Now showcasing fixed-price item: "${item.title}" (R ${item.price.toLocaleString()}). Host will open Buy Now once ready!`
+        : `âœ¨ Now showcasing: "${item.title}" (Starting bid R ${item.price.toLocaleString()}). Host is presenting the item â€” auction starts when ready!`,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       isSystem: true,
       userColor: isSellOnly ? 'bg-emerald-600 text-white' : 'bg-purple-600 text-white',
@@ -889,15 +889,15 @@ export default function SellerLiveStream({
       userId: 'host',
       username: 'ORDER DISPATCH',
       text: isSellOnly
-        ? `🎉 Sold via Instant Buy Now! ${currentItem.title} purchased for R ${currentBid.toLocaleString()}. Escrow checkout ready.`
-        : `🔨 GAVEL DROPPED — SOLD! Congratulations to ${winningBuyerHandle} for winning "${currentItem.title}" at R ${currentBid.toLocaleString()}!`,
+        ? `ðŸŽ‰ Sold via Instant Buy Now! ${currentItem.title} purchased for R ${currentBid.toLocaleString()}. Escrow checkout ready.`
+        : `ðŸ”¨ GAVEL DROPPED â€” SOLD! Congratulations to ${winningBuyerHandle} for winning "${currentItem.title}" at R ${currentBid.toLocaleString()}!`,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       isSystem: true,
       isWin: true,
     };
     setChatLog((prev) => [...prev, soldMsg]);
     showToast(
-      isSellOnly ? 'Item purchased via instant checkout!' : 'Gavel dropped — Item sold! Stream continues: feature next item when ready.',
+      isSellOnly ? 'Item purchased via instant checkout!' : 'Gavel dropped â€” Item sold! Stream continues: feature next item when ready.',
       'gavel'
     );
   };
@@ -921,12 +921,12 @@ export default function SellerLiveStream({
         id: `boost-${Date.now()}`,
         userId: 'system-boost',
         username: 'COMMUNITY HYPE',
-        text: `🚀 Host launched Community Boost! Stream visibility boosted on Discovery Feed.`,
+        text: `ðŸš€ Host launched Community Boost! Stream visibility boosted on Discovery Feed.`,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         isSystem: true,
       },
     ]);
-    showToast('🚀 Community Boost active! Feed visibility increased.', 'rocket_launch');
+    showToast('ðŸš€ Community Boost active! Feed visibility increased.', 'rocket_launch');
   };
 
   return (
@@ -936,7 +936,7 @@ export default function SellerLiveStream({
         <div className="flex items-center gap-1.5 bg-black/75 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/10 text-[11px] shadow-md">
           <span className="w-2 h-2 rounded-full bg-red-600 animate-pulse" />
           <span className="font-black uppercase tracking-wider text-white">LIVE</span>
-          <span className="text-neutral-500">•</span>
+          <span className="text-neutral-500">â€¢</span>
           <span className="font-bold text-neutral-300">{viewerCount} Viewers</span>
         </div>
 
@@ -958,7 +958,7 @@ export default function SellerLiveStream({
             className="inline-flex items-center gap-1 bg-neutral-900/80 hover:bg-neutral-800 active:scale-95 backdrop-blur-md px-2.5 py-1 rounded-full text-white text-[11px] font-bold border border-white/20 cursor-pointer transition-all shadow-md"
             title="Ask viewers to boost stream visibility"
           >
-            <span>🚀 Boost ({communityBoostCount})</span>
+            <span>ðŸš€ Boost ({communityBoostCount})</span>
           </button>
 
           {/* End Stream Button */}
@@ -990,7 +990,7 @@ export default function SellerLiveStream({
         {countdownRemaining !== null && (
           <div className="absolute top-14 inset-x-4 max-w-xs mx-auto z-20 bg-black/85 backdrop-blur-md border border-amber-500/50 rounded-2xl p-3 text-center shadow-2xl animate-pulse">
             <span className="text-[10px] font-black uppercase text-amber-400 tracking-wider block">
-              Pre-Show Countdown • Followers Notified
+              Pre-Show Countdown â€¢ Followers Notified
             </span>
             <div className="text-3xl font-black font-mono text-white mt-0.5">
               00:{countdownRemaining.toString().padStart(2, '0')}
@@ -1125,7 +1125,7 @@ export default function SellerLiveStream({
                 c.isWin
                   ? 'bg-amber-500 text-black font-extrabold'
                   : c.isSystem
-                  ? 'bg-[#14532D]/80 text-white font-bold'
+                  ? 'bg-[#8941FF]/80 text-white font-bold'
                   : 'bg-black/55 text-white border border-white/10'
               }`}
             >
@@ -1153,12 +1153,12 @@ export default function SellerLiveStream({
                 ) : !isBiddingOpen && currentItem.listingType === 'auction' ? (
                   <span className="text-sky-400 flex items-center gap-1 text-[11px]">
                     <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-ping" />
-                    <span>SHOWCASE MODE • PRESENTING ITEM</span>
+                    <span>SHOWCASE MODE â€¢ PRESENTING ITEM</span>
                   </span>
                 ) : (
                   <span className="text-red-400 flex items-center gap-1 text-[11px]">
                     <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-                    <span>BIDDING ACTIVE • ⏱️ {auctionTimer}s</span>
+                    <span>BIDDING ACTIVE â€¢ â±ï¸ {auctionTimer}s</span>
                   </span>
                 )}
               </div>
@@ -1218,7 +1218,7 @@ export default function SellerLiveStream({
                       Up Next (Visible in Stream Shop)
                     </span>
                     <p className="text-[11px] font-bold text-white truncate max-w-[155px] mt-0.5">
-                      {nextUpItem.title} • R {nextUpItem.price.toLocaleString()}
+                      {nextUpItem.title} â€¢ R {nextUpItem.price.toLocaleString()}
                     </p>
                   </div>
                 </div>
@@ -1323,7 +1323,7 @@ export default function SellerLiveStream({
                 {/* Mark as Sold / Gavel Dropped */}
                 <button
                   onClick={handleMarkAsSold}
-                  className="py-2.5 px-3 bg-[#14532D] hover:bg-[#e04e18] active:scale-95 text-white font-black text-[11px] uppercase tracking-wider rounded-xl shadow-md transition-all cursor-pointer flex items-center justify-center gap-1"
+                  className="py-2.5 px-3 bg-[#8941FF] hover:bg-[#e04e18] active:scale-95 text-white font-black text-[11px] uppercase tracking-wider rounded-xl shadow-md transition-all cursor-pointer flex items-center justify-center gap-1"
                 >
                   <span className="material-symbols-outlined text-[15px]">gavel</span>
                   <span>Gavel Sold</span>
@@ -1401,7 +1401,7 @@ export default function SellerLiveStream({
                 onClick={() => setShowResetTimerModal(false)}
                 className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-neutral-400 hover:text-white flex items-center justify-center cursor-pointer"
               >
-                ✕
+                âœ•
               </button>
             </div>
 
@@ -1414,7 +1414,7 @@ export default function SellerLiveStream({
                 onClick={() => handleResetTimer(60, 'Looking for fairer bids on this grail')}
                 className="w-full py-2.5 px-3 bg-neutral-800 hover:bg-neutral-700 rounded-xl text-left text-xs font-bold flex items-center justify-between border border-white/10 cursor-pointer"
               >
-                <span>🔄 Reset to 60 Seconds ("Price too low")</span>
+                <span>ðŸ”„ Reset to 60 Seconds ("Price too low")</span>
                 <span className="font-mono text-amber-400 font-bold">60s</span>
               </button>
 
@@ -1422,7 +1422,7 @@ export default function SellerLiveStream({
                 onClick={() => handleResetTimer(30, 'Final 30-second call for bids')}
                 className="w-full py-2.5 px-3 bg-neutral-800 hover:bg-neutral-700 rounded-xl text-left text-xs font-bold flex items-center justify-between border border-white/10 cursor-pointer"
               >
-                <span>⚡ +30 Seconds Quick Extension</span>
+                <span>âš¡ +30 Seconds Quick Extension</span>
                 <span className="font-mono text-amber-400 font-bold">+30s</span>
               </button>
 
@@ -1430,7 +1430,7 @@ export default function SellerLiveStream({
                 onClick={() => handleResetTimer(90, 'Bidding war extension')}
                 className="w-full py-2.5 px-3 bg-neutral-800 hover:bg-neutral-700 rounded-xl text-left text-xs font-bold flex items-center justify-between border border-white/10 cursor-pointer"
               >
-                <span>🔥 90 Seconds ("Keep the bids coming")</span>
+                <span>ðŸ”¥ 90 Seconds ("Keep the bids coming")</span>
                 <span className="font-mono text-amber-400 font-bold">90s</span>
               </button>
 
@@ -1438,7 +1438,7 @@ export default function SellerLiveStream({
                 onClick={() => handleResetTimer(120, '2-minute extension for high-value lot')}
                 className="w-full py-2.5 px-3 bg-neutral-800 hover:bg-neutral-700 rounded-xl text-left text-xs font-bold flex items-center justify-between border border-white/10 cursor-pointer"
               >
-                <span>🏆 2-Minute Full Extension</span>
+                <span>ðŸ† 2-Minute Full Extension</span>
                 <span className="font-mono text-amber-400 font-bold">120s</span>
               </button>
             </div>
@@ -1468,7 +1468,7 @@ export default function SellerLiveStream({
                 onClick={() => setShowCatalogDrawer(false)}
                 className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-neutral-400 hover:text-white flex items-center justify-center cursor-pointer"
               >
-                ✕
+                âœ•
               </button>
             </div>
 
@@ -1531,7 +1531,7 @@ export default function SellerLiveStream({
                                   : 'bg-white/10 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30'
                               }`}
                             >
-                              {isNextLot ? 'Up Next ✓' : 'Set Next'}
+                              {isNextLot ? 'Up Next âœ“' : 'Set Next'}
                             </button>
                             <button
                               type="button"
@@ -1570,7 +1570,7 @@ export default function SellerLiveStream({
                 onClick={() => setShowRaidModal(false)}
                 className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-neutral-400 hover:text-white flex items-center justify-center cursor-pointer"
               >
-                ✕
+                âœ•
               </button>
             </div>
 

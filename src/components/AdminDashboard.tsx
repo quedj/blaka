@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+﻿import React, { useState, useEffect, useMemo } from 'react';
 import { PlatformUser, LiveStream, FlaggedChatMessage, CounterfeitReviewItem, AdminDispute, CurrentUser } from '../types';
 import { MACRO_CATEGORIES } from '../services/mockBackend';
 import {
@@ -290,7 +290,7 @@ export default function AdminDashboard({
     }
   }, [activeTab]);
 
-  // Seller Applications & Operations State (No mock data — sourced from real DB / session)
+  // Seller Applications & Operations State (No mock data â€” sourced from real DB / session)
   const [sellerApplications, setSellerApplications] = useState<SellerApplication[]>([]);
 
   const [gatedCategories, setGatedCategories] = useState<{
@@ -379,16 +379,16 @@ export default function AdminDashboard({
             experience: [
               app.storeBio || app.experience,
               app.bankName
-                ? `${app.bankName} (••••${app.accountNumberLast4 || '0000'})`
+                ? `${app.bankName} (â€¢â€¢â€¢â€¢${app.accountNumberLast4 || '0000'})`
                 : '',
             ]
               .filter(Boolean)
-              .join(' · '),
+              .join(' Â· '),
             returnAddress: [app.returnStreet, app.returnCity, app.returnPostal]
               .filter(Boolean)
               .join(', '),
             phone: app.contactPhone || u.phone || '',
-            idNumber: app.idNumberLast4 ? `•••• •••• ${app.idNumberLast4}` : 'Submitted',
+            idNumber: app.idNumberLast4 ? `â€¢â€¢â€¢â€¢ â€¢â€¢â€¢â€¢ ${app.idNumberLast4}` : 'Submitted',
             idDocumentUrl: app.idDocumentUrl || '',
             inventoryPhotoUrl: u.avatar || '',
             status: mappedStatus,
@@ -430,7 +430,7 @@ export default function AdminDashboard({
         ...(au || {}),
         name: au?.name || p?.full_name || p?.name || u.name,
         handle: au?.handle || p?.handle || u.handle,
-        email: au?.email || c?.email || p?.email || u.email || '—',
+        email: au?.email || c?.email || p?.email || u.email || 'â€”',
         phone: au?.phone || c?.phone || c?.phone_number || p?.phone || u.phone || '',
         role: resolvedRole,
         status: resolvedStatus,
@@ -454,7 +454,7 @@ export default function AdminDashboard({
       byId.set(au.id, {
         ...au,
         name: au.name || p?.full_name || p?.name || 'User',
-        email: au.email || c?.email || p?.email || '—',
+        email: au.email || c?.email || p?.email || 'â€”',
         phone: au.phone || c?.phone || c?.phone_number || p?.phone || '',
         status: (p?.account_status || au.status || 'Active') as PlatformUser['status'],
         warningStrikes: typeof p?.warning_strikes === 'number' ? p.warning_strikes : au.warningStrikes,
@@ -470,7 +470,7 @@ export default function AdminDashboard({
         id: p.id,
         name: p.full_name || p.name || 'User',
         handle: handleRaw.startsWith('@') ? handleRaw : `@${handleRaw}`,
-        email: c?.email || p.email || '—',
+        email: c?.email || p.email || 'â€”',
         phone: c?.phone || c?.phone_number || p.phone || '',
         role:
           p.role === 'admin'
@@ -520,7 +520,7 @@ export default function AdminDashboard({
   const platformRevenueZAR = Math.round(platformGMVZAR * 0.05);
   const releasedOrdersCount = ordersData.filter((o) => o.status === 'DELIVERED_RELEASED').length;
   const escrowClearancePct =
-    ordersData.length > 0 ? `${Math.round((releasedOrdersCount / ordersData.length) * 100)}%` : '—';
+    ordersData.length > 0 ? `${Math.round((releasedOrdersCount / ordersData.length) * 100)}%` : 'â€”';
   const pendingAppsCount = sellerApplications.filter((a) => a.status === 'Pending Review').length;
   const pendingDisputesCount = disputes.filter(
     (d) => d.status.includes('Pending') || d.status === 'Under Mediation'
@@ -559,7 +559,7 @@ export default function AdminDashboard({
       prev.map((app) => (app.id === appId ? { ...app, status: 'Approved' } : app))
     );
     const emailNote = res.data?.emailSent
-      ? ' — approval email delivered via Brevo'
+      ? ' â€” approval email delivered via Brevo'
       : res.data?.emailError
       ? ` (Brevo notice: ${res.data.emailError})`
       : '';
@@ -774,7 +774,7 @@ export default function AdminDashboard({
   }, [chartWindow, ordersData]);
 
   return (
-    <div className="min-h-full bg-[#F7F8FA] text-[#0D0F14] flex flex-col lg:flex-row antialiased selection:bg-[#0A0A0A] selection:text-[#7CE84E]">
+    <div className="min-h-full bg-[#F7F8FA] text-[#0D0F14] flex flex-col lg:flex-row antialiased selection:bg-[#0A0A0A] selection:text-[#CCFF00]">
       {/* ========================================================= */}
       {/* LEFT SIDEBAR NAVIGATION (Admin 2 Categorized Sidebar in Blaka Theme) */}
       {/* ========================================================= */}
@@ -826,7 +826,7 @@ export default function AdminDashboard({
               { id: 'moderation' as AdminTab, label: 'Moderation', icon: 'shield' },
               { id: 'escrow-disputes' as AdminTab, label: `Disputes (${disputes.length})`, icon: 'gavel' },
               { id: 'platform-health' as AdminTab, label: 'Health', icon: 'health_and_safety' },
-              { id: 'neon-infra' as AdminTab, label: 'Neon · R2 · Brevo', icon: 'database' },
+              { id: 'neon-infra' as AdminTab, label: 'Neon Â· R2 Â· Brevo', icon: 'database' },
               { id: 'categories' as AdminTab, label: '6 Pillars', icon: 'category' },
             ].map((item) => (
               <button
@@ -835,7 +835,7 @@ export default function AdminDashboard({
                 onClick={() => setActiveTab(item.id)}
                 className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                   activeTab === item.id
-                    ? 'bg-[#FFF1F0] text-[#14532D]'
+                    ? 'bg-[#FFF1F0] text-[#8941FF]'
                     : 'bg-neutral-50 text-neutral-600'
                 }`}
               >
@@ -865,7 +865,7 @@ export default function AdminDashboard({
                     onClick={() => setActiveTab(item.id)}
                     className={`w-full px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between transition-colors cursor-pointer ${
                       activeTab === item.id
-                        ? 'bg-[#FFF1F0] text-[#14532D]'
+                        ? 'bg-[#FFF1F0] text-[#8941FF]'
                         : 'text-neutral-600 hover:text-[#0D0F14] hover:bg-neutral-50'
                     }`}
                   >
@@ -897,7 +897,7 @@ export default function AdminDashboard({
                     onClick={() => setActiveTab(item.id)}
                     className={`w-full px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between transition-colors cursor-pointer ${
                       activeTab === item.id
-                        ? 'bg-[#FFF1F0] text-[#14532D]'
+                        ? 'bg-[#FFF1F0] text-[#8941FF]'
                         : 'text-neutral-600 hover:text-[#0D0F14] hover:bg-neutral-50'
                     }`}
                   >
@@ -923,19 +923,19 @@ export default function AdminDashboard({
                   onClick={() => setActiveTab('neon-infra')}
                   className={`w-full px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer ${
                     activeTab === 'neon-infra'
-                      ? 'bg-[#FFF1F0] text-[#14532D]'
+                      ? 'bg-[#FFF1F0] text-[#8941FF]'
                       : 'text-neutral-600 hover:text-[#0D0F14] hover:bg-neutral-50'
                   }`}
                 >
                   <span className="material-symbols-outlined text-[18px]">database</span>
-                  <span>Neon DB · R2 · Brevo</span>
+                  <span>Neon DB Â· R2 Â· Brevo</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab('footer-cms')}
                   className={`w-full px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer ${
                     activeTab === 'footer-cms'
-                      ? 'bg-[#FFF1F0] text-[#14532D]'
+                      ? 'bg-[#FFF1F0] text-[#8941FF]'
                       : 'text-neutral-600 hover:text-[#0D0F14] hover:bg-neutral-50'
                   }`}
                 >
@@ -947,7 +947,7 @@ export default function AdminDashboard({
                   onClick={() => setActiveTab('ai-agents')}
                   className={`w-full px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer ${
                     activeTab === 'ai-agents'
-                      ? 'bg-[#FFF1F0] text-[#14532D]'
+                      ? 'bg-[#FFF1F0] text-[#8941FF]'
                       : 'text-neutral-600 hover:text-[#0D0F14] hover:bg-neutral-50'
                   }`}
                 >
@@ -959,7 +959,7 @@ export default function AdminDashboard({
                   onClick={() => setActiveTab('admin-profile')}
                   className={`w-full px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer ${
                     activeTab === 'admin-profile'
-                      ? 'bg-[#FFF1F0] text-[#14532D]'
+                      ? 'bg-[#FFF1F0] text-[#8941FF]'
                       : 'text-neutral-600 hover:text-[#0D0F14] hover:bg-neutral-50'
                   }`}
                 >
@@ -1122,9 +1122,9 @@ export default function AdminDashboard({
                   <button
                     type="button"
                     onClick={() => setActiveTab('neon-infra')}
-                    className="px-3.5 py-2 rounded-xl bg-[#14532D] hover:bg-[#0A0A0A] text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+                    className="px-3.5 py-2 rounded-xl bg-[#8941FF] hover:bg-[#0A0A0A] text-white text-xs font-bold cursor-pointer whitespace-nowrap"
                   >
-                    Neon · R2 · Brevo
+                    Neon Â· R2 Â· Brevo
                   </button>
                 </div>
               </div>
@@ -1156,7 +1156,7 @@ export default function AdminDashboard({
                   {
                     label: 'Registered Accounts',
                     value: totalUsersCount.toLocaleString(),
-                    delta: `${sellersCount} Sellers · ${buyersCount} Buyers`,
+                    delta: `${sellersCount} Sellers Â· ${buyersCount} Buyers`,
                     positive: totalUsersCount > 0,
                     target: 'users' as AdminTab,
                   },
@@ -1206,7 +1206,7 @@ export default function AdminDashboard({
                             <span>Auction GMV</span>
                           </span>
                           <span className="flex items-center gap-1.5">
-                            <span className="w-2.5 h-2.5 rounded-2xs bg-[#14532D]/70 inline-block" />
+                            <span className="w-2.5 h-2.5 rounded-2xs bg-[#8941FF]/70 inline-block" />
                             <span>Escrow Payouts</span>
                           </span>
                         </div>
@@ -1344,7 +1344,7 @@ export default function AdminDashboard({
                       },
                     ].map((insight) => (
                       <div key={insight.title} className="flex items-start gap-3 pb-3 border-b border-neutral-100 last:border-b-0 last:pb-0">
-                        <div className="w-8 h-8 rounded-lg bg-[#FFF1F0] text-[#14532D] flex items-center justify-center shrink-0">
+                        <div className="w-8 h-8 rounded-lg bg-[#FFF1F0] text-[#8941FF] flex items-center justify-center shrink-0">
                           <span className="material-symbols-outlined text-[17px]">{insight.icon}</span>
                         </div>
                         <div className="min-w-0">
@@ -1353,7 +1353,7 @@ export default function AdminDashboard({
                           <button
                             type="button"
                             onClick={insight.onClick}
-                            className="text-[11px] font-bold text-[#14532D] hover:underline mt-0.5 cursor-pointer"
+                            className="text-[11px] font-bold text-[#8941FF] hover:underline mt-0.5 cursor-pointer"
                           >
                             {insight.cta}
                           </button>
@@ -1371,9 +1371,9 @@ export default function AdminDashboard({
                   <button
                     type="button"
                     onClick={() => setActiveTab('orders')}
-                    className="text-xs font-bold text-[#14532D] hover:underline cursor-pointer"
+                    className="text-xs font-bold text-[#8941FF] hover:underline cursor-pointer"
                   >
-                    Manage All Orders →
+                    Manage All Orders â†’
                   </button>
                 </div>
 
@@ -1385,9 +1385,9 @@ export default function AdminDashboard({
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                     {[
                       { label: 'Held in Escrow', count: ordersData.filter((o) => o.status === 'HELD_IN_ESCROW').length, barClass: 'bg-[#0D0F14]' },
-                      { label: 'Shipped / Transit', count: ordersData.filter((o) => o.status === 'SHIPPED').length, barClass: 'bg-[#14532D]' },
+                      { label: 'Shipped / Transit', count: ordersData.filter((o) => o.status === 'SHIPPED').length, barClass: 'bg-[#8941FF]' },
                       { label: 'Released', count: releasedOrdersCount, barClass: 'bg-emerald-600' },
-                      { label: 'Disputed', count: ordersData.filter((o) => o.status === 'DISPUTED').length, barClass: 'bg-[#14532D]' },
+                      { label: 'Disputed', count: ordersData.filter((o) => o.status === 'DISPUTED').length, barClass: 'bg-[#8941FF]' },
                     ].map((item) => {
                       const pct = Math.round((item.count / ordersData.length) * 100);
                       return (
@@ -1444,7 +1444,7 @@ export default function AdminDashboard({
                     {
                       title: 'Full Admin RWR Database Control',
                       detail: 'Read, Write, Update & Remove records across profiles, orders, inventory, and categories.',
-                      metric: `${ordersData.length} Orders · ${inventoryCount} Lots`,
+                      metric: `${ordersData.length} Orders Â· ${inventoryCount} Lots`,
                       actionLabel: 'Open DB Console',
                       onClick: () => setActiveTab('neon-infra'),
                     },
@@ -1486,9 +1486,9 @@ export default function AdminDashboard({
                         <button
                           type="button"
                           onClick={ctrl.onClick}
-                          className="text-[11px] font-bold text-[#14532D] hover:underline cursor-pointer"
+                          className="text-[11px] font-bold text-[#8941FF] hover:underline cursor-pointer"
                         >
-                          {ctrl.actionLabel} →
+                          {ctrl.actionLabel} â†’
                         </button>
                       </div>
                     </div>
@@ -1530,7 +1530,7 @@ export default function AdminDashboard({
                       }}
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
                         usersSubTab === tab.id && activeTab === 'users'
-                          ? 'bg-[#FFF1F0] text-[#14532D]'
+                          ? 'bg-[#FFF1F0] text-[#8941FF]'
                           : 'text-neutral-600 hover:text-[#0D0F14]'
                       }`}
                     >
@@ -1554,7 +1554,7 @@ export default function AdminDashboard({
                         <button
                           type="button"
                           onClick={() => setIsAddUserModalOpen(true)}
-                          className="ml-2 px-2.5 py-1 rounded-lg bg-[#14532D] hover:bg-[#0A0A0A] text-white text-[11px] font-bold cursor-pointer transition-colors"
+                          className="ml-2 px-2.5 py-1 rounded-lg bg-[#8941FF] hover:bg-[#0A0A0A] text-white text-[11px] font-bold cursor-pointer transition-colors"
                         >
                           + Add User
                         </button>
@@ -1602,12 +1602,12 @@ export default function AdminDashboard({
                                   }
                                   className={`w-4.5 h-4.5 rounded-md border flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
                                     checked
-                                      ? 'bg-[#14532D] border-[#14532D] text-white'
+                                      ? 'bg-[#8941FF] border-[#8941FF] text-white'
                                       : 'bg-white border-neutral-300'
                                   }`}
                                   aria-label={`Select ${u.name}`}
                                 >
-                                  {checked && <span className="text-[10px] font-black">✓</span>}
+                                  {checked && <span className="text-[10px] font-black">âœ“</span>}
                                 </button>
 
                                 <SafeAvatar
@@ -1639,13 +1639,13 @@ export default function AdminDashboard({
                                       </span>
                                     ) : null}
                                     {u.sellerApplicationStatus === 'pending_admin_review' && (
-                                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-50 text-[#14532D] border border-orange-200">
+                                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-50 text-[#8941FF] border border-orange-200">
                                         KYC Pending
                                       </span>
                                     )}
                                     {u.sellerApplicationStatus === 'admin_verified' && (
                                       <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                        Admin Verified → Seller Onboarding
+                                        Admin Verified â†’ Seller Onboarding
                                       </span>
                                     )}
                                     {u.sellerApplicationStatus === 'rejected' && (
@@ -1660,8 +1660,8 @@ export default function AdminDashboard({
                                     )}
                                   </div>
                                   <div className="text-[11px] text-neutral-500 truncate mt-0.5">
-                                    {u.email} · {u.status} · Strikes: {u.warningStrikes || 0}
-                                    {u.phone ? ` · ${u.phone}` : ''}
+                                    {u.email} Â· {u.status} Â· Strikes: {u.warningStrikes || 0}
+                                    {u.phone ? ` Â· ${u.phone}` : ''}
                                   </div>
                                 </div>
                               </div>
@@ -1731,7 +1731,7 @@ export default function AdminDashboard({
                                     setEditingPhoneUserId(u.id);
                                     setEditingUserName(u.name || '');
                                     setEditingUserHandle(u.handle || '');
-                                    setEditingUserEmail(u.email && u.email !== '—' ? u.email : '');
+                                    setEditingUserEmail(u.email && u.email !== 'â€”' ? u.email : '');
                                     setEditingPhoneValue(u.phone || '');
                                     setEditingUserLocation(u.location || '');
                                     setEditingUserPassword('');
@@ -1745,7 +1745,7 @@ export default function AdminDashboard({
                                 <button
                                   type="button"
                                   onClick={() => onIssueStrike(u.id)}
-                                  className="text-[11px] font-semibold text-[#14532D] hover:underline cursor-pointer"
+                                  className="text-[11px] font-semibold text-[#8941FF] hover:underline cursor-pointer"
                                 >
                                   +1 Strike
                                 </button>
@@ -1754,7 +1754,7 @@ export default function AdminDashboard({
                                 <button
                                   type="button"
                                   onClick={() => setConfirmDeleteUserId(u.id)}
-                                  className="text-[11px] font-semibold text-[#14532D] hover:underline cursor-pointer ml-auto"
+                                  className="text-[11px] font-semibold text-[#8941FF] hover:underline cursor-pointer ml-auto"
                                 >
                                   Remove User
                                 </button>
@@ -1774,7 +1774,7 @@ export default function AdminDashboard({
                                         showToast(res.error || 'Failed to delete user', 'error');
                                       }
                                     }}
-                                    className="px-2 py-0.5 rounded bg-[#14532D] text-white text-[10px] font-bold cursor-pointer"
+                                    className="px-2 py-0.5 rounded bg-[#8941FF] text-white text-[10px] font-bold cursor-pointer"
                                   >
                                     Confirm
                                   </button>
@@ -1909,7 +1909,7 @@ export default function AdminDashboard({
                           onClick={() => setUserPage((p) => Math.max(1, p - 1))}
                           className="w-8 h-8 rounded-lg border border-neutral-200 flex items-center justify-center text-neutral-600 disabled:opacity-40 cursor-pointer"
                         >
-                          ‹
+                          â€¹
                         </button>
                         {Array.from({ length: totalUserPages }, (_, idx) => idx + 1).map((pageNum) => (
                           <button
@@ -1918,7 +1918,7 @@ export default function AdminDashboard({
                             onClick={() => setUserPage(pageNum)}
                             className={`w-8 h-8 rounded-lg font-mono text-xs font-bold cursor-pointer ${
                               pageNum === userPage
-                                ? 'bg-[#14532D] text-white shadow-2xs'
+                                ? 'bg-[#8941FF] text-white shadow-2xs'
                                 : 'text-neutral-600 hover:bg-neutral-100'
                             }`}
                           >
@@ -1931,7 +1931,7 @@ export default function AdminDashboard({
                           onClick={() => setUserPage((p) => Math.min(totalUserPages, p + 1))}
                           className="w-8 h-8 rounded-lg border border-neutral-200 flex items-center justify-center text-neutral-600 disabled:opacity-40 cursor-pointer"
                         >
-                          ›
+                          â€º
                         </button>
                       </div>
                     </div>
@@ -1978,8 +1978,8 @@ export default function AdminDashboard({
                                   <span className="text-neutral-400 font-mono text-[11px]">{ev.time}</span>
                                 </div>
                                 <p className="text-[11px] text-neutral-600 mt-0.5">{ev.summary}</p>
-                                <span className="text-[10px] font-bold text-[#14532D] mt-0.5 block">
-                                  {ev.badge} · {ev.handle}
+                                <span className="text-[10px] font-bold text-[#8941FF] mt-0.5 block">
+                                  {ev.badge} Â· {ev.handle}
                                 </span>
                               </div>
                             </div>
@@ -2020,7 +2020,7 @@ export default function AdminDashboard({
                           </h4>
                           <p className="text-xs font-bold text-neutral-800 mt-0.5">{app.storeName}</p>
                           <span className="text-[11px] text-neutral-500 block mt-0.5">
-                            {app.category} · {app.appliedDate}
+                            {app.category} Â· {app.appliedDate}
                           </span>
                         </div>
                         <span
@@ -2028,8 +2028,8 @@ export default function AdminDashboard({
                             app.status === 'Approved'
                               ? 'text-emerald-600'
                               : app.status === 'Rejected'
-                              ? 'text-[#14532D]'
-                              : 'text-[#14532D]'
+                              ? 'text-[#8941FF]'
+                              : 'text-[#8941FF]'
                           }`}
                         >
                           {app.status}
@@ -2039,7 +2039,7 @@ export default function AdminDashboard({
                       <div className="p-3 bg-[#F7F8FA] rounded-xl text-xs space-y-1 text-neutral-700">
                         <p>{app.experience}</p>
                         <p className="font-mono text-[11px] text-neutral-500">
-                          {app.returnAddress} · {app.phone}
+                          {app.returnAddress} Â· {app.phone}
                         </p>
                       </div>
 
@@ -2115,7 +2115,7 @@ export default function AdminDashboard({
                               <td className="p-4">
                                 <span className="font-bold text-[#0D0F14] block">{seller.name}</span>
                                 <span className="font-mono text-[11px] text-neutral-400">
-                                  @{handleKey} · {seller.location}
+                                  @{handleKey} Â· {seller.location}
                                 </span>
                               </td>
                               {(['luxuryBags', 'wholesalePallets', 'vaultGrails'] as const).map((key) => (
@@ -2159,7 +2159,7 @@ export default function AdminDashboard({
                         <div className="flex items-center gap-2 text-xs">
                           <span className="font-black text-[#0D0F14]">@{apl.username}</span>
                           <span className="text-neutral-400 font-mono">{apl.date}</span>
-                          <span className="font-bold text-[#14532D]">{apl.status}</span>
+                          <span className="font-bold text-[#8941FF]">{apl.status}</span>
                         </div>
                         <p className="text-xs text-neutral-500">Strike: {apl.originalStrikeReason}</p>
                         <p className="text-xs text-[#0D0F14] italic">"{apl.appealReason}"</p>
@@ -2217,7 +2217,7 @@ export default function AdminDashboard({
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 text-xs">
                           <h4 className="font-black text-[#0D0F14] truncate">{stream.creatorHandle}</h4>
-                          <span className="text-[#14532D] font-bold">{stream.isLive ? '● LIVE' : 'Offline'}</span>
+                          <span className="text-[#8941FF] font-bold">{stream.isLive ? 'â— LIVE' : 'Offline'}</span>
                         </div>
                         <p className="text-xs text-neutral-600 truncate">{stream.currentItem.title}</p>
                         <span className="text-[11px] font-mono tabular-nums text-neutral-400">
@@ -2239,10 +2239,10 @@ export default function AdminDashboard({
                             key={mod}
                             type="button"
                             onClick={() => handleRemoveModerator(stream.id, mod)}
-                            className="px-2 py-0.5 rounded-lg bg-white border border-neutral-200 text-neutral-700 font-mono text-[11px] hover:border-[#14532D] cursor-pointer"
+                            className="px-2 py-0.5 rounded-lg bg-white border border-neutral-200 text-neutral-700 font-mono text-[11px] hover:border-[#8941FF] cursor-pointer"
                             title="Remove moderator"
                           >
-                            @{mod} ×
+                            @{mod} Ã—
                           </button>
                         ))}
                       </div>
@@ -2280,7 +2280,7 @@ export default function AdminDashboard({
                       <button
                         type="button"
                         onClick={() => onForceEndStream(stream.id)}
-                        className="px-3.5 py-1.5 bg-[#14532D] hover:bg-[#0A0A0A] text-white text-xs font-bold rounded-xl cursor-pointer"
+                        className="px-3.5 py-1.5 bg-[#8941FF] hover:bg-[#0A0A0A] text-white text-xs font-bold rounded-xl cursor-pointer"
                       >
                         Force End Stream
                       </button>
@@ -2293,7 +2293,7 @@ export default function AdminDashboard({
               <div className="bg-white rounded-2xl border border-neutral-200/80 shadow-2xs overflow-hidden divide-y divide-neutral-100">
                 <div className="p-4 flex items-center justify-between">
                   <h3 className="text-sm font-black text-[#0D0F14]">High-Value Authentication Queue</h3>
-                  <span className="text-xs font-mono text-[#14532D] font-bold">
+                  <span className="text-xs font-mono text-[#8941FF] font-bold">
                     {counterfeitQueue.filter((c) => c.status === 'Pending Review').length} Pending
                   </span>
                 </div>
@@ -2311,7 +2311,7 @@ export default function AdminDashboard({
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 text-xs">
                           <h4 className="font-bold text-[#0D0F14] truncate">{item.lotTitle}</h4>
-                          <span className="font-bold text-[#14532D]">{item.riskScore}</span>
+                          <span className="font-bold text-[#8941FF]">{item.riskScore}</span>
                         </div>
                         <p className="text-xs text-neutral-500 truncate">{item.flaggedNotes}</p>
                         <span className="text-xs font-mono tabular-nums font-bold text-[#0D0F14]">
@@ -2331,7 +2331,7 @@ export default function AdminDashboard({
                         <button
                           type="button"
                           onClick={() => handleRejectCounterfeitItem(item.id)}
-                          className="px-3 py-1.5 bg-[#14532D] text-white text-xs font-bold rounded-xl cursor-pointer"
+                          className="px-3 py-1.5 bg-[#8941FF] text-white text-xs font-bold rounded-xl cursor-pointer"
                         >
                           Delist
                         </button>
@@ -2355,8 +2355,8 @@ export default function AdminDashboard({
                   >
                     <div>
                       <div className="text-xs font-bold text-[#0D0F14]">
-                        @{msg.username} <span className="text-neutral-400">in {msg.streamerName}</span> ·{' '}
-                        <span className="text-[#14532D]">{msg.flagReason}</span>
+                        @{msg.username} <span className="text-neutral-400">in {msg.streamerName}</span> Â·{' '}
+                        <span className="text-[#8941FF]">{msg.flagReason}</span>
                       </div>
                       <p className="text-xs font-mono text-neutral-700 mt-1">"{msg.text}"</p>
                     </div>
@@ -2371,7 +2371,7 @@ export default function AdminDashboard({
                       <button
                         type="button"
                         onClick={() => handleWarnUser(msg.username, msg.id)}
-                        className="px-3 py-1.5 bg-[#14532D] text-white text-xs font-bold rounded-xl cursor-pointer"
+                        className="px-3 py-1.5 bg-[#8941FF] text-white text-xs font-bold rounded-xl cursor-pointer"
                       >
                         Issue Strike
                       </button>
@@ -2434,14 +2434,14 @@ export default function AdminDashboard({
                                 <span className="font-mono font-black text-[#0D0F14]">
                                   {ord.order_number || ord.id}
                                 </span>
-                                <span className="text-neutral-300">·</span>
-                                <span className="font-bold text-[#14532D]">{ord.item_title || 'Marketplace Lot'}</span>
+                                <span className="text-neutral-300">Â·</span>
+                                <span className="font-bold text-[#8941FF]">{ord.item_title || 'Marketplace Lot'}</span>
                               </div>
                               <div className="text-[11px] text-neutral-500">
-                                Buyer: <span className="font-mono">{ord.buyer_handle || ord.buyer_id || '—'}</span> ·
-                                Seller: <span className="font-mono">{ord.seller_handle || ord.seller_id || '—'}</span> ·
+                                Buyer: <span className="font-mono">{ord.buyer_handle || ord.buyer_id || 'â€”'}</span> Â·
+                                Seller: <span className="font-mono">{ord.seller_handle || ord.seller_id || 'â€”'}</span> Â·
                                 Carrier: {ord.courier_method || ord.carrier || 'PUDO'}
-                                {ord.tracking_number ? ` · Track: ${ord.tracking_number}` : ''}
+                                {ord.tracking_number ? ` Â· Track: ${ord.tracking_number}` : ''}
                               </div>
                             </div>
 
@@ -2509,7 +2509,7 @@ export default function AdminDashboard({
                                         showToast(res.error || 'Failed to delete order', 'error');
                                       }
                                     }}
-                                    className="px-2 py-1 rounded bg-[#14532D] text-white text-[11px] font-bold cursor-pointer"
+                                    className="px-2 py-1 rounded bg-[#8941FF] text-white text-[11px] font-bold cursor-pointer"
                                   >
                                     Confirm
                                   </button>
@@ -2593,8 +2593,8 @@ export default function AdminDashboard({
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 text-xs">
                         <span className="font-mono font-black text-[#0D0F14]">{disp.transactionId}</span>
-                        <span className="text-neutral-300">·</span>
-                        <span className="font-bold text-[#14532D]">{disp.status}</span>
+                        <span className="text-neutral-300">Â·</span>
+                        <span className="font-bold text-[#8941FF]">{disp.status}</span>
                       </div>
                       <h4 className="text-xs font-bold text-[#0D0F14]">
                         Buyer: {disp.buyerName} vs Seller: {disp.sellerName}
@@ -2662,13 +2662,13 @@ export default function AdminDashboard({
                           <span className="font-bold text-[#0D0F14] block">{sh.sellerName}</span>
                           <span className="font-mono text-[11px] text-neutral-400">@{sh.handle}</span>
                         </td>
-                        <td className={`p-4 font-bold ${sh.onTimeScanRate < 80 ? 'text-[#14532D]' : 'text-emerald-600'}`}>
+                        <td className={`p-4 font-bold ${sh.onTimeScanRate < 80 ? 'text-[#8941FF]' : 'text-emerald-600'}`}>
                           {sh.onTimeScanRate}%
                         </td>
-                        <td className={`p-4 font-bold ${sh.refundFreeRate < 97 ? 'text-[#14532D]' : 'text-emerald-600'}`}>
+                        <td className={`p-4 font-bold ${sh.refundFreeRate < 97 ? 'text-[#8941FF]' : 'text-emerald-600'}`}>
                           {sh.refundFreeRate}%
                         </td>
-                        <td className={`p-4 font-bold ${sh.cancellationFreeRate < 99 ? 'text-[#14532D]' : 'text-emerald-600'}`}>
+                        <td className={`p-4 font-bold ${sh.cancellationFreeRate < 99 ? 'text-[#8941FF]' : 'text-emerald-600'}`}>
                           {sh.cancellationFreeRate}%
                         </td>
                         <td className="p-4 font-sans font-bold text-xs">
@@ -2677,8 +2677,8 @@ export default function AdminDashboard({
                               sh.status === 'Good Standing'
                                 ? 'text-emerald-600'
                                 : sh.status === 'Underperformer Flagged'
-                                ? 'text-[#14532D]'
-                                : 'text-[#14532D]'
+                                ? 'text-[#8941FF]'
+                                : 'text-[#8941FF]'
                             }
                           >
                             {sh.status}
@@ -2735,7 +2735,7 @@ export default function AdminDashboard({
                       <div>
                         <div className="flex items-center gap-2 text-xs">
                           <span className="font-bold text-[#0D0F14]">{flag.type}</span>
-                          <span className="font-bold text-[#14532D]">{flag.riskScore}</span>
+                          <span className="font-bold text-[#8941FF]">{flag.riskScore}</span>
                           <span className="font-mono text-neutral-400">{flag.timestamp}</span>
                         </div>
                         <p className="text-xs font-semibold text-neutral-800 mt-0.5">{flag.target}</p>
@@ -2746,7 +2746,7 @@ export default function AdminDashboard({
                           <button
                             type="button"
                             onClick={() => handleAutomatedFlagAction(flag.id, 'Action Taken')}
-                            className="px-3 py-1.5 bg-[#14532D] text-white text-xs font-bold rounded-xl cursor-pointer"
+                            className="px-3 py-1.5 bg-[#8941FF] text-white text-xs font-bold rounded-xl cursor-pointer"
                           >
                             Revert Bids
                           </button>
@@ -2880,7 +2880,7 @@ export default function AdminDashboard({
                         setIsTestingBrevo(false);
                       }
                     }}
-                    className="px-4 py-2.5 rounded-xl bg-[#14532D] hover:bg-[#0A0A0A] disabled:opacity-60 text-white font-bold text-xs cursor-pointer shrink-0"
+                    className="px-4 py-2.5 rounded-xl bg-[#8941FF] hover:bg-[#0A0A0A] disabled:opacity-60 text-white font-bold text-xs cursor-pointer shrink-0"
                   >
                     {isTestingBrevo ? 'Sending...' : 'Send Brevo Test Email'}
                   </button>
@@ -2932,7 +2932,7 @@ export default function AdminDashboard({
                           setIsPushingSchema(false);
                         }
                       }}
-                      className="px-3.5 py-2 rounded-xl bg-[#14532D] hover:bg-[#0A0A0A] disabled:opacity-60 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+                      className="px-3.5 py-2 rounded-xl bg-[#8941FF] hover:bg-[#0A0A0A] disabled:opacity-60 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
                     >
                       {isPushingSchema ? 'Pushing Schema...' : 'Push Schema to Neon'}
                     </button>
@@ -2976,7 +2976,7 @@ export default function AdminDashboard({
                           Rows
                         </span>
                         <span className="font-mono tabular-nums text-xs font-black">
-                          {t.exists ? t.rowCount : '—'}
+                          {t.exists ? t.rowCount : 'â€”'}
                         </span>
                       </div>
                     </button>
@@ -2986,7 +2986,7 @@ export default function AdminDashboard({
                 <div className="pt-3 border-t border-neutral-100 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h4 className="text-sm font-black text-[#0D0F14]">
-                      Table Preview: <span className="font-mono text-[#14532D]">{inspectorTable}</span>
+                      Table Preview: <span className="font-mono text-[#8941FF]">{inspectorTable}</span>
                     </h4>
                     <select
                       value={inspectorTable}
@@ -3040,8 +3040,8 @@ export default function AdminDashboard({
                             </div>
                             <div className="text-[11px] font-mono text-neutral-500 truncate">
                               {row.handle || row.email || row.buyer_handle || row.category || row.status || ''}
-                              {row.total_zar ? ` · R ${Number(row.total_zar).toLocaleString()}` : ''}
-                              {row.price_zar ? ` · R ${Number(row.price_zar).toLocaleString()}` : ''}
+                              {row.total_zar ? ` Â· R ${Number(row.total_zar).toLocaleString()}` : ''}
+                              {row.price_zar ? ` Â· R ${Number(row.price_zar).toLocaleString()}` : ''}
                             </div>
                           </div>
 
@@ -3090,7 +3090,7 @@ export default function AdminDashboard({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    <label className="px-3 py-1.5 rounded-xl bg-[#14532D] hover:bg-[#0A0A0A] text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5">
+                    <label className="px-3 py-1.5 rounded-xl bg-[#8941FF] hover:bg-[#0A0A0A] text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5">
                       <span>+ Upload to R2</span>
                       <input
                         type="file"
@@ -3138,7 +3138,7 @@ export default function AdminDashboard({
                         <div className="min-w-0 flex-1 space-y-0.5">
                           <div className="font-bold text-[#0D0F14] truncate">{obj.name}</div>
                           <div className="text-[11px] font-mono text-neutral-500 truncate">
-                            {Math.max(1, Math.round((obj.size || 0) / 1024))} KB · {obj.url}
+                            {Math.max(1, Math.round((obj.size || 0) / 1024))} KB Â· {obj.url}
                           </div>
                         </div>
                         <a
@@ -3174,10 +3174,10 @@ export default function AdminDashboard({
                   <div key={macro.id} className="p-5 bg-white rounded-2xl border border-neutral-200/80 shadow-2xs space-y-2">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className="material-symbols-outlined text-[20px] text-[#14532D]">{macro.icon}</span>
+                        <span className="material-symbols-outlined text-[20px] text-[#8941FF]">{macro.icon}</span>
                         <h4 className="text-sm font-black text-[#0D0F14]">{macro.title}</h4>
                       </div>
-                      <span className="text-[11px] font-bold text-[#14532D]">{macro.badge}</span>
+                      <span className="text-[11px] font-bold text-[#8941FF]">{macro.badge}</span>
                     </div>
                     <p className="text-xs font-bold text-neutral-800">"{macro.tagline}"</p>
                     <p className="text-xs text-neutral-500">{macro.description}</p>
@@ -3327,7 +3327,7 @@ export default function AdminDashboard({
                   {selectedApplication.applicantName} ({selectedApplication.storeName})
                 </h3>
                 <p className="text-xs text-neutral-500 font-mono">
-                  @{selectedApplication.handle} · {selectedApplication.category}
+                  @{selectedApplication.handle} Â· {selectedApplication.category}
                 </p>
               </div>
               <button
@@ -3335,7 +3335,7 @@ export default function AdminDashboard({
                 onClick={() => setSelectedApplication(null)}
                 className="w-8 h-8 rounded-full bg-neutral-100 hover:bg-neutral-200 flex items-center justify-center text-neutral-700 cursor-pointer"
               >
-                ✕
+                âœ•
               </button>
             </div>
 
@@ -3428,7 +3428,7 @@ export default function AdminDashboard({
                 onClick={() => setIsAddUserModalOpen(false)}
                 className="w-8 h-8 rounded-full bg-neutral-100 hover:bg-neutral-200 flex items-center justify-center text-xs cursor-pointer"
               >
-                ✕
+                âœ•
               </button>
             </div>
             <p className="text-xs text-neutral-600 leading-relaxed">

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+﻿import React, { useMemo, useState } from 'react';
 import {
   InventoryItem,
   ItemAnalyticsRecord,
@@ -192,14 +192,14 @@ export default function ItemAnalyticsDetail({
             onClick={handleCopyItemShareLink}
             className="px-3.5 py-2 rounded-xl bg-white border border-neutral-200 hover:border-[#0A0A0A] text-[#0A0A0A] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
           >
-            {copiedLink ? <Check className="w-3.5 h-3.5 text-[#14532D]" /> : <Copy className="w-3.5 h-3.5" />}
+            {copiedLink ? <Check className="w-3.5 h-3.5 text-[#8941FF]" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copiedLink ? 'Link Copied' : 'Share Item Link'}</span>
           </button>
           {onOpenStorefront && (
             <button
               type="button"
               onClick={onOpenStorefront}
-              className="px-3.5 py-2 rounded-xl bg-[#14532D] hover:bg-[#0A0A0A] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+              className="px-3.5 py-2 rounded-xl bg-[#8941FF] hover:bg-[#0A0A0A] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               <span>View on Storefront</span>
@@ -230,14 +230,14 @@ export default function ItemAnalyticsDetail({
               <span>{item.category}</span>
               {item.subcategory && (
                 <>
-                  <span aria-hidden="true">·</span>
+                  <span aria-hidden="true">Â·</span>
                   <span>{item.subcategory}</span>
                 </>
               )}
-              <span aria-hidden="true">·</span>
+              <span aria-hidden="true">Â·</span>
               <span>{item.listingType === 'auction' ? 'Live Auction Lot' : 'Fixed Price'}</span>
-              <span aria-hidden="true">·</span>
-              <span className={item.isSold ? 'text-[#14532D] font-bold' : 'text-neutral-700 font-semibold'}>
+              <span aria-hidden="true">Â·</span>
+              <span className={item.isSold ? 'text-[#8941FF] font-bold' : 'text-neutral-700 font-semibold'}>
                 {item.isSold ? 'Sold' : `In Stock (${item.stockCount || 1})`}
               </span>
             </div>
@@ -264,7 +264,7 @@ export default function ItemAnalyticsDetail({
                     key={opt.tag}
                     className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                       active
-                        ? 'border-[#14532D] bg-[#F5FEEF] text-[#14532D]'
+                        ? 'border-[#8941FF] bg-[#000000] text-[#8941FF]'
                         : 'border-neutral-200 bg-neutral-50 text-neutral-600 hover:border-neutral-300'
                     }`}
                   >
@@ -272,7 +272,7 @@ export default function ItemAnalyticsDetail({
                       type="checkbox"
                       checked={active}
                       onChange={() => handleToggleCollection(opt.tag)}
-                      className="w-3.5 h-3.5 accent-[#14532D] cursor-pointer"
+                      className="w-3.5 h-3.5 accent-[#8941FF] cursor-pointer"
                     />
                     <span>{opt.shortLabel}</span>
                   </label>
@@ -288,52 +288,52 @@ export default function ItemAnalyticsDetail({
         <div className="bg-white rounded-2xl border border-neutral-200 p-5 space-y-2">
           <div className="flex items-center justify-between text-neutral-500">
             <span className="text-xs font-semibold">Total Views</span>
-            <Eye className="w-4 h-4 text-[#14532D]" />
+            <Eye className="w-4 h-4 text-[#8941FF]" />
           </div>
           <p className="text-2xl sm:text-3xl font-black font-mono tabular-nums text-[#0A0A0A]">
             {views.toLocaleString()}
           </p>
           <p className="text-xs text-neutral-500 tabular-nums">
-            {storefrontViews} storefront · {liveViews} live
+            {storefrontViews} storefront Â· {liveViews} live
           </p>
         </div>
 
         <div className="bg-white rounded-2xl border border-neutral-200 p-5 space-y-2">
           <div className="flex items-center justify-between text-neutral-500">
             <span className="text-xs font-semibold">Engagement</span>
-            <Heart className="w-4 h-4 text-[#14532D]" />
+            <Heart className="w-4 h-4 text-[#8941FF]" />
           </div>
           <p className="text-2xl sm:text-3xl font-black font-mono tabular-nums text-[#0A0A0A]">
             {totalEngagement.toLocaleString()}
           </p>
           <p className="text-xs text-neutral-500 tabular-nums">
-            {engagementRate}% engagement rate · {saves} saves
+            {engagementRate}% engagement rate Â· {saves} saves
           </p>
         </div>
 
         <div className="bg-white rounded-2xl border border-neutral-200 p-5 space-y-2">
           <div className="flex items-center justify-between text-neutral-500">
             <span className="text-xs font-semibold">Earnings (ZAR)</span>
-            <Banknote className="w-4 h-4 text-[#14532D]" />
+            <Banknote className="w-4 h-4 text-[#8941FF]" />
           </div>
-          <p className="text-2xl sm:text-3xl font-black font-mono tabular-nums text-[#14532D]">
+          <p className="text-2xl sm:text-3xl font-black font-mono tabular-nums text-[#8941FF]">
             R {earningsZAR.toLocaleString()}
           </p>
           <p className="text-xs text-neutral-500 tabular-nums">
-            {unitsSold} sold · {conversionRate}% conv.
+            {unitsSold} sold Â· {conversionRate}% conv.
           </p>
         </div>
 
         <div className="bg-white rounded-2xl border border-neutral-200 p-5 space-y-2">
           <div className="flex items-center justify-between text-neutral-500">
             <span className="text-xs font-semibold">Shares</span>
-            <Share2 className="w-4 h-4 text-[#14532D]" />
+            <Share2 className="w-4 h-4 text-[#8941FF]" />
           </div>
           <p className="text-2xl sm:text-3xl font-black font-mono tabular-nums text-[#0A0A0A]">
             {shares.toLocaleString()}
           </p>
           <p className="text-xs text-neutral-500 tabular-nums">
-            {shareRate}% share rate · {bidsCount} bids
+            {shareRate}% share rate Â· {bidsCount} bids
           </p>
         </div>
       </div>
@@ -400,7 +400,7 @@ export default function ItemAnalyticsDetail({
                     </span>
                     <div
                       className={`w-full rounded-t-md transition-all ${
-                        val > 0 ? 'bg-[#14532D] group-hover:bg-[#7CE84E]' : 'bg-neutral-200'
+                        val > 0 ? 'bg-[#8941FF] group-hover:bg-[#CCFF00]' : 'bg-neutral-200'
                       }`}
                       style={{ height: `${pct}%` }}
                     />
@@ -432,7 +432,7 @@ export default function ItemAnalyticsDetail({
                 </div>
                 <div className="h-2 rounded-full bg-neutral-100 overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-[#14532D] transition-all duration-300"
+                    className="h-full rounded-full bg-[#8941FF] transition-all duration-300"
                     style={{ width: `${step.pct}%` }}
                   />
                 </div>
@@ -468,7 +468,7 @@ export default function ItemAnalyticsDetail({
                 <ShoppingBag className="w-3.5 h-3.5" />
                 Escrow Pending
               </span>
-              <span className="font-mono tabular-nums font-bold text-[#14532D]">
+              <span className="font-mono tabular-nums font-bold text-[#8941FF]">
                 R {escrowPendingZAR.toLocaleString()}
               </span>
             </div>

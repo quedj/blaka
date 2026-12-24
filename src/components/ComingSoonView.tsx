@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 
 interface ComingSoonViewProps {
   featureName?: string;
@@ -14,7 +14,7 @@ export default function ComingSoonView({ featureName = 'This Feature', onBack }:
         </div>
 
         <div>
-          <span className="text-[10px] font-black uppercase text-[#14532D] tracking-widest block">
+          <span className="text-[10px] font-black uppercase text-[#8941FF] tracking-widest block">
             IN ACTIVE DEVELOPMENT
           </span>
           <h2 className="text-xl sm:text-2xl font-black text-neutral-950 mt-1">

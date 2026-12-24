@@ -14,21 +14,18 @@ export interface AuthenticatedContext {
   isServerAdminToken: boolean;
 }
 
-const ADMIN_SIGNING_SECRET =
-  String(process.env.ADMIN_ACCESS_SECRET || process.env.CLERK_SECRET_KEY || '').trim() ||
-  crypto.randomBytes(32).toString('hex');
+let fallbackEphemeralSecret = '';
 
-const PRIMARY_ADMIN_EMAIL = String(process.env.ADMIN_EMAIL || 'tr16945@gmail.com')
-  .trim()
-  .toLowerCase();
-
-const PRIMARY_ADMIN_HANDLE = (() => {
-  const raw = String(process.env.ADMIN_HANDLE || '@tr16945')
-    .trim()
-    .toLowerCase()
-    .replace(/^@+/, '');
-  return `@${raw || 'tr16945'}`;
-})();
+function getAdminSigningSecret(): string {
+  const envSecret = String(
+    process.env.ADMIN_ACCESS_SECRET || process.env.CLERK_SECRET_KEY || ''
+  ).trim();
+  if (envSecret) return envSecret;
+  if (!fallbackEphemeralSecret) {
+    fallbackEphemeralSecret = crypto.randomBytes(32).toString('hex');
+  }
+  return fallbackEphemeralSecret;
+}
 
 export function isPrimaryAdminIdentity(email?: string, handle?: string): boolean {
   const cleanEmail = String(email || '').trim().toLowerCase();
@@ -36,8 +33,8 @@ export function isPrimaryAdminIdentity(email?: string, handle?: string): boolean
     .trim()
     .toLowerCase()
     .replace(/^@+/, '');
-  const expectedBare = PRIMARY_ADMIN_HANDLE.replace(/^@+/, '');
-  if (cleanEmail && cleanEmail === PRIMARY_ADMIN_EMAIL) return true;
+  const expectedBare = getPrimaryAdminHandle().replace(/^@+/, '');
+  if (cleanEmail && cleanEmail === getPrimaryAdminEmail()) return true;
   if (cleanHandle && (cleanHandle === expectedBare || cleanHandle === 'tr16945')) return true;
   return false;
 }
@@ -83,7 +80,7 @@ export function issueAdminServerToken(email: string, handle = '@admin'): string 
   };
   const encoded = base64UrlEncode(JSON.stringify(payload));
   const sig = crypto
-    .createHmac('sha256', ADMIN_SIGNING_SECRET)
+    .createHmac('sha256', getAdminSigningSecret())
     .update(encoded)
     .digest();
   return `blaka_admin.${encoded}.${base64UrlEncode(sig)}`;
@@ -99,7 +96,7 @@ export function verifyAdminServerToken(token: string): {
   if (parts.length !== 3) return { valid: false };
   const [, encoded, providedSig] = parts;
   const expectedSig = base64UrlEncode(
-    crypto.createHmac('sha256', ADMIN_SIGNING_SECRET).update(encoded).digest()
+    crypto.createHmac('sha256', getAdminSigningSecret()).update(encoded).digest()
   );
 
   const a = Buffer.from(providedSig);
@@ -115,7 +112,7 @@ export function verifyAdminServerToken(token: string): {
     }
     return {
       valid: true,
-      email: String(payload.email || PRIMARY_ADMIN_EMAIL),
+      email: String(payload.email || getPrimaryAdminEmail()),
       handle: String(payload.handle || '@admin'),
     };
   } catch {
@@ -323,7 +320,7 @@ export async function authenticateRequest(req: Request): Promise<AuthenticatedCo
       ok: true,
       status: 200,
       userId: 'admin-server',
-      email: adminCheck.email || PRIMARY_ADMIN_EMAIL,
+      email: adminCheck.email || getPrimaryAdminEmail(),
       fullName: 'Blaka Admin',
       handle: adminCheck.handle || '@admin',
       avatarUrl: '',
@@ -384,9 +381,15 @@ export async function authenticateRequest(req: Request): Promise<AuthenticatedCo
 }
 
 export function getPrimaryAdminEmail(): string {
-  return PRIMARY_ADMIN_EMAIL;
+  return String(process.env.ADMIN_EMAIL || 'tr16945@gmail.com')
+    .trim()
+    .toLowerCase();
 }
 
 export function getPrimaryAdminHandle(): string {
-  return PRIMARY_ADMIN_HANDLE;
+  const raw = String(process.env.ADMIN_HANDLE || '@tr16945')
+    .trim()
+    .toLowerCase()
+    .replace(/^@+/, '');
+  return `@${raw || 'tr16945'}`;
 }

@@ -26,7 +26,7 @@
       "showSpinner": false
     },
     "StatusBar": {
-      "backgroundColor": "#E4FCD6",
+      "backgroundColor": "#FFFFFF",
       "style": "LIGHT"
     }
   }

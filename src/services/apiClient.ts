@@ -136,7 +136,7 @@ const API_BASE_URL = RAW_API_BASE
     : `https://${RAW_API_BASE}`
   : '';
 
-function resolveApiUrl(url: string): string {
+export function resolveApiUrl(url: string): string {
   if (/^https?:\/\//i.test(url)) return url;
   const isCapacitorNative = Boolean(
     typeof window !== 'undefined' && (window as any).Capacitor?.isNativePlatform?.()

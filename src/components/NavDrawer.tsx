@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { 
   X, 
   Menu, 
@@ -61,16 +61,16 @@ export default function NavDrawer({
       {/* Slide-over Drawer attached to the LEFT side of the screen */}
       <aside 
         style={{ fontFamily: "'Lato', sans-serif" }}
-        className="fixed inset-y-0 left-0 w-full max-w-[340px] bg-[#F5FEEF] text-[#0A0A0A] shadow-2xl border-r border-[#14532D]/15 flex flex-col justify-between p-5 z-50 transform transition-transform duration-300 ease-out animate-slideInLeft overflow-y-auto scrollbar-none font-sans"
+        className="fixed inset-y-0 left-0 w-full max-w-[340px] bg-[#000000] text-[#0A0A0A] shadow-2xl border-r border-[#8941FF]/15 flex flex-col justify-between p-5 z-50 transform transition-transform duration-300 ease-out animate-slideInLeft overflow-y-auto scrollbar-none font-sans"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header: Hamburger Toggle + Blaka Logo */}
         <div>
-          <div className="flex items-center justify-between pb-4 border-b border-[#14532D]/15">
+          <div className="flex items-center justify-between pb-4 border-b border-[#8941FF]/15">
             <div className="flex items-center gap-3">
               <button
                 onClick={onClose}
-                className="w-8 h-8 rounded-full bg-[#E4FCD6] hover:bg-[#7CE84E]/60 flex items-center justify-center text-[#0A0A0A] transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-full bg-[#16161C] hover:bg-[#CCFF00]/60 flex items-center justify-center text-[#0A0A0A] transition-colors cursor-pointer"
                 title="Close Menu"
               >
                 <Menu className="w-4 h-4" />
@@ -93,7 +93,7 @@ export default function NavDrawer({
 
             <button
               onClick={onClose}
-              className="w-8 h-8 rounded-full bg-[#E4FCD6] hover:bg-[#7CE84E]/60 flex items-center justify-center text-[#14532D] hover:text-[#0A0A0A] transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-full bg-[#16161C] hover:bg-[#CCFF00]/60 flex items-center justify-center text-[#8941FF] hover:text-[#0A0A0A] transition-colors cursor-pointer"
               aria-label="Close"
             >
               <X className="w-4 h-4" />
@@ -102,10 +102,10 @@ export default function NavDrawer({
 
           {/* Quick Auth Banner for Guest users */}
           {!isAuthenticated && onOpenLogin && onOpenSignup && (
-            <div className="mt-3.5 p-3 rounded-2xl bg-[#E4FCD6] border border-[#14532D]/15 space-y-2">
+            <div className="mt-3.5 p-3 rounded-2xl bg-[#16161C] border border-[#8941FF]/15 space-y-2">
               <div className="text-left">
                 <span className="text-xs font-black text-[#0A0A0A] block">Join Blaka</span>
-                <span className="text-[10px] text-[#14532D] font-medium">Sign in to bid, stream, and appraise grails</span>
+                <span className="text-[10px] text-[#8941FF] font-medium">Sign in to bid, stream, and appraise grails</span>
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -113,7 +113,7 @@ export default function NavDrawer({
                     onClose();
                     onOpenLogin();
                   }}
-                  className="flex-1 py-1.5 rounded-full border border-[#14532D]/25 hover:border-[#0A0A0A] text-xs font-bold text-[#0A0A0A] transition-colors cursor-pointer bg-white"
+                  className="flex-1 py-1.5 rounded-full border border-[#8941FF]/25 hover:border-[#0A0A0A] text-xs font-bold text-[#0A0A0A] transition-colors cursor-pointer bg-white"
                 >
                   Log In
                 </button>
@@ -122,7 +122,7 @@ export default function NavDrawer({
                     onClose();
                     onOpenSignup();
                   }}
-                  className="flex-1 py-1.5 rounded-full bg-[#0A0A0A] hover:bg-[#14532D] text-xs font-bold text-white transition-colors cursor-pointer shadow-xs"
+                  className="flex-1 py-1.5 rounded-full bg-[#0A0A0A] hover:bg-[#8941FF] text-xs font-bold text-white transition-colors cursor-pointer shadow-xs"
                 >
                   Sign Up
                 </button>
@@ -137,10 +137,10 @@ export default function NavDrawer({
                 onNavigate('refer-friends');
                 onClose();
               }}
-              className="w-full py-2.5 px-4 bg-[#14532D] hover:bg-[#0A0A0A] text-white rounded-full font-black text-xs flex items-center justify-between shadow-md shadow-[#14532D]/20 cursor-pointer transition-all active:scale-[0.98]"
+              className="w-full py-2.5 px-4 bg-[#8941FF] hover:bg-[#0A0A0A] text-white rounded-full font-black text-xs flex items-center justify-between shadow-md shadow-[#8941FF]/20 cursor-pointer transition-all active:scale-[0.98]"
             >
               <span>Invite a friend</span>
-              <span className="px-2 py-0.5 rounded-full bg-[#7CE84E] text-[#0A0A0A] text-[10px] font-black uppercase">Earn</span>
+              <span className="px-2 py-0.5 rounded-full bg-[#CCFF00] text-[#0A0A0A] text-[10px] font-black uppercase">Earn</span>
             </button>
           </div>
 
@@ -165,7 +165,7 @@ export default function NavDrawer({
                   <span className="text-[10px] text-neutral-500">Curated live drops, timed auctions &amp; items</span>
                 </div>
               </div>
-              <span className="px-2 py-0.5 rounded-full bg-[#14532D] text-white text-[9px] font-black uppercase tracking-wider">
+              <span className="px-2 py-0.5 rounded-full bg-[#8941FF] text-white text-[9px] font-black uppercase tracking-wider">
                 Browse
               </span>
             </button>
@@ -194,7 +194,7 @@ export default function NavDrawer({
             >
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-xl bg-red-500/10 text-red-600 flex items-center justify-center group-hover:scale-105 transition-transform">
-                  <Clock className="w-4 h-4 text-[#14532D]" />
+                  <Clock className="w-4 h-4 text-[#8941FF]" />
                 </div>
                 <div>
                   <span className="text-xs font-black block leading-tight text-neutral-900">
@@ -322,7 +322,7 @@ export default function NavDrawer({
             {/* SELLER MODE EXCLUSIVES (When active role is seller) */}
             {role === 'seller' && (
               <div className="pt-2 mt-2 border-t border-neutral-200/80 space-y-1">
-                <span className="text-[10px] font-black uppercase tracking-wider text-[#14532D] px-3 block">
+                <span className="text-[10px] font-black uppercase tracking-wider text-[#8941FF] px-3 block">
                   Seller Studio Tools
                 </span>
                 <button
@@ -333,10 +333,10 @@ export default function NavDrawer({
                   className="w-full flex items-center justify-between px-3 py-2 rounded-2xl hover:bg-neutral-100 text-neutral-800 transition-colors cursor-pointer text-left"
                 >
                   <div className="flex items-center gap-3">
-                    <Store className="w-4 h-4 text-[#14532D]" />
+                    <Store className="w-4 h-4 text-[#8941FF]" />
                     <span className="text-xs font-bold">Seller Studio Dashboard</span>
                   </div>
-                  <span className="px-2 py-0.5 rounded-full bg-[#14532D] text-white text-[9px] font-black uppercase">
+                  <span className="px-2 py-0.5 rounded-full bg-[#8941FF] text-white text-[9px] font-black uppercase">
                     Pro
                   </span>
                 </button>
@@ -405,7 +405,7 @@ export default function NavDrawer({
         <div className="pt-4 border-t border-neutral-200 space-y-3">
           <div className="flex items-center justify-between px-3 py-2 bg-neutral-50 rounded-2xl border border-neutral-200">
             <div className="flex items-center gap-2.5">
-              <span className="text-base leading-none">🇿🇦</span>
+              <span className="text-base leading-none">ðŸ‡¿ðŸ‡¦</span>
               <span className="text-xs font-bold text-neutral-900">South Africa (ZAR)</span>
             </div>
             <ChevronDown className="w-3.5 h-3.5 text-neutral-400" />

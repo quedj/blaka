@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+﻿import React, { useState, useRef } from 'react';
 import {
   StorefrontConfig,
   StorefrontSectionsConfig,
@@ -203,7 +203,7 @@ export default function StorefrontConfigurator({
   const renderSectionDefaultIcon = (key: keyof StorefrontSectionsConfig) => {
     switch (key) {
       case 'newArrivals':
-        return <Sparkles className="w-5 h-5 text-[#14532D]" />;
+        return <Sparkles className="w-5 h-5 text-[#8941FF]" />;
       case 'bestSellers':
         return <Flame className="w-5 h-5 text-amber-600" />;
       case 'seasonal':
@@ -232,14 +232,14 @@ export default function StorefrontConfigurator({
       {/* Top Header + Mode Switcher */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-neutral-200">
         <div>
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[#14532D] block">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#8941FF] block">
             Independent Seller Storefront
           </span>
           <h3 className="text-lg sm:text-xl font-black text-[#0A0A0A] tracking-tight mt-0.5">
             {compact ? 'Choose Your Shop Layout & Sections' : 'Storefront Theme & Brand Studio'}
           </h3>
           <p className="text-xs text-neutral-500 mt-0.5">
-            Your storefront runs with its own logo, cover art, colors, and layout—completely distinct from Blaka. Pick one of our 9 curated layouts below.
+            Your storefront runs with its own logo, cover art, colors, and layoutâ€”completely distinct from Blaka. Pick one of our 9 curated layouts below.
           </p>
         </div>
 
@@ -260,7 +260,7 @@ export default function StorefrontConfigurator({
                 type="button"
                 disabled={isSaving}
                 onClick={onSave}
-                className="px-5 py-2.5 rounded-xl bg-[#14532D] hover:bg-[#0A0A0A] disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shadow-xs"
+                className="px-5 py-2.5 rounded-xl bg-[#8941FF] hover:bg-[#0A0A0A] disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shadow-xs"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>{isSaving ? 'Publishing...' : 'Save & Publish Storefront'}</span>
@@ -307,11 +307,11 @@ export default function StorefrontConfigurator({
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-neutral-600">
-              Active layout: <strong className="text-[#0A0A0A]">{selectedTemplate.name}</strong> ·{' '}
+              Active layout: <strong className="text-[#0A0A0A]">{selectedTemplate.name}</strong> Â·{' '}
               <span>{selectedTemplate.subtitle}</span>
             </p>
             <span className="text-[11px] text-neutral-500">
-              9 curated storefront designs available · Every element is customizable
+              9 curated storefront designs available Â· Every element is customizable
             </span>
           </div>
 
@@ -329,7 +329,7 @@ export default function StorefrontConfigurator({
                   onClick={() => handleSelectTemplate(tpl.id)}
                   className={`group rounded-2xl border-2 text-left overflow-hidden transition-all cursor-pointer flex flex-col bg-white ${
                     isSelected
-                      ? 'border-[#14532D] ring-2 ring-[#7CE84E]/50 shadow-md'
+                      ? 'border-[#8941FF] ring-2 ring-[#CCFF00]/50 shadow-md'
                       : 'border-neutral-200 hover:border-neutral-400'
                   }`}
                 >
@@ -342,7 +342,7 @@ export default function StorefrontConfigurator({
                       className="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-300"
                     />
                     {isSelected && (
-                      <div className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-[#14532D] text-[#7CE84E] flex items-center justify-center shadow-md">
+                      <div className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-[#8941FF] text-[#CCFF00] flex items-center justify-center shadow-md">
                         <Check className="w-4 h-4 stroke-[3]" />
                       </div>
                     )}
@@ -372,7 +372,7 @@ export default function StorefrontConfigurator({
                           {isSelected ? 'Selected' : 'Select'}
                         </span>
                       </div>
-                      <p className="text-[11px] font-medium text-[#14532D] mt-0.5">{tpl.vibe}</p>
+                      <p className="text-[11px] font-medium text-[#8941FF] mt-0.5">{tpl.vibe}</p>
                       <p className="text-xs text-neutral-600 mt-1.5 leading-relaxed line-clamp-2">
                         {tpl.description}
                       </p>
@@ -472,7 +472,7 @@ export default function StorefrontConfigurator({
                   <button
                     type="button"
                     onClick={() => logoInputRef.current?.click()}
-                    className="px-3.5 py-2 rounded-xl bg-[#0A0A0A] hover:bg-[#14532D] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    className="px-3.5 py-2 rounded-xl bg-[#0A0A0A] hover:bg-[#8941FF] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     <span>Upload Logo</span>
@@ -528,7 +528,7 @@ export default function StorefrontConfigurator({
                   <button
                     type="button"
                     onClick={() => coverInputRef.current?.click()}
-                    className="px-3.5 py-2 rounded-xl bg-[#0A0A0A] hover:bg-[#14532D] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors shrink-0"
+                    className="px-3.5 py-2 rounded-xl bg-[#0A0A0A] hover:bg-[#8941FF] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors shrink-0"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     <span>Upload Cover Art</span>
@@ -648,7 +648,7 @@ export default function StorefrontConfigurator({
                   key={opt.tag}
                   className={`p-4 rounded-2xl border-2 transition-all space-y-3 ${
                     checked
-                      ? 'border-[#14532D] bg-[#F5FEEF]'
+                      ? 'border-[#8941FF] bg-[#000000]'
                       : 'border-neutral-200 bg-white hover:border-neutral-300'
                   }`}
                 >
@@ -658,7 +658,7 @@ export default function StorefrontConfigurator({
                         type="checkbox"
                         checked={checked}
                         onChange={() => toggleSection(opt.sectionKey)}
-                        className="mt-1 w-4 h-4 accent-[#14532D] cursor-pointer shrink-0"
+                        className="mt-1 w-4 h-4 accent-[#8941FF] cursor-pointer shrink-0"
                       />
                       <div className="space-y-0.5">
                         <span className="text-sm font-black text-[#0A0A0A] block">{opt.label}</span>
@@ -685,7 +685,7 @@ export default function StorefrontConfigurator({
                   <div className="pt-2.5 border-t border-black/10 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] font-bold text-neutral-600">
-                        Section Image <span className="font-normal text-neutral-400">(optional — uses icon if empty)</span>
+                        Section Image <span className="font-normal text-neutral-400">(optional â€” uses icon if empty)</span>
                       </span>
                       {customImg && (
                         <button
@@ -774,7 +774,7 @@ export default function StorefrontConfigurator({
                   type="checkbox"
                   checked={Boolean(value.vacationMode)}
                   onChange={(e) => onChange({ ...value, vacationMode: e.target.checked })}
-                  className="w-4 h-4 accent-[#14532D] cursor-pointer"
+                  className="w-4 h-4 accent-[#8941FF] cursor-pointer"
                 />
               </label>
               {value.vacationMode && (
@@ -868,7 +868,7 @@ export default function StorefrontConfigurator({
                   onClick={() => onChange({ ...value, fontStyle: f.id })}
                   className={`p-3 rounded-xl border-2 text-left cursor-pointer transition-all ${
                     value.fontStyle === f.id
-                      ? 'border-[#14532D] bg-[#F5FEEF]'
+                      ? 'border-[#8941FF] bg-[#000000]'
                       : 'border-neutral-200 bg-white hover:border-neutral-300'
                   }`}
                 >

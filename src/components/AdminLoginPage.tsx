@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import {
   ShieldAlert,
   Lock,
@@ -58,7 +58,7 @@ export default function AdminLoginPage({
   };
 
   return (
-    <div className="min-h-full w-full bg-[#0D0F14] text-white flex flex-col justify-between px-4 sm:px-8 py-6 antialiased selection:bg-[#0A0A0A] selection:text-[#7CE84E]">
+    <div className="min-h-full w-full bg-[#0D0F14] text-white flex flex-col justify-between px-4 sm:px-8 py-6 antialiased selection:bg-[#0A0A0A] selection:text-[#CCFF00]">
       {/* Top Bar */}
       <div className="w-full max-w-5xl mx-auto flex items-center justify-between gap-4">
         <button
@@ -71,7 +71,7 @@ export default function AdminLoginPage({
         </button>
 
         <div className="flex items-center gap-2 text-xs font-mono text-neutral-400">
-          <KeyRound className="w-3.5 h-3.5 text-[#7CE84E]" />
+          <KeyRound className="w-3.5 h-3.5 text-[#CCFF00]" />
           <span>RESTRICTED ADMIN PORTAL</span>
         </div>
       </div>
@@ -161,7 +161,7 @@ export default function AdminLoginPage({
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full h-11 bg-[#14532D] hover:bg-[#0A0A0A] text-white rounded-xl font-bold text-xs transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
+              className="w-full h-11 bg-[#8941FF] hover:bg-[#0A0A0A] text-white rounded-xl font-bold text-xs transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
             >
               <span>{isLoading ? 'Verifying Admin Role...' : 'Sign In to Admin Console'}</span>
               {!isLoading && <ArrowRight className="w-4 h-4" />}
@@ -173,9 +173,9 @@ export default function AdminLoginPage({
             <button
               type="button"
               onClick={() => onNavigate('login')}
-              className="font-bold text-[#0D0F14] hover:text-[#14532D] hover:underline cursor-pointer"
+              className="font-bold text-[#0D0F14] hover:text-[#8941FF] hover:underline cursor-pointer"
             >
-              Use Standard Log In →
+              Use Standard Log In â†’
             </button>
           </div>
         </div>
@@ -183,7 +183,7 @@ export default function AdminLoginPage({
 
       {/* Bottom Notice */}
       <p className="w-full max-w-5xl mx-auto text-center text-[11px] text-neutral-500 font-mono">
-        Blaka Security Gate · Role verification enforced via Clerk Auth &amp; Neon PostgreSQL
+        Blaka Security Gate Â· Role verification enforced via Clerk Auth &amp; Neon PostgreSQL
       </p>
     </div>
   );

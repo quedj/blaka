@@ -7,9 +7,10 @@ import {
   Share2,
   Star,
 } from 'lucide-react';
-import MobileExploreStack from './MobileExploreStack';
+import WebCinematicLanding from './WebCinematicLanding';
 import HowBuyingWorksSection from './HowBuyingWorksSection';
 import SiteFooter from './SiteFooter';
+import { BlakaMascot, BlakaMascotName } from './BlakaMascots';
 
 interface OnboardingFlowProps {
   currentView: 'landing' | 'role-select' | 'buyer-onboarding';
@@ -21,6 +22,7 @@ interface OnboardingFlowProps {
   streams?: LiveStream[];
   onSelectStream?: (stream: LiveStream) => void;
   onSelectCategory?: (macroId: string) => void;
+  onOpenWebTab?: (tab: 'feed' | 'streamers' | 'shop' | 'profile') => void;
   currentUser?: CurrentUser;
   onCompleteBuyerOnboarding?: (payload: {
     selectedCategories: string[];
@@ -45,6 +47,7 @@ export default function OnboardingFlow({
   streams,
   onSelectStream,
   onSelectCategory,
+  onOpenWebTab,
   currentUser,
   onCompleteBuyerOnboarding,
   onSignOut,
@@ -118,26 +121,22 @@ export default function OnboardingFlow({
     );
 
     const handleSellerSectionAction = () => {
-      if (!isAuthenticated) {
-        if (onOpenSignup) onOpenSignup();
-        else onNavigate('signup');
-        return;
-      }
       onNavigate(isVerifiedSeller ? 'seller-dashboard' : 'seller-onboarding');
     };
 
     return (
-      <div className="min-h-full bg-[#E4FCD6] text-[#0A0A0A] flex flex-col justify-between antialiased selection:bg-[#0A0A0A] selection:text-[#7CE84E]">
+      <div className="min-h-full bg-[#000000] text-[#FFFFFF] flex flex-col justify-between antialiased selection:bg-[#CCFF00] selection:text-[#000000]">
         {/* ========================================================= */}
-        {/* SECTION 1: ALL-DEVICES 9:16 VIDEO REEL HERO               */}
-        {/* Seamless #E4FCD6 green canvas matching the top header     */}
+        {/* SECTION 1: UNIFIED VELA-STYLE HERO (#8941FF)              */}
         {/* ========================================================= */}
-        <MobileExploreStack
+        <WebCinematicLanding
           streams={streams}
-          onSelectStream={onSelectStream}
-          onBrowseClick={() => onNavigate('home')}
-          onExploreClick={() => onNavigate('home')}
-          onBecomeSellerClick={() => scrollToSection('become-a-seller')}
+          isAuthenticated={isAuthenticated}
+          isVerifiedSeller={isVerifiedSeller}
+          onBrowseClick={() => (onOpenWebTab ? onOpenWebTab('feed') : onNavigate('home'))}
+          onOpenStreamers={() => (onOpenWebTab ? onOpenWebTab('streamers') : onNavigate('home'))}
+          onOpenShop={() => (onOpenWebTab ? onOpenWebTab('shop') : onNavigate('home'))}
+          onBecomeSellerClick={handleSellerSectionAction}
           onOpenLogin={() => {
             if (onOpenLogin) onOpenLogin();
             else onNavigate('login');
@@ -146,298 +145,12 @@ export default function OnboardingFlow({
             if (onOpenSignup) onOpenSignup();
             else onNavigate('signup');
           }}
+          onSelectCategory={onSelectCategory}
+          onScrollToDetails={() => scrollToSection('how-it-works')}
         />
 
         {/* ========================================================= */}
-        {/* SECTION 2: FOR SELLERS (Image 15 Reference — 4 Interactive Steps) */}
-        {/* ========================================================= */}
-        <section
-          id="become-a-seller"
-          className="w-full bg-[#0A0A0A] text-white py-16 sm:py-24 px-5 sm:px-10 lg:px-16"
-        >
-          <div className="max-w-6xl mx-auto space-y-12">
-            {/* Centered Header matching Image 15 */}
-            <div className="text-center max-w-2xl mx-auto space-y-2.5">
-              <p className="text-xs font-semibold text-neutral-400 tracking-wide">
-                How selling on Blaka works, in 4 steps
-              </p>
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white">
-                A new way of selling live
-              </h2>
-            </div>
-
-            {/* 4-Column Interactive Step Cards (Image 15 style) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
-              {[
-                {
-                  num: 1,
-                  title: 'Start with a Buyer Account',
-                  desc: 'Create your free Blaka buyer account first and verify your inbox. Every seller on Blaka starts inside a verified buyer account.',
-                  visualTag: 'BUYER VERIFIED',
-                },
-                {
-                  num: 2,
-                  title: 'Apply & Pick Your Storefront',
-                  desc: 'Submit your store name, SA ID / FICA details, and choose from 9 standalone shop templates with your own logo, cover art, and sections.',
-                  visualTag: '9 SHOP TEMPLATES',
-                },
-                {
-                  num: 3,
-                  title: 'Queue Drops & Go Live',
-                  desc: 'Stock your Seller Studio, assign items to New Arrivals, Best Sellers, Seasonal, or Clear Out, set Up Next, and auction live on camera.',
-                  visualTag: 'LIVE + STOREFRONT',
-                },
-                {
-                  num: 4,
-                  title: 'Ship & Track Item Earnings',
-                  desc: 'Winning bids lock safely in ZAR escrow. Dispatch via PUDO or The Courier Guy and inspect Views, Engagement, Shares, and Earnings per item.',
-                  visualTag: 'ZAR ESCROW',
-                },
-              ].map((step) => {
-                const isActive = activeSellerStep === step.num;
-                return (
-                  <button
-                    key={step.num}
-                    type="button"
-                    onClick={() => setActiveSellerStep(step.num)}
-                    onMouseEnter={() => setActiveSellerStep(step.num)}
-                    className={`group text-left rounded-2xl p-6 sm:p-7 flex flex-col justify-between min-h-[340px] sm:min-h-[380px] transition-all duration-300 cursor-pointer border ${
-                      isActive
-                        ? 'bg-[#E4FCD6] text-[#0A0A0A] border-[#7CE84E] shadow-2xl shadow-[#7CE84E]/15 -translate-y-1'
-                        : 'bg-[#15161A] text-white border-white/[0.06] hover:border-white/20'
-                    }`}
-                  >
-                    <div className="space-y-4">
-                      {/* Number Badge */}
-                      <div
-                        className={`w-9 h-9 rounded-xl flex items-center justify-center font-mono text-sm font-black transition-colors ${
-                          isActive
-                            ? 'bg-[#0A0A0A] text-[#7CE84E]'
-                            : 'bg-white/10 text-neutral-300 group-hover:bg-white/20'
-                        }`}
-                      >
-                        {step.num}
-                      </div>
-
-                      <h3
-                        className={`text-lg sm:text-xl font-black tracking-tight leading-snug ${
-                          isActive ? 'text-[#0A0A0A]' : 'text-white'
-                        }`}
-                      >
-                        {step.title}
-                      </h3>
-
-                      <p
-                        className={`text-xs sm:text-[13px] leading-relaxed ${
-                          isActive ? 'text-[#14532D]/90 font-medium' : 'text-neutral-400'
-                        }`}
-                      >
-                        {step.desc}
-                      </p>
-                    </div>
-
-                    {/* Stylized Isometric Layered Card Graphic on Active Step (matching Image 15) */}
-                    <div className="pt-6 mt-auto">
-                      {isActive ? (
-                        <div className="relative h-24 w-full flex items-end justify-center overflow-hidden">
-                          <div className="relative w-44 h-20">
-                            <div className="absolute bottom-1 left-2 w-24 h-10 rounded-lg bg-[#0A0A0A] shadow-md -rotate-12 transform border border-white/10 flex items-center justify-center">
-                              <span className="text-[9px] font-black tracking-widest text-[#7CE84E]">
-                                {step.visualTag}
-                              </span>
-                            </div>
-                            <div className="absolute bottom-4 right-2 w-24 h-10 rounded-lg bg-[#14532D] shadow-md rotate-6 transform border border-[#7CE84E]/40 flex items-center justify-center">
-                              <span className="text-[9px] font-black tracking-widest text-white">
-                                STEP 0{step.num}
-                              </span>
-                            </div>
-                            <div className="absolute bottom-8 left-1/2 -translate-x-1/2 w-28 h-8 rounded-lg bg-[#7CE84E] shadow-sm -rotate-3 transform border border-[#0A0A0A]/15 flex items-center justify-center">
-                              <span className="text-[9px] font-black tracking-wider text-[#0A0A0A]">
-                                BLAKA STUDIO
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="flex items-center justify-between pt-4 border-t border-white/[0.06] text-[11px] font-bold text-neutral-500">
-                          <span>Step 0{step.num}</span>
-                          <span className="text-[#7CE84E]/70 group-hover:text-[#7CE84E]">
-                            Explore →
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Centered Buyer-First Seller CTA */}
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
-              <button
-                type="button"
-                onClick={handleSellerSectionAction}
-                className="px-8 py-4 rounded-full bg-[#7CE84E] hover:bg-white text-[#0A0A0A] font-black text-xs sm:text-sm uppercase tracking-wider inline-flex items-center justify-center gap-2.5 shadow-lg transition-all cursor-pointer whitespace-nowrap"
-              >
-                <Store className="w-4 h-4" />
-                <span>
-                  {isVerifiedSeller
-                    ? 'Open Seller Studio'
-                    : isAuthenticated
-                      ? 'Apply to Become a Seller'
-                      : 'Create Buyer Account to Apply'}
-                </span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-              <span className="text-xs text-neutral-400">
-                Sign up as a buyer first, then apply inside your account.
-              </span>
-            </div>
-          </div>
-        </section>
-
-        {/* ========================================================= */}
-        {/* SECTION 3: ABOUT US (Image 14 Reference — Split Band)     */}
-        {/* Bold BLAKA Green Upper Band + 3 Straddling Cards (Center Black) */}
-        {/* ========================================================= */}
-        <section id="about-us" className="w-full relative overflow-hidden bg-white">
-          {/* Upper Vibrant Green Band extending behind the top half of the 3 cards */}
-          <div className="w-full bg-[#7CE84E] pt-16 sm:pt-24 pb-36 sm:pb-44 px-5 sm:px-10 lg:px-16">
-            <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-              <div className="lg:col-span-7 flex items-end gap-5">
-                <div className="hidden sm:flex flex-col items-center gap-3 pb-3 text-[#0A0A0A]/75">
-                  <span
-                    className="text-[10px] font-black uppercase tracking-[0.22em]"
-                    style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
-                  >
-                    About Blaka
-                  </span>
-                  <span className="w-[1.5px] h-10 bg-[#0A0A0A]/40" />
-                </div>
-                <h2 className="text-6xl sm:text-7xl lg:text-[96px] font-black tracking-tighter leading-[0.88] text-[#0A0A0A] lowercase">
-                  about.
-                </h2>
-              </div>
-
-              <div className="lg:col-span-5 space-y-2.5 pb-1">
-                <h3 className="text-xl sm:text-2xl font-black text-[#0A0A0A] tracking-tight">
-                  South Africa’s Live Exchange
-                </h3>
-                <p className="text-sm text-[#0A0A0A]/80 leading-relaxed font-medium">
-                  Real-time video auctions, independent creator storefronts, and ZAR escrow protection built for South African buyers and boutique sellers.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* 3 Straddling Editorial Cards (Left White, Center Solid Black, Right White) */}
-          <div className="max-w-6xl mx-auto px-5 sm:px-10 lg:px-16 -mt-28 sm:-mt-36 pb-16 sm:pb-24 relative z-10">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
-              {[
-                {
-                  image: '/assets/aistudio/sample_3_16beb55a.PNG',
-                  alt: 'Live video auction inspection on Blaka',
-                  summary:
-                    'Watch verified hosts hold up sneakers, trading cards, streetwear, and rare finds live on camera before placing a single bid.',
-                  linkLabel: 'Live Video Inspection',
-                  category: 'Real-Time Rooms',
-                  inverted: false,
-                  onAction: () => onNavigate('home'),
-                },
-                {
-                  image: '/assets/aistudio/sample_2_d75441bd.PNG',
-                  alt: 'Escrow protected ZAR payouts and curated showcase',
-                  summary:
-                    'Winning bids lock securely in South African Rand escrow and release to sellers once delivery via PUDO or Courier Guy is confirmed.',
-                  linkLabel: 'Escrow-Held ZAR Payouts',
-                  category: 'Buyer & Seller Protection',
-                  inverted: true,
-                  onAction: () => scrollToSection('how-it-works'),
-                },
-                {
-                  image: '/assets/aistudio/sample_1_8e9ea50d.PNG',
-                  alt: 'Independent seller storefronts and analytics',
-                  summary:
-                    'Every verified seller gets a standalone custom storefront with their own logo, cover art, layout template, and live item analytics.',
-                  linkLabel: 'Standalone Brand Storefronts',
-                  category: 'Creator Commerce',
-                  inverted: false,
-                  onAction: () => scrollToSection('become-a-seller'),
-                },
-              ].map((card) => (
-                <article
-                  key={card.linkLabel}
-                  className={`flex flex-col overflow-hidden transition-transform duration-300 hover:-translate-y-1 ${
-                    card.inverted
-                      ? 'bg-[#0A0A0A] text-white shadow-2xl'
-                      : 'bg-white text-[#0A0A0A] shadow-lg border border-neutral-100'
-                  }`}
-                >
-                  <div className="aspect-[16/10] w-full overflow-hidden bg-neutral-900">
-                    <img
-                      src={card.image}
-                      alt={card.alt}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <div className="p-6 sm:p-7 flex-1 flex flex-col justify-between gap-6">
-                    <div className="space-y-4">
-                      <p
-                        className={`text-xs sm:text-[13px] leading-relaxed ${
-                          card.inverted ? 'text-neutral-300' : 'text-neutral-600'
-                        }`}
-                      >
-                        {card.summary}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={card.onAction}
-                        className={`text-xs sm:text-sm font-black underline underline-offset-4 cursor-pointer text-left transition-opacity hover:opacity-80 ${
-                          card.inverted
-                            ? 'text-[#7CE84E] decoration-[#7CE84E]'
-                            : 'text-[#0A0A0A] decoration-[#0A0A0A]'
-                        }`}
-                      >
-                        {card.linkLabel}
-                      </button>
-                    </div>
-
-                    <div
-                      className={`pt-4 border-t flex items-center justify-between text-[11px] font-bold ${
-                        card.inverted
-                          ? 'border-white/10 text-neutral-400'
-                          : 'border-neutral-100 text-neutral-500'
-                      }`}
-                    >
-                      <span>{card.category}</span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (typeof navigator !== 'undefined' && navigator.clipboard) {
-                            navigator.clipboard
-                              .writeText(window.location.href)
-                              .then(() => showToast('Blaka link copied to share!', 'share'))
-                              .catch(() => {});
-                          }
-                        }}
-                        className={`inline-flex items-center gap-1 cursor-pointer ${
-                          card.inverted ? 'hover:text-white' : 'hover:text-black'
-                        }`}
-                      >
-                        <Share2 className="w-3.5 h-3.5" />
-                        <span>Share</span>
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* ========================================================= */}
-        {/* SECTION 4: HOW BUYING WORKS (Fanned Deck UI + Hover)      */}
+        {/* SECTION 2: HOW BUYING WORKS (4 Tilted Cards in New Theme) */}
         {/* ========================================================= */}
         <HowBuyingWorksSection
           isAuthenticated={isAuthenticated}
@@ -453,19 +166,349 @@ export default function OnboardingFlow({
         />
 
         {/* ========================================================= */}
-        {/* SECTION 5: PLATFORM REVIEWS (HIDDEN UNTIL >= 1 REVIEW)    */}
-        {/* Exact headline: "We do not lie about is said about us"    */}
+        {/* SECTION 3: HOW SELLING WORKS (4 Interactive Steps)        */}
+        {/* ========================================================= */}
+        <section
+          id="become-a-seller"
+          className="relative w-full bg-[#000000] text-[#FFFFFF] py-16 sm:py-24 px-5 sm:px-10 lg:px-16 border-t border-white/[0.06] overflow-hidden"
+        >
+          {/* Mixed-Size Playful Mascots Framing Selling Section */}
+          <div className="pointer-events-none hidden md:block absolute top-14 left-12 -rotate-12 opacity-90 animate-blaka-float-a">
+            <BlakaMascot name="rocket" color="#CCFF00" eyeColor="#000000" size={44} />
+          </div>
+          <div className="pointer-events-none hidden md:block absolute top-16 right-14 rotate-12 opacity-90 animate-blaka-float-b">
+            <BlakaMascot name="palette" color="#FF6915" eyeColor="#000000" size={38} />
+          </div>
+          <div className="pointer-events-none hidden lg:block absolute bottom-12 left-20 rotate-6 opacity-90 animate-blaka-float-c">
+            <BlakaMascot name="wizard" color="#8941FF" eyeColor="#FFFFFF" size={34} />
+          </div>
+          <div className="pointer-events-none hidden lg:block absolute bottom-14 right-20 -rotate-6 opacity-90 animate-blaka-float-d">
+            <BlakaMascot name="bull" color="#E4E4E4" eyeColor="#000000" size={30} />
+          </div>
+
+          <div className="relative z-10 max-w-6xl mx-auto space-y-12">
+            <div className="text-center max-w-2xl mx-auto space-y-2.5">
+              <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-[#FF6915]">
+                <BlakaMascot name="star" color="#CCFF00" eyeColor="#000000" size={18} />
+                <span>How selling on Blaka works, in 4 steps</span>
+              </p>
+              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-[#FFFFFF]">
+                A new way of selling live
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
+              {[
+                {
+                  num: 1,
+                  title: 'Start with a Buyer Account',
+                  desc: 'Create your free Blaka buyer account first and verify your inbox. Every seller on Blaka starts inside a verified buyer account.',
+                  visualTag: 'BUYER VERIFIED',
+                  mascot: 'star' as BlakaMascotName,
+                  mascotColor: '#8941FF',
+                },
+                {
+                  num: 2,
+                  title: 'Apply & Pick Your Storefront',
+                  desc: 'Submit your store name, SA ID / FICA details, and choose from 9 standalone shop templates with your own logo, cover art, and sections.',
+                  visualTag: '9 SHOP TEMPLATES',
+                  mascot: 'palette' as BlakaMascotName,
+                  mascotColor: '#FF6915',
+                },
+                {
+                  num: 3,
+                  title: 'Queue Drops & Go Live',
+                  desc: 'Stock your Seller Studio, assign items to New Arrivals, Best Sellers, Seasonal, or Clear Out, set Up Next, and auction live on camera.',
+                  visualTag: 'LIVE + STOREFRONT',
+                  mascot: 'rocket' as BlakaMascotName,
+                  mascotColor: '#CCFF00',
+                },
+                {
+                  num: 4,
+                  title: 'Ship & Track Item Earnings',
+                  desc: 'Winning bids lock safely in ZAR escrow. Dispatch via PUDO or The Courier Guy and inspect Views, Engagement, Shares, and Earnings per item.',
+                  visualTag: 'ZAR ESCROW',
+                  mascot: 'shield' as BlakaMascotName,
+                  mascotColor: '#E4E4E4',
+                },
+              ].map((step) => {
+                const isActive = activeSellerStep === step.num;
+                return (
+                  <button
+                    key={step.num}
+                    type="button"
+                    onClick={() => setActiveSellerStep(step.num)}
+                    onMouseEnter={() => setActiveSellerStep(step.num)}
+                    className={`group text-left rounded-2xl p-6 sm:p-7 flex flex-col justify-between min-h-[340px] sm:min-h-[380px] transition-all duration-300 cursor-pointer border ${
+                      isActive
+                        ? 'bg-[#CCFF00] text-[#000000] border-[#CCFF00] shadow-2xl shadow-[#CCFF00]/15 -translate-y-1'
+                        : 'bg-[#111115] text-[#FFFFFF] border-[#525252]/40 hover:border-[#8941FF]'
+                    }`}
+                  >
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <div
+                          className={`w-9 h-9 rounded-xl flex items-center justify-center font-mono text-sm font-black transition-colors ${
+                            isActive
+                              ? 'bg-[#000000] text-[#CCFF00]'
+                              : 'bg-white/10 text-[#E4E4E4] group-hover:bg-[#8941FF] group-hover:text-white'
+                          }`}
+                        >
+                          {step.num}
+                        </div>
+                        <BlakaMascot
+                          name={step.mascot}
+                          color={isActive ? '#000000' : step.mascotColor}
+                          eyeColor={isActive ? '#CCFF00' : '#000000'}
+                          size={isActive ? 28 : 22}
+                        />
+                      </div>
+
+                      <h3
+                        className={`text-lg sm:text-xl font-black tracking-tight leading-snug ${
+                          isActive ? 'text-[#000000]' : 'text-[#FFFFFF]'
+                        }`}
+                      >
+                        {step.title}
+                      </h3>
+
+                      <p
+                        className={`text-xs sm:text-[13px] leading-relaxed ${
+                          isActive ? 'text-[#000000]/80 font-medium' : 'text-[#E4E4E4]/65'
+                        }`}
+                      >
+                        {step.desc}
+                      </p>
+                    </div>
+
+                    <div className="pt-6 mt-auto">
+                      {isActive ? (
+                        <div className="relative h-24 w-full flex items-end justify-center overflow-hidden">
+                          <div className="relative w-44 h-20">
+                            <div className="absolute bottom-1 left-2 w-24 h-10 rounded-lg bg-[#000000] shadow-md -rotate-12 transform border border-white/15 flex items-center justify-center">
+                              <span className="text-[9px] font-black tracking-widest text-[#CCFF00]">
+                                {step.visualTag}
+                              </span>
+                            </div>
+                            <div className="absolute bottom-4 right-2 w-24 h-10 rounded-lg bg-[#8941FF] shadow-md rotate-6 transform border border-white/20 flex items-center justify-center">
+                              <span className="text-[9px] font-black tracking-widest text-[#FFFFFF]">
+                                STEP 0{step.num}
+                              </span>
+                            </div>
+                            <div className="absolute bottom-8 left-1/2 -translate-x-1/2 w-28 h-8 rounded-lg bg-[#FF6915] shadow-sm -rotate-3 transform border border-[#000000]/15 flex items-center justify-center">
+                              <span className="text-[9px] font-black tracking-wider text-[#FFFFFF]">
+                                BLAKA STUDIO
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-between pt-4 border-t border-white/[0.08] text-[11px] font-bold text-[#E4E4E4]/55">
+                          <span>Step 0{step.num}</span>
+                          <span className="text-[#CCFF00]/80 group-hover:text-[#CCFF00]">
+                            Explore →
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
+              <button
+                type="button"
+                onClick={handleSellerSectionAction}
+                className="px-8 py-4 rounded-full bg-[#CCFF00] hover:bg-[#FFFFFF] text-[#000000] font-black text-xs sm:text-sm uppercase tracking-wider inline-flex items-center justify-center gap-2.5 shadow-lg transition-all cursor-pointer whitespace-nowrap"
+              >
+                <Store className="w-4 h-4" />
+                <span>
+                  {isVerifiedSeller
+                    ? 'Open Seller Studio'
+                    : isAuthenticated
+                      ? 'Apply to Become a Seller'
+                      : 'Create Buyer Account to Apply'}
+                </span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+              <span className="text-xs text-[#E4E4E4]/65">
+                Sign up as a buyer first, then apply inside your account.
+              </span>
+            </div>
+          </div>
+        </section>
+
+        {/* ========================================================= */}
+        {/* SECTION 4: ABOUT BLAKA (Unified New 7-Color Split Band)   */}
+        {/* ========================================================= */}
+        <section id="about-us" className="w-full relative overflow-hidden bg-[#000000]">
+          {/* Upper Electric Purple Band extending behind the top half of the 3 cards */}
+          <div className="relative w-full bg-[#8941FF] pt-16 sm:pt-24 pb-36 sm:pb-44 px-5 sm:px-10 lg:px-16 overflow-hidden">
+            {/* Small-Medium Mixed-Size Playful Mascots on the About Purple Band */}
+            <div className="pointer-events-none hidden sm:block absolute top-8 right-12 rotate-12 opacity-95 animate-blaka-float-a">
+              <BlakaMascot name="spark" color="#CCFF00" eyeColor="#000000" size={44} />
+            </div>
+            <div className="pointer-events-none hidden md:block absolute top-14 left-[42%] -rotate-6 opacity-90 animate-blaka-float-b">
+              <BlakaMascot name="bubble" color="#FFFFFF" eyeColor="#8941FF" size={30} />
+            </div>
+            <div className="pointer-events-none hidden lg:block absolute top-28 right-[34%] rotate-12 opacity-90 animate-blaka-float-c">
+              <BlakaMascot name="crown" color="#FF6915" eyeColor="#000000" size={34} />
+            </div>
+            <div className="pointer-events-none hidden sm:block absolute top-8 left-12 -rotate-12 opacity-90 animate-blaka-float-d">
+              <BlakaMascot name="ghost" color="#000000" eyeColor="#CCFF00" size={26} />
+            </div>
+
+            <div className="relative z-10 max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+              <div className="lg:col-span-7 flex items-end gap-5">
+                <div className="hidden sm:flex flex-col items-center gap-3 pb-3 text-[#FFFFFF]/80">
+                  <span
+                    className="text-[10px] font-black uppercase tracking-[0.22em]"
+                    style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
+                  >
+                    About Blaka
+                  </span>
+                  <span className="w-[1.5px] h-10 bg-[#CCFF00]" />
+                </div>
+                <h2 className="text-6xl sm:text-7xl lg:text-[96px] font-black tracking-tighter leading-[0.88] text-[#FFFFFF] lowercase">
+                  about.
+                </h2>
+              </div>
+
+              <div className="lg:col-span-5 space-y-2.5 pb-1">
+                <h3 className="text-xl sm:text-2xl font-black text-[#CCFF00] tracking-tight">
+                  South Africa&apos;s Live Exchange
+                </h3>
+                <p className="text-sm text-[#FFFFFF]/90 leading-relaxed font-medium">
+                  Real-time video auctions, independent creator storefronts, and ZAR escrow protection built for South African buyers and boutique sellers.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* 3 Straddling Editorial Cards (Off-White · Pure Black · Vibrant Orange) */}
+          <div className="max-w-6xl mx-auto px-5 sm:px-10 lg:px-16 -mt-28 sm:-mt-36 pb-16 sm:pb-24 relative z-10">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
+              {[
+                {
+                  image: '/assets/aistudio/sample_3_16beb55a.PNG',
+                  alt: 'Live video auction inspection on Blaka',
+                  summary:
+                    'Watch verified hosts hold up sneakers, trading cards, streetwear, and rare finds live on camera before placing a single bid.',
+                  linkLabel: 'Live Video Inspection',
+                  category: 'Real-Time Rooms',
+                  variant: 'offwhite' as const,
+                  onAction: () => (onOpenWebTab ? onOpenWebTab('feed') : onNavigate('home')),
+                },
+                {
+                  image: '/assets/aistudio/sample_2_d75441bd.PNG',
+                  alt: 'Escrow protected ZAR payouts and curated showcase',
+                  summary:
+                    'Winning bids lock securely in South African Rand escrow and release to sellers once delivery via PUDO or Courier Guy is confirmed.',
+                  linkLabel: 'Escrow-Held ZAR Payouts',
+                  category: 'Buyer & Seller Protection',
+                  variant: 'black' as const,
+                  onAction: () => scrollToSection('how-it-works'),
+                },
+                {
+                  image: '/assets/aistudio/sample_1_8e9ea50d.PNG',
+                  alt: 'Independent seller storefronts and analytics',
+                  summary:
+                    'Every verified seller gets a standalone custom storefront with their own logo, cover art, layout template, and live item analytics.',
+                  linkLabel: 'Standalone Brand Storefronts',
+                  category: 'Creator Commerce',
+                  variant: 'orange' as const,
+                  onAction: () => scrollToSection('become-a-seller'),
+                },
+              ].map((card) => (
+                <article
+                  key={card.linkLabel}
+                  className={`flex flex-col rounded-2xl overflow-hidden transition-transform duration-300 hover:-translate-y-1 shadow-2xl ${
+                    card.variant === 'black'
+                      ? 'bg-[#0B0B0E] text-[#FFFFFF] border border-[#CCFF00]/40'
+                      : card.variant === 'orange'
+                        ? 'bg-[#FF6915] text-[#FFFFFF]'
+                        : 'bg-[#E4E4E4] text-[#000000]'
+                  }`}
+                >
+                  <div className="aspect-[16/10] w-full overflow-hidden bg-[#000000]">
+                    <img
+                      src={card.image}
+                      alt={card.alt}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="p-6 sm:p-7 flex-1 flex flex-col justify-between gap-6">
+                    <div className="space-y-4">
+                      <p
+                        className={`text-xs sm:text-[13px] leading-relaxed ${
+                          card.variant === 'offwhite'
+                            ? 'text-[#000000]/75'
+                            : 'text-[#FFFFFF]/90'
+                        }`}
+                      >
+                        {card.summary}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={card.onAction}
+                        className={`text-xs sm:text-sm font-black underline underline-offset-4 cursor-pointer text-left transition-opacity hover:opacity-80 ${
+                          card.variant === 'black'
+                            ? 'text-[#CCFF00] decoration-[#CCFF00]'
+                            : card.variant === 'orange'
+                              ? 'text-[#FFFFFF] decoration-[#FFFFFF]'
+                              : 'text-[#000000] decoration-[#000000]'
+                        }`}
+                      >
+                        {card.linkLabel}
+                      </button>
+                    </div>
+
+                    <div
+                      className={`pt-4 border-t flex items-center justify-between text-[11px] font-bold ${
+                        card.variant === 'offwhite'
+                          ? 'border-[#000000]/15 text-[#525252]'
+                          : 'border-white/15 text-white/80'
+                      }`}
+                    >
+                      <span>{card.category}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                            navigator.clipboard
+                              .writeText(window.location.href)
+                              .then(() => showToast('Blaka link copied to share!', 'share'))
+                              .catch(() => {});
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 cursor-pointer hover:opacity-75"
+                      >
+                        <Share2 className="w-3.5 h-3.5" />
+                        <span>Share</span>
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ========================================================= */}
+        {/* SECTION 5: PLATFORM REVIEWS (Unified Dark Palette)        */}
         {/* ========================================================= */}
         {platformReviews.length > 0 && (
           <section
             id="platform-reviews"
-            className="w-full bg-white py-16 sm:py-24 px-5 sm:px-10 lg:px-16 border-t border-neutral-200"
+            className="w-full bg-[#000000] py-16 sm:py-24 px-5 sm:px-10 lg:px-16 border-t border-white/[0.08]"
           >
             <div className="max-w-6xl mx-auto space-y-10">
               <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
                 <div className="space-y-2.5 max-w-2xl">
-                  <div className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.18em] text-[#14532D]">
-                    <Star className="w-4 h-4 fill-[#7CE84E] text-[#14532D]" />
+                  <div className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.18em] text-[#CCFF00]">
+                    <Star className="w-4 h-4 fill-[#CCFF00] text-[#CCFF00]" />
                     <span>
                       {platformAverageRating > 0
                         ? `${platformAverageRating.toFixed(1)} / 5.0 · ${platformReviews.length} ${
@@ -476,7 +519,7 @@ export default function OnboardingFlow({
                           }`}
                     </span>
                   </div>
-                  <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-[1.05] text-[#0A0A0A]">
+                  <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-[1.05] text-[#FFFFFF]">
                     We do not lie about is said about us
                   </h2>
                 </div>
@@ -485,9 +528,9 @@ export default function OnboardingFlow({
                   <button
                     type="button"
                     onClick={onOpenRateBlaka}
-                    className="px-6 py-3.5 rounded-full bg-[#0A0A0A] hover:bg-[#14532D] text-white font-black text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2 transition-colors cursor-pointer self-start lg:self-auto"
+                    className="px-6 py-3.5 rounded-full bg-[#CCFF00] hover:bg-[#FFFFFF] text-[#000000] font-black text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2 transition-colors cursor-pointer self-start lg:self-auto"
                   >
-                    <Star className="w-4 h-4 fill-[#7CE84E] text-[#7CE84E]" />
+                    <Star className="w-4 h-4 fill-[#000000] text-[#000000]" />
                     <span>Rate Blaka</span>
                   </button>
                 )}
@@ -497,7 +540,7 @@ export default function OnboardingFlow({
                 {platformReviews.slice(0, 6).map((rev) => (
                   <article
                     key={rev.id}
-                    className="rounded-3xl bg-[#F8FDF5] border border-[#14532D]/15 p-6 flex flex-col justify-between gap-5"
+                    className="rounded-3xl bg-[#111115] border border-[#525252]/40 p-6 flex flex-col justify-between gap-5 text-[#FFFFFF]"
                   >
                     <div className="space-y-3">
                       <div className="flex items-center justify-between gap-2">
@@ -507,36 +550,36 @@ export default function OnboardingFlow({
                               key={n}
                               className={`w-4 h-4 ${
                                 n <= rev.rating
-                                  ? 'fill-[#0A0A0A] text-[#0A0A0A]'
-                                  : 'text-neutral-300'
+                                  ? 'fill-[#CCFF00] text-[#CCFF00]'
+                                  : 'text-[#525252]'
                               }`}
                             />
                           ))}
                         </div>
-                        <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#E4FCD6] text-[#14532D]">
+                        <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#8941FF] text-[#FFFFFF]">
                           {rev.authorRole || 'Member'}
                         </span>
                       </div>
 
                       {rev.headline && (
-                        <h3 className="text-sm font-black text-[#0A0A0A] leading-snug">
+                        <h3 className="text-sm font-black text-[#FFFFFF] leading-snug">
                           {rev.headline}
                         </h3>
                       )}
 
-                      <p className="text-xs sm:text-sm text-neutral-700 leading-relaxed">
-                        “{rev.comment}”
+                      <p className="text-xs sm:text-sm text-[#E4E4E4]/80 leading-relaxed">
+                        &ldquo;{rev.comment}&rdquo;
                       </p>
                     </div>
 
-                    <div className="pt-3 border-t border-[#14532D]/10 flex items-center justify-between text-xs">
+                    <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs">
                       <div className="min-w-0">
-                        <p className="font-black text-[#0A0A0A] truncate">{rev.authorName}</p>
+                        <p className="font-black text-[#FFFFFF] truncate">{rev.authorName}</p>
                         {rev.authorHandle && (
-                          <p className="text-[11px] text-neutral-500 truncate">{rev.authorHandle}</p>
+                          <p className="text-[11px] text-[#CCFF00] truncate">{rev.authorHandle}</p>
                         )}
                       </div>
-                      <span className="text-[11px] text-neutral-400 shrink-0">
+                      <span className="text-[11px] text-[#E4E4E4]/50 shrink-0">
                         {new Date(rev.createdAt).toLocaleDateString()}
                       </span>
                     </div>
@@ -553,7 +596,7 @@ export default function OnboardingFlow({
         <section className="w-full bg-[#0A0A0A] text-white py-16 sm:py-20 px-5 sm:px-10 lg:px-16">
           <div className="max-w-5xl mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-8">
             <div className="space-y-3 max-w-xl">
-              <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[#7CE84E]">
+              <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[#CCFF00]">
                 Join Blaka Free
               </p>
               <h2 className="text-3xl sm:text-4xl font-black tracking-tight leading-tight">
@@ -571,7 +614,7 @@ export default function OnboardingFlow({
                   if (onOpenSignup) onOpenSignup();
                   else onNavigate('signup');
                 }}
-                className="px-7 py-3.5 rounded-full bg-[#7CE84E] hover:bg-white text-[#0A0A0A] font-black text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2 shadow-lg transition-all cursor-pointer whitespace-nowrap"
+                className="px-7 py-3.5 rounded-full bg-[#CCFF00] hover:bg-white text-[#0A0A0A] font-black text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2 shadow-lg transition-all cursor-pointer whitespace-nowrap"
               >
                 <span>Create Free Account</span>
                 <ArrowRight className="w-4 h-4" />
@@ -590,9 +633,9 @@ export default function OnboardingFlow({
                 <button
                   type="button"
                   onClick={onOpenRateBlaka}
-                  className="px-5 py-3.5 rounded-full bg-transparent hover:bg-white/10 border border-[#7CE84E]/40 text-[#7CE84E] font-bold text-xs uppercase tracking-wider inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
+                  className="px-5 py-3.5 rounded-full bg-transparent hover:bg-white/10 border border-[#CCFF00]/40 text-[#CCFF00] font-bold text-xs uppercase tracking-wider inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
                 >
-                  <Star className="w-3.5 h-3.5 fill-[#7CE84E]" />
+                  <Star className="w-3.5 h-3.5 fill-[#CCFF00]" />
                   <span>Rate Blaka</span>
                 </button>
               )}
@@ -631,7 +674,7 @@ export default function OnboardingFlow({
           </button>
 
           <div className="text-center space-y-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-[#14532D] block">
+            <span className="text-[10px] font-black uppercase tracking-widest text-[#8941FF] block">
               STEP 1 OF 2
             </span>
             <h2 className="text-2xl sm:text-3xl font-black text-neutral-950 tracking-tight">
@@ -672,14 +715,14 @@ export default function OnboardingFlow({
             {/* Card 2: I want to Sell */}
             <div
               onClick={() => onNavigate('seller-onboarding')}
-              className="p-6 rounded-3xl border-2 border-neutral-200 hover:border-[#14532D] bg-neutral-50/50 hover:bg-amber-50/40 transition-all cursor-pointer group flex flex-col justify-between shadow-xs hover:shadow-xl space-y-4 text-left"
+              className="p-6 rounded-3xl border-2 border-neutral-200 hover:border-[#8941FF] bg-neutral-50/50 hover:bg-amber-50/40 transition-all cursor-pointer group flex flex-col justify-between shadow-xs hover:shadow-xl space-y-4 text-left"
             >
-              <div className="w-14 h-14 rounded-2xl bg-[#14532D] text-white flex items-center justify-center text-2xl group-hover:scale-105 transition-transform">
+              <div className="w-14 h-14 rounded-2xl bg-[#8941FF] text-white flex items-center justify-center text-2xl group-hover:scale-105 transition-transform">
                 <span className="material-symbols-outlined text-[28px]">storefront</span>
               </div>
 
               <div>
-                <h3 className="text-base font-black text-neutral-950 group-hover:text-[#14532D]">
+                <h3 className="text-base font-black text-neutral-950 group-hover:text-[#8941FF]">
                   I want to Sell
                 </h3>
                 <p className="text-xs text-neutral-500 mt-1 leading-relaxed">
@@ -687,7 +730,7 @@ export default function OnboardingFlow({
                 </p>
               </div>
 
-              <div className="pt-2 flex items-center gap-1.5 text-xs font-black text-[#14532D]">
+              <div className="pt-2 flex items-center gap-1.5 text-xs font-black text-[#8941FF]">
                 <span>Launch Creator Studio</span>
                 <span className="material-symbols-outlined text-[16px] group-hover:translate-x-1 transition-transform">
                   arrow_forward
@@ -760,7 +803,7 @@ export default function OnboardingFlow({
                   key={step}
                   className={`px-2.5 py-1 rounded-full ${
                     buyerStep === step
-                      ? 'bg-[#14532D] text-white'
+                      ? 'bg-[#8941FF] text-white'
                       : buyerStep > step
                       ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                       : 'bg-neutral-100 text-neutral-400'
@@ -775,7 +818,7 @@ export default function OnboardingFlow({
           {buyerStep === 1 && (
             <div className="space-y-5">
               <div className="text-center space-y-1.5">
-                <span className="text-[10px] font-black uppercase tracking-widest text-[#14532D] block">
+                <span className="text-[10px] font-black uppercase tracking-widest text-[#8941FF] block">
                   BUYER ONBOARDING • STEP 1 OF 3
                 </span>
                 <h2 className="text-2xl font-black text-neutral-950 tracking-tight">
@@ -840,7 +883,7 @@ export default function OnboardingFlow({
           {buyerStep === 2 && (
             <div className="space-y-4 text-left">
               <div className="text-center space-y-1.5">
-                <span className="text-[10px] font-black uppercase tracking-widest text-[#14532D] block">
+                <span className="text-[10px] font-black uppercase tracking-widest text-[#8941FF] block">
                   BUYER ONBOARDING • STEP 2 OF 3
                 </span>
                 <h2 className="text-2xl font-black text-neutral-950 tracking-tight">
@@ -860,7 +903,7 @@ export default function OnboardingFlow({
                   value={buyerPhone}
                   onChange={(e) => setBuyerPhone(e.target.value)}
                   placeholder="+27 82 555 0192"
-                  className="w-full px-4 py-2.5 rounded-xl border border-neutral-300 text-xs font-mono font-bold outline-none focus:ring-2 focus:ring-[#14532D]"
+                  className="w-full px-4 py-2.5 rounded-xl border border-neutral-300 text-xs font-mono font-bold outline-none focus:ring-2 focus:ring-[#8941FF]"
                 />
               </div>
 
@@ -873,7 +916,7 @@ export default function OnboardingFlow({
                   value={buyerLocation}
                   onChange={(e) => setBuyerLocation(e.target.value)}
                   placeholder="e.g. Johannesburg, Gauteng"
-                  className="w-full px-4 py-2.5 rounded-xl border border-neutral-300 text-xs font-bold outline-none focus:ring-2 focus:ring-[#14532D]"
+                  className="w-full px-4 py-2.5 rounded-xl border border-neutral-300 text-xs font-bold outline-none focus:ring-2 focus:ring-[#8941FF]"
                 />
               </div>
 
@@ -926,7 +969,7 @@ export default function OnboardingFlow({
           {buyerStep === 3 && (
             <div className="space-y-4 text-left">
               <div className="text-center space-y-1.5">
-                <span className="text-[10px] font-black uppercase tracking-widest text-[#14532D] block">
+                <span className="text-[10px] font-black uppercase tracking-widest text-[#8941FF] block">
                   BUYER ONBOARDING • STEP 3 OF 3
                 </span>
                 <h2 className="text-2xl font-black text-neutral-950 tracking-tight">
@@ -954,7 +997,7 @@ export default function OnboardingFlow({
                   type="checkbox"
                   checked={acceptedEscrowRules}
                   onChange={(e) => setAcceptedEscrowRules(e.target.checked)}
-                  className="mt-0.5 accent-[#14532D]"
+                  className="mt-0.5 accent-[#8941FF]"
                 />
                 <span className="text-xs font-bold text-neutral-800">
                   I agree to the Blaka Buyer Escrow Guarantee &amp; Binding Auction Rules.
@@ -965,7 +1008,7 @@ export default function OnboardingFlow({
                 type="button"
                 disabled={isSubmittingOnboarding}
                 onClick={handleFinishBuyerOnboarding}
-                className="w-full py-4 bg-[#14532D] hover:bg-[#0A0A0A] disabled:opacity-50 text-white font-black text-xs uppercase tracking-wider rounded-full shadow-lg shadow-[#14532D]/20 transition-all cursor-pointer flex items-center justify-center gap-2"
+                className="w-full py-4 bg-[#8941FF] hover:bg-[#0A0A0A] disabled:opacity-50 text-white font-black text-xs uppercase tracking-wider rounded-full shadow-lg shadow-[#8941FF]/20 transition-all cursor-pointer flex items-center justify-center gap-2"
               >
                 <span>{isSubmittingOnboarding ? 'Saving Buyer Profile...' : 'Complete Buyer Onboarding & Enter Drops'}</span>
                 <span className="material-symbols-outlined text-[16px]">arrow_forward</span>

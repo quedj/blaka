@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Check } from 'lucide-react';
 import { AppView } from '../types';
+import { BlakaSingleColorLogo } from './BlakaMascots';
 
 interface SiteFooterProps {
   onNavigate?: (view: AppView) => void;
@@ -96,7 +97,7 @@ export default function SiteFooter({
     items: Array<{ label: string; onClick: () => void }>
   ) => (
     <div className="space-y-3">
-      <h4 className="text-xs font-black uppercase tracking-wider text-[#0A0A0A]">
+      <h4 className="text-xs font-black uppercase tracking-wider text-[#FFFFFF]">
         {heading}
       </h4>
       <ul className="space-y-2.5">
@@ -105,7 +106,7 @@ export default function SiteFooter({
             <button
               type="button"
               onClick={item.onClick}
-              className="text-sm text-[#14532D]/85 hover:text-[#0A0A0A] hover:underline decoration-[#14532D] underline-offset-4 transition-colors cursor-pointer text-left leading-snug font-medium"
+              className="text-sm text-[#E4E4E4]/75 hover:text-[#CCFF00] hover:underline decoration-[#CCFF00] underline-offset-4 transition-colors cursor-pointer text-left leading-snug font-medium"
             >
               {item.label}
             </button>
@@ -119,41 +120,28 @@ export default function SiteFooter({
 
   return (
     <>
-      <footer className="w-full bg-[#E4FCD6]/55 border-t border-[#14532D]/15 px-5 sm:px-10 lg:px-16 py-12 text-left">
+      <footer className="w-full bg-[#000000] border-t border-[#525252]/40 px-5 sm:px-10 lg:px-16 py-12 text-left text-[#FFFFFF]">
         <div className="max-w-7xl mx-auto space-y-10">
           {/* Responsive Multi-Column Footer Grid */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-            {/* Brand Column */}
+            {/* Brand Column: Original Single-Color Monochrome Logo */}
             <div className="lg:col-span-4 space-y-3">
-              <div className="flex items-center gap-2">
-                <img
-                  src="/assets/aistudio/image_5d41d7ca.png"
-                  alt="BLAKA mark"
-                  className="h-8 w-8 object-contain shrink-0 mix-blend-multiply"
-                  referrerPolicy="no-referrer"
-                />
-                <img
-                  src="/assets/aistudio/image_fe01f239.png"
-                  alt="BLAKA"
-                  className="h-7 w-auto object-contain shrink-0 mix-blend-multiply"
-                  referrerPolicy="no-referrer"
-                />
-              </div>
-              <p className="text-sm font-medium text-neutral-600 max-w-xs leading-relaxed">
-                Where X is the rare item hard to find.
+              <BlakaSingleColorLogo color="#CCFF00" eyeColor="#000000" size="lg" showDot={false} />
+              <p className="text-sm font-medium text-[#E4E4E4]/70 max-w-xs leading-relaxed">
+                Turn attention into paying customers — South Africa&apos;s live video auction &amp; creator stage in ZAR.
               </p>
             </div>
 
-            {/* 4 Link Columns (2x2 on mobile, 4 side-by-side on tablet/desktop) */}
+            {/* 4 Link Columns */}
             <div className="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-8">
               {renderColumn('Shop', [
                 { label: 'Live Auctions', onClick: () => handleShopLink('live') },
-                { label: 'The Vault', onClick: () => handleShopLink('vault') },
-                { label: 'Creatives', onClick: () => handleShopLink('creatives') },
-                { label: 'The Market', onClick: () => handleShopLink('market_live') },
-                { label: 'Clearout', onClick: () => handleShopLink('clearout') },
-                { label: 'Motors', onClick: () => handleShopLink('motors') },
+                { label: 'Fashion & Kicks', onClick: () => handleShopLink('market_live') },
                 { label: 'Tech', onClick: () => handleShopLink('tech') },
+                { label: 'Collectibles', onClick: () => handleShopLink('vault') },
+                { label: 'Art & Jewelry', onClick: () => handleShopLink('creatives') },
+                { label: 'Motors', onClick: () => handleShopLink('motors') },
+                { label: 'Clearout', onClick: () => handleShopLink('clearout') },
               ])}
 
               {renderColumn('Sell', [
@@ -180,10 +168,6 @@ export default function SiteFooter({
                 {
                   label: 'Help Center',
                   onClick: () => navigateAndScrollTop('help-center'),
-                },
-                {
-                  label: 'AI Scanner Guide',
-                  onClick: () => navigateAndScrollTop('ai-scanner-guide'),
                 },
                 {
                   label: 'Buyer Protection',
@@ -220,54 +204,54 @@ export default function SiteFooter({
           </div>
 
           {/* Quiet Legal Strip */}
-          <div className="pt-6 border-t border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-neutral-500">
+          <div className="pt-6 border-t border-[#525252]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#E4E4E4]/55">
             <span>© {new Date().getFullYear()} Blaka South Africa. All rights reserved.</span>
             <span>South Africa (ZAR) · Escrow Protected Exchange</span>
           </div>
         </div>
       </footer>
 
-      {/* Monochrome Sell Guidelines Info Modal */}
+      {/* Dark Unified Sell Guidelines Info Modal */}
       {doc && (
         <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
           onClick={() => setActiveDoc(null)}
         >
           <div
-            className="w-full max-w-lg bg-white rounded-2xl border border-neutral-200 shadow-2xl p-6 sm:p-7 space-y-5 text-left"
+            className="w-full max-w-lg bg-[#0D0D11] rounded-2xl border border-[#525252]/60 shadow-2xl p-6 sm:p-7 space-y-5 text-left text-[#FFFFFF]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">
               <div className="space-y-1">
-                <span className="text-xs font-semibold text-neutral-500">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#CCFF00]">
                   {doc.eyebrow}
                 </span>
-                <h3 className="text-xl font-bold text-black tracking-tight">
+                <h3 className="text-xl font-black text-[#FFFFFF] tracking-tight">
                   {doc.title}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveDoc(null)}
-                className="w-9 h-9 rounded-lg bg-neutral-100 hover:bg-neutral-200 flex items-center justify-center text-black cursor-pointer shrink-0"
+                className="w-9 h-9 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-[#FFFFFF] cursor-pointer shrink-0"
                 aria-label="Close"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 
-            <p className="text-sm text-neutral-600 leading-relaxed">{doc.summary}</p>
+            <p className="text-sm text-[#E4E4E4]/80 leading-relaxed">{doc.summary}</p>
 
-            <ul className="space-y-2.5 text-sm text-neutral-800">
+            <ul className="space-y-2.5 text-sm text-[#E4E4E4]">
               {doc.points.map((pt) => (
                 <li key={pt} className="flex items-start gap-2.5">
-                  <Check className="w-4 h-4 text-black mt-0.5 shrink-0" aria-hidden="true" />
+                  <Check className="w-4 h-4 text-[#CCFF00] mt-0.5 shrink-0" aria-hidden="true" />
                   <span className="leading-snug">{pt}</span>
                 </li>
               ))}
             </ul>
 
-            <div className="pt-3 flex flex-wrap items-center justify-end gap-2.5 border-t border-neutral-200">
+            <div className="pt-3 flex flex-wrap items-center justify-end gap-2.5 border-t border-white/10">
               {(activeDoc === 'seller-guidelines' || activeDoc === 'escrow-payouts') && (
                 <button
                   type="button"
@@ -276,7 +260,7 @@ export default function SiteFooter({
                     if (onBecomeSeller) onBecomeSeller();
                     else navigateAndScrollTop('seller-onboarding');
                   }}
-                  className="px-4 py-2.5 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer"
+                  className="px-4 py-2.5 rounded-lg bg-[#CCFF00] hover:bg-[#FFFFFF] text-[#000000] text-xs font-black cursor-pointer"
                 >
                   Become a Seller
                 </button>
@@ -284,7 +268,7 @@ export default function SiteFooter({
               <button
                 type="button"
                 onClick={() => setActiveDoc(null)}
-                className="px-4 py-2.5 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-black text-xs font-semibold cursor-pointer"
+                className="px-4 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-[#FFFFFF] text-xs font-bold cursor-pointer"
               >
                 Close
               </button>

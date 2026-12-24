@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   AppView,
   LiveStream,
@@ -138,7 +138,7 @@ export function BrowsePage({ onNavigate, showToast, onSelectStream, streams = []
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search categories, items, streamers..."
-            className="w-full pl-9 pr-4 py-2.5 rounded-full bg-white border border-neutral-300 text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#14532D]"
+            className="w-full pl-9 pr-4 py-2.5 rounded-full bg-white border border-neutral-300 text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#8941FF]"
           />
           <span className="material-symbols-outlined text-[18px] text-neutral-400 absolute left-3 top-3">
             search
@@ -169,7 +169,7 @@ export function BrowsePage({ onNavigate, showToast, onSelectStream, streams = []
             className="px-3 py-1 bg-amber-100 text-amber-900 rounded-full text-xs font-bold flex items-center gap-1 cursor-pointer hover:bg-amber-200 ml-auto"
           >
             <span>Category: {activeCategory}</span>
-            <span className="text-xs">✕</span>
+            <span className="text-xs">âœ•</span>
           </button>
         )}
       </div>
@@ -250,7 +250,7 @@ export function BrowsePage({ onNavigate, showToast, onSelectStream, streams = []
                 />
                 <div className="absolute top-2.5 left-2.5 bg-red-600 text-white font-extrabold text-[10px] px-2 py-0.5 rounded-full flex items-center gap-1 shadow-sm">
                   <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-                  <span>LIVE • {stream.viewerCount}</span>
+                  <span>LIVE â€¢ {stream.viewerCount}</span>
                 </div>
               </div>
               <div className="p-3">
@@ -271,7 +271,7 @@ export function BrowsePage({ onNavigate, showToast, onSelectStream, streams = []
                 <p className="text-xs font-bold text-neutral-800 line-clamp-1">{stream.currentItem.title}</p>
                 <div className="flex items-center justify-between mt-2 pt-2 border-t border-neutral-100 text-xs">
                   <span className="text-neutral-500 font-medium">Leading bid</span>
-                  <span className="font-mono font-black text-[#14532D]">R {stream.currentItem.currentBid || stream.currentItem.price} ZAR</span>
+                  <span className="font-mono font-black text-[#8941FF]">R {stream.currentItem.currentBid || stream.currentItem.price} ZAR</span>
                 </div>
               </div>
             </div>
@@ -495,7 +495,7 @@ export function InboxPage({ onNavigate, showToast, currentUser }: SubPageProps) 
                     <p className="text-[11px] text-neutral-500">
                       {selectedThread.lotTitle}
                       {selectedThread.priceZar > 0
-                        ? ` · R ${selectedThread.priceZar.toLocaleString()} ZAR`
+                        ? ` Â· R ${selectedThread.priceZar.toLocaleString()} ZAR`
                         : ''}
                     </p>
                   </div>
@@ -516,7 +516,7 @@ export function InboxPage({ onNavigate, showToast, currentUser }: SubPageProps) 
                           {m.body}
                         </div>
                         <span className="text-[10px] text-neutral-400 mt-1 px-1">
-                          {sender} ·{' '}
+                          {sender} Â·{' '}
                           {m.created_at
                             ? new Date(m.created_at).toLocaleTimeString([], {
                                 hour: '2-digit',
@@ -570,10 +570,10 @@ export function InboxPage({ onNavigate, showToast, currentUser }: SubPageProps) 
                   <span className="material-symbols-outlined text-[24px] text-emerald-600 bg-emerald-50 p-2 rounded-xl">local_shipping</span>
                   <div>
                     <h4 className="text-xs font-extrabold text-neutral-900">
-                      Order #{order.order_number || order.id} — {order.item_title || 'Blaka Order'}
+                      Order #{order.order_number || order.id} â€” {order.item_title || 'Blaka Order'}
                     </h4>
                     <p className="text-[11px] text-neutral-500">
-                      R {Number(order.total_zar || order.subtotal_zar || 0).toLocaleString()} ZAR • {order.status || 'HELD_IN_ESCROW'}
+                      R {Number(order.total_zar || order.subtotal_zar || 0).toLocaleString()} ZAR â€¢ {order.status || 'HELD_IN_ESCROW'}
                     </p>
                   </div>
                 </div>
@@ -629,9 +629,9 @@ export function ReferFriendsPage({ onNavigate, showToast, currentUser }: SubPage
 
       <div className="bg-white rounded-3xl border border-neutral-200 p-6 sm:p-8 shadow-sm text-center">
         <div className="w-16 h-16 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-3xl mx-auto mb-4">
-          🎁
+          ðŸŽ
         </div>
-        <span className="text-[10px] font-black uppercase tracking-widest text-[#14532D] bg-[#14532D]/10 px-3 py-1 rounded-full">
+        <span className="text-[10px] font-black uppercase tracking-widest text-[#8941FF] bg-[#8941FF]/10 px-3 py-1 rounded-full">
           COMMUNITY REWARDS
         </span>
         <h1 className="text-2xl sm:text-3xl font-black text-neutral-950 mt-2 tracking-tight">
@@ -648,7 +648,7 @@ export function ReferFriendsPage({ onNavigate, showToast, currentUser }: SubPage
             <p className="text-[10px] font-bold text-neutral-400 mt-0.5">Friends Joined</p>
           </div>
           <div className="p-3 bg-neutral-50 rounded-2xl">
-            <span className="text-xl font-black text-[#14532D] font-mono">R0</span>
+            <span className="text-xl font-black text-[#8941FF] font-mono">R0</span>
             <p className="text-[10px] font-bold text-neutral-400 mt-0.5">Earned Credit</p>
           </div>
           <div className="p-3 bg-neutral-50 rounded-2xl">
@@ -669,7 +669,7 @@ export function ReferFriendsPage({ onNavigate, showToast, currentUser }: SubPage
             onClick={handleCopy}
             className="px-4 py-2 bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-black rounded-full cursor-pointer transition-all"
           >
-            {copied ? 'Copied! ✓' : 'Copy Link'}
+            {copied ? 'Copied! âœ“' : 'Copy Link'}
           </button>
         </div>
 
@@ -691,7 +691,7 @@ export function ReferFriendsPage({ onNavigate, showToast, currentUser }: SubPage
           </a>
           <a
             href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(
-              `Join me on Blaka — Where X is the rare item hard to find. Get R150 live auction credit:`
+              `Join me on Blaka â€” Where X is the rare item hard to find. Get R150 live auction credit:`
             )}&url=${encodeURIComponent(referralLink)}`}
             target="_blank"
             rel="noopener noreferrer"
@@ -937,7 +937,7 @@ export function BecomeSellerPage({
     }
   > = {
     'step-1': {
-      badge: 'APPLICATION • STEP 1 OF 4',
+      badge: 'APPLICATION â€¢ STEP 1 OF 4',
       progressLabel: '1 / 4',
       pageNum: 1,
       title: 'Storefront Details',
@@ -949,7 +949,7 @@ export function BecomeSellerPage({
       visualCaption: 'Submit your storefront application & KYC for Admin verification, then complete Seller Onboarding.',
     },
     'step-2': {
-      badge: 'APPLICATION • STEP 2 OF 4',
+      badge: 'APPLICATION â€¢ STEP 2 OF 4',
       progressLabel: '2 / 4',
       pageNum: 2,
       title: 'Identity Verification Document',
@@ -961,7 +961,7 @@ export function BecomeSellerPage({
       visualCaption: 'Verified hosts unlock live auctions, real-time bidding rooms, and Blaka Escrow payouts.',
     },
     'phase-a': {
-      badge: 'APPLICATION • STEP 3 OF 4',
+      badge: 'APPLICATION â€¢ STEP 3 OF 4',
       progressLabel: '3 / 4',
       pageNum: 3,
       title: 'Category & Return Address',
@@ -973,7 +973,7 @@ export function BecomeSellerPage({
       visualCaption: 'Set a South African return address for seamless PUDO Smart Locker & Courier Guy logistics.',
     },
     'phase-b': {
-      badge: 'APPLICATION • STEP 4 OF 4',
+      badge: 'APPLICATION â€¢ STEP 4 OF 4',
       progressLabel: '4 / 4',
       pageNum: 4,
       title: 'Bank Payouts & Submit Application',
@@ -997,7 +997,7 @@ export function BecomeSellerPage({
       visualCaption: 'Once a Blaka Admin verifies your application, Seller Onboarding unlocks right here.',
     },
     'phase-c': {
-      badge: 'ADMIN VERIFIED • SELLER ONBOARDING',
+      badge: 'ADMIN VERIFIED â€¢ SELLER ONBOARDING',
       progressLabel: 'ONBOARD',
       pageNum: 5,
       title: 'Seller Onboarding & Studio Activation',
@@ -1033,7 +1033,7 @@ export function BecomeSellerPage({
   };
 
   return (
-    <div ref={containerRef} className="min-h-full bg-[#F5FEEF] text-[#0D0F14] p-4 sm:p-8 w-full pb-24 antialiased selection:bg-[#0A0A0A] selection:text-[#7CE84E]">
+    <div ref={containerRef} className="min-h-full bg-[#000000] text-[#0D0F14] p-4 sm:p-8 w-full pb-24 antialiased selection:bg-[#0A0A0A] selection:text-[#CCFF00]">
       <div className="max-w-5xl mx-auto space-y-5">
         {currentUser?.sellerApplicationStatus === 'rejected' && (
           <div className="p-4 rounded-2xl border border-red-200 bg-red-50 text-xs text-red-900 flex items-start gap-3">
@@ -1086,15 +1086,15 @@ export function BecomeSellerPage({
                     disabled={!isCompleted && !isCurrent}
                     className={`px-2.5 py-1 rounded-full transition-all ${
                       isCurrent
-                        ? 'bg-[#14532D] text-white shadow-xs'
+                        ? 'bg-[#8941FF] text-white shadow-xs'
                         : isCompleted
                         ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-pointer hover:bg-emerald-100'
                         : 'bg-neutral-100 text-neutral-400 cursor-default'
                     }`}
                   >
-                    {isCompleted ? `✓ ${item.label}` : item.label}
+                    {isCompleted ? `âœ“ ${item.label}` : item.label}
                   </button>
-                  {idx < 4 && <span className="text-neutral-300 hidden sm:inline">›</span>}
+                  {idx < 4 && <span className="text-neutral-300 hidden sm:inline">â€º</span>}
                 </React.Fragment>
               );
             })}
@@ -1110,7 +1110,7 @@ export function BecomeSellerPage({
           <div className="lg:col-span-5 bg-[#0D0F14] text-white p-6 sm:p-7 flex flex-col justify-between gap-4">
             <div className="flex-1 flex flex-col gap-3">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-black uppercase tracking-widest text-[#14532D]">
+                <span className="text-[10px] font-black uppercase tracking-widest text-[#8941FF]">
                   {currentMeta.visualEyebrow}
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full bg-white/10 text-[10px] font-black text-neutral-200">
@@ -1183,7 +1183,7 @@ export function BecomeSellerPage({
               {/* Stage Header */}
               <div className="flex items-start justify-between gap-4 mb-6 pb-4 border-b border-neutral-100 text-left">
                 <div>
-                  <span className="text-[10px] font-black uppercase text-[#14532D] tracking-wider block">
+                  <span className="text-[10px] font-black uppercase text-[#8941FF] tracking-wider block">
                     {currentMeta.badge}
                   </span>
                   <h1 className="text-xl sm:text-2xl font-black text-neutral-950 mt-0.5">
@@ -1199,7 +1199,7 @@ export function BecomeSellerPage({
               </div>
 
               {/* ========================================================= */}
-              {/* PAGE 1: STEP 1 OF 2 — STOREFRONT DETAILS                 */}
+              {/* PAGE 1: STEP 1 OF 2 â€” STOREFRONT DETAILS                 */}
               {/* ========================================================= */}
               {stage === 'step-1' && (
                 <div className="space-y-5 text-left">
@@ -1276,7 +1276,7 @@ export function BecomeSellerPage({
               )}
 
               {/* ========================================================= */}
-              {/* PAGE 2: STEP 2 OF 2 — IDENTITY VERIFICATION              */}
+              {/* PAGE 2: STEP 2 OF 2 â€” IDENTITY VERIFICATION              */}
               {/* ========================================================= */}
               {stage === 'step-2' && (
                 <div className="space-y-4 text-left">
@@ -1290,7 +1290,7 @@ export function BecomeSellerPage({
                           className="h-32 mx-auto rounded-xl object-cover border border-neutral-200"
                         />
                         <span className="text-xs font-bold text-emerald-600 block">
-                          ✓ ID Uploaded (Click to change)
+                          âœ“ ID Uploaded (Click to change)
                         </span>
                       </div>
                     ) : (
@@ -1326,7 +1326,7 @@ export function BecomeSellerPage({
                     <button
                       type="button"
                       onClick={() => goToStage('phase-a')}
-                      className="flex-1 py-3.5 bg-[#14532D] hover:bg-[#0A0A0A] text-white font-black text-xs uppercase tracking-wider rounded-full shadow-md transition-all cursor-pointer flex items-center justify-center gap-2"
+                      className="flex-1 py-3.5 bg-[#8941FF] hover:bg-[#0A0A0A] text-white font-black text-xs uppercase tracking-wider rounded-full shadow-md transition-all cursor-pointer flex items-center justify-center gap-2"
                     >
                       <span>Proceed to Phase A: Seller Application</span>
                       <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
@@ -1336,7 +1336,7 @@ export function BecomeSellerPage({
               )}
 
               {/* ========================================================= */}
-              {/* PAGE 3: PHASE A — SELLER APPLICATION & RETURN ADDRESS    */}
+              {/* PAGE 3: PHASE A â€” SELLER APPLICATION & RETURN ADDRESS    */}
               {/* ========================================================= */}
               {stage === 'phase-a' && (
                 <div className="space-y-4 text-left">
@@ -1349,7 +1349,7 @@ export function BecomeSellerPage({
                       required
                       value={storeName}
                       onChange={(e) => setStoreName(e.target.value)}
-                      className="w-full px-4 py-2.5 rounded-xl border border-neutral-300 text-xs focus:ring-2 focus:ring-[#14532D] outline-none font-bold"
+                      className="w-full px-4 py-2.5 rounded-xl border border-neutral-300 text-xs focus:ring-2 focus:ring-[#8941FF] outline-none font-bold"
                     />
                   </div>
 
@@ -1361,7 +1361,7 @@ export function BecomeSellerPage({
                       <select
                         value={category}
                         onChange={(e) => setCategory(e.target.value)}
-                        className="w-full px-4 py-2.5 rounded-xl border border-neutral-300 text-xs focus:ring-2 focus:ring-[#14532D] outline-none bg-white font-medium"
+                        className="w-full px-4 py-2.5 rounded-xl border border-neutral-300 text-xs focus:ring-2 focus:ring-[#8941FF] outline-none bg-white font-medium"
                       >
                         <option>3D Printing &amp; Design</option>
                         <option>Art &amp; Sculptures</option>
@@ -1379,7 +1379,7 @@ export function BecomeSellerPage({
                       <select
                         value={experience}
                         onChange={(e) => setExperience(e.target.value)}
-                        className="w-full px-4 py-2.5 rounded-xl border border-neutral-300 text-xs focus:ring-2 focus:ring-[#14532D] outline-none bg-white font-medium"
+                        className="w-full px-4 py-2.5 rounded-xl border border-neutral-300 text-xs focus:ring-2 focus:ring-[#8941FF] outline-none bg-white font-medium"
                       >
                         <option>Physical Market / Dragon City Vendor (1-3 yrs)</option>
                         <option>Boutique &amp; Artisan Maker (2+ years)</option>
@@ -1392,7 +1392,7 @@ export function BecomeSellerPage({
 
                   <div className="p-4 bg-neutral-50 rounded-2xl border border-neutral-200 space-y-3">
                     <div className="flex items-center gap-2">
-                      <span className="material-symbols-outlined text-[18px] text-[#14532D]">undo</span>
+                      <span className="material-symbols-outlined text-[18px] text-[#8941FF]">undo</span>
                       <span className="text-xs font-black uppercase tracking-wider text-neutral-900">
                         Seller Return Address (For Buyer Returns)
                       </span>
@@ -1461,7 +1461,7 @@ export function BecomeSellerPage({
                       rows={2}
                       value={inventoryDescription}
                       onChange={(e) => setInventoryDescription(e.target.value)}
-                      className="w-full px-4 py-2 rounded-xl border border-neutral-300 text-xs focus:ring-2 focus:ring-[#14532D] outline-none"
+                      className="w-full px-4 py-2 rounded-xl border border-neutral-300 text-xs focus:ring-2 focus:ring-[#8941FF] outline-none"
                     />
                   </div>
 
@@ -1484,14 +1484,14 @@ export function BecomeSellerPage({
                       }}
                       className="flex-1 py-3 bg-[#0D0F14] hover:bg-neutral-800 text-white font-black text-xs uppercase tracking-wider rounded-full cursor-pointer transition-all shadow-md"
                     >
-                      Continue to Phase B: Payouts &amp; ID →
+                      Continue to Phase B: Payouts &amp; ID â†’
                     </button>
                   </div>
                 </div>
               )}
 
               {/* ========================================================= */}
-              {/* PAGE 4: PHASE B — ID CONFIRMATION & BANK PAYOUTS         */}
+              {/* PAGE 4: PHASE B â€” ID CONFIRMATION & BANK PAYOUTS         */}
               {/* ========================================================= */}
               {stage === 'phase-b' && (
                 <div className="space-y-4 text-left">
@@ -1551,7 +1551,7 @@ export function BecomeSellerPage({
                             check_circle
                           </span>
                           <span className="text-xs font-bold text-emerald-700">
-                            ID Document Attached ✓
+                            ID Document Attached âœ“
                           </span>
                         </div>
                       </>
@@ -1559,7 +1559,7 @@ export function BecomeSellerPage({
                       <div className="py-3 space-y-1">
                         <span className="material-symbols-outlined text-2xl text-neutral-400">badge</span>
                         <p className="text-xs font-bold text-neutral-600">
-                          No ID image attached yet — return to Step 2 or enter your ID number below.
+                          No ID image attached yet â€” return to Step 2 or enter your ID number below.
                         </p>
                       </div>
                     )}
@@ -1609,7 +1609,7 @@ export function BecomeSellerPage({
                       type="button"
                       disabled={isSubmitting}
                       onClick={handleSubmitApplication}
-                      className="flex-1 py-3 bg-[#14532D] hover:bg-[#0A0A0A] disabled:opacity-50 text-white font-black text-xs uppercase tracking-wider rounded-full cursor-pointer shadow-md"
+                      className="flex-1 py-3 bg-[#8941FF] hover:bg-[#0A0A0A] disabled:opacity-50 text-white font-black text-xs uppercase tracking-wider rounded-full cursor-pointer shadow-md"
                     >
                       {isSubmitting ? 'Submitting KYC Application...' : 'Submit Application for Admin Verification'}
                     </button>
@@ -1623,7 +1623,7 @@ export function BecomeSellerPage({
               {stage === 'pending-review' && (
                 <div className="space-y-4 text-left">
                   <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-3">
-                    <span className="material-symbols-outlined text-[#14532D] text-2xl shrink-0">hourglass_top</span>
+                    <span className="material-symbols-outlined text-[#8941FF] text-2xl shrink-0">hourglass_top</span>
                     <div className="space-y-1 text-xs">
                       <strong className="font-black text-neutral-950 block">
                         Awaiting Admin Verification
@@ -1652,7 +1652,7 @@ export function BecomeSellerPage({
                       <strong className="text-neutral-950">
                         {currentUser?.sellerApplication?.bankName || bankName}
                         {currentUser?.sellerApplication?.accountNumberLast4
-                          ? ` •••• ${currentUser.sellerApplication.accountNumberLast4}`
+                          ? ` â€¢â€¢â€¢â€¢ ${currentUser.sellerApplication.accountNumberLast4}`
                           : ''}
                       </strong>
                     </div>
@@ -1681,13 +1681,13 @@ export function BecomeSellerPage({
               )}
 
               {/* ========================================================= */}
-              {/* PAGE 5: PHASE C — SELLER ONBOARDING (ADMIN VERIFIED)      */}
+              {/* PAGE 5: PHASE C â€” SELLER ONBOARDING (ADMIN VERIFIED)      */}
               {/* ========================================================= */}
               {stage === 'phase-c' && (
                 <div className="space-y-4 text-left">
                   <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200 text-left space-y-1">
                     <span className="text-[10px] font-black uppercase text-emerald-700 tracking-wider block">
-                      ADMIN VERIFICATION COMPLETE • STEP 2: SELLER ONBOARDING
+                      ADMIN VERIFICATION COMPLETE â€¢ STEP 2: SELLER ONBOARDING
                     </span>
                     <p className="text-xs font-black text-emerald-950">
                       Your KYC has been verified! Confirm these creator standards to unlock Seller Studio for{' '}
@@ -1701,7 +1701,7 @@ export function BecomeSellerPage({
                         type="checkbox"
                         checked={agreeDispatch}
                         onChange={(e) => setAgreeDispatch(e.target.checked)}
-                        className="accent-[#14532D] mt-0.5"
+                        className="accent-[#8941FF] mt-0.5"
                       />
                       <span className="text-neutral-700 leading-relaxed">
                         <strong>48-Hour Dispatch Rule:</strong> I agree to print waybills and dispatch all won lots to PUDO lockers or The Courier Guy within 2 business days.
@@ -1713,7 +1713,7 @@ export function BecomeSellerPage({
                         type="checkbox"
                         checked={agreeShowcase}
                         onChange={(e) => setAgreeShowcase(e.target.checked)}
-                        className="accent-[#14532D] mt-0.5"
+                        className="accent-[#8941FF] mt-0.5"
                       />
                       <span className="text-neutral-700 leading-relaxed">
                         <strong>Authentic On-Camera Showcase:</strong> I agree to showcase physical lots under live camera lighting with accurate condition disclosures.
@@ -1725,7 +1725,7 @@ export function BecomeSellerPage({
                         type="checkbox"
                         checked={agreeEscrow}
                         onChange={(e) => setAgreeEscrow(e.target.checked)}
-                        className="accent-[#14532D] mt-0.5"
+                        className="accent-[#8941FF] mt-0.5"
                       />
                       <span className="text-neutral-700 leading-relaxed">
                         <strong>Escrow Protection Standard:</strong> I accept the 5% platform escrow fee deducted upon delivery confirmation.
@@ -1737,11 +1737,11 @@ export function BecomeSellerPage({
                   <div className="p-4 bg-neutral-50 rounded-2xl border border-neutral-200 space-y-3">
                     <div className="flex items-center justify-between gap-3">
                       <div>
-                        <span className="text-[10px] font-black uppercase tracking-wider text-[#14532D] block">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-[#8941FF] block">
                           Standalone Storefront Ready
                         </span>
                         <p className="text-xs font-bold text-neutral-900 mt-0.5">
-                          Template: {getStorefrontTemplate(storefrontConfig.templateId).name} ·{' '}
+                          Template: {getStorefrontTemplate(storefrontConfig.templateId).name} Â·{' '}
                           {STOREFRONT_COLLECTION_OPTIONS.filter(
                             (o) => storefrontConfig.sections[o.sectionKey]
                           )
@@ -1774,7 +1774,7 @@ export function BecomeSellerPage({
                       type="button"
                       disabled={isSubmitting}
                       onClick={handleFinishSellerOnboarding}
-                      className="flex-1 py-3.5 bg-[#14532D] hover:bg-[#0A0A0A] disabled:opacity-50 text-white font-black text-xs uppercase tracking-wider rounded-full shadow-lg shadow-[#14532D]/20 cursor-pointer transition-all active:scale-95"
+                      className="flex-1 py-3.5 bg-[#8941FF] hover:bg-[#0A0A0A] disabled:opacity-50 text-white font-black text-xs uppercase tracking-wider rounded-full shadow-lg shadow-[#8941FF]/20 cursor-pointer transition-all active:scale-95"
                     >
                       {isSubmitting ? 'Activating Seller Hub...' : 'Complete Seller Onboarding & Access Studio'}
                     </button>
@@ -1803,7 +1803,7 @@ export function BecomeSellerPage({
                     <button
                       type="button"
                       onClick={() => onNavigate('seller-dashboard')}
-                      className="flex-1 py-3.5 bg-[#14532D] hover:bg-[#0A0A0A] text-white font-black text-xs uppercase tracking-wider rounded-full shadow-lg cursor-pointer"
+                      className="flex-1 py-3.5 bg-[#8941FF] hover:bg-[#0A0A0A] text-white font-black text-xs uppercase tracking-wider rounded-full shadow-lg cursor-pointer"
                     >
                       Open Seller Studio
                     </button>
@@ -1910,7 +1910,7 @@ export function PaymentsShippingPage({
         verifiedAt: new Date().toISOString(),
       };
       setLocalCards((prev) => [...prev, newCard]);
-      showToast(`Added ${brand} •••• ${last4} — ready for auctions!`, 'credit_card');
+      showToast(`Added ${brand} â€¢â€¢â€¢â€¢ ${last4} â€” ready for auctions!`, 'credit_card');
     }
 
     setIsAddCardOpen(false);
@@ -2030,7 +2030,7 @@ export function PaymentsShippingPage({
             <div>
               <h2 className="text-sm font-black text-neutral-950">Registered Bank Cards</h2>
               <p className="text-[11px] text-neutral-500">
-                Required to join &amp; bid in live or timed auctions • Secured via PayRogen 3D-Secure Escrow
+                Required to join &amp; bid in live or timed auctions â€¢ Secured via PayRogen 3D-Secure Escrow
               </p>
             </div>
             <button
@@ -2083,7 +2083,7 @@ export function PaymentsShippingPage({
                         )}
                       </div>
                       <p className="text-[11px] text-neutral-500 truncate mt-0.5">
-                        {card.holder} • Exp: {card.exp} • Verified Escrow Bidder
+                        {card.holder} â€¢ Exp: {card.exp} â€¢ Verified Escrow Bidder
                       </p>
                     </div>
                   </div>
@@ -2187,7 +2187,7 @@ export function PaymentsShippingPage({
                 onClick={() => setIsAddCardOpen(false)}
                 className="w-8 h-8 rounded-full hover:bg-neutral-100 flex items-center justify-center cursor-pointer text-neutral-500"
               >
-                ✕
+                âœ•
               </button>
             </div>
 
@@ -2209,7 +2209,7 @@ export function PaymentsShippingPage({
                 <input
                   type="text"
                   required
-                  placeholder="4532 •••• •••• ••••"
+                  placeholder="4532 â€¢â€¢â€¢â€¢ â€¢â€¢â€¢â€¢ â€¢â€¢â€¢â€¢"
                   value={newCardNumber}
                   onChange={(e) => setNewCardNumber(e.target.value)}
                   className="w-full h-10 px-3.5 rounded-xl border border-neutral-300 text-xs font-mono focus:ring-2 focus:ring-black outline-none"
@@ -2234,7 +2234,7 @@ export function PaymentsShippingPage({
                     type="password"
                     required
                     maxLength={4}
-                    placeholder="•••"
+                    placeholder="â€¢â€¢â€¢"
                     value={newCardCvv}
                     onChange={(e) => setNewCardCvv(e.target.value)}
                     className="w-full h-10 px-3.5 rounded-xl border border-neutral-300 text-xs font-mono focus:ring-2 focus:ring-black outline-none"
@@ -2282,7 +2282,7 @@ export function PaymentsShippingPage({
                 onClick={() => setIsAddressModalOpen(false)}
                 className="w-8 h-8 rounded-full hover:bg-neutral-100 flex items-center justify-center cursor-pointer text-neutral-500"
               >
-                ✕
+                âœ•
               </button>
             </div>
 
@@ -2299,7 +2299,7 @@ export function PaymentsShippingPage({
                         : 'bg-white text-neutral-700 border-neutral-300 hover:bg-neutral-50'
                     }`}
                   >
-                    🏠 Residential Door
+                    ðŸ  Residential Door
                   </button>
                   <button
                     type="button"
@@ -2310,7 +2310,7 @@ export function PaymentsShippingPage({
                         : 'bg-white text-neutral-700 border-neutral-300 hover:bg-neutral-50'
                     }`}
                   >
-                    📦 PUDO Smart Locker
+                    ðŸ“¦ PUDO Smart Locker
                   </button>
                 </div>
               </div>
@@ -2512,7 +2512,7 @@ export function SavedPage({ onNavigate, showToast }: SubPageProps) {
                 onClick={() => setPreBidItem(null)}
                 className="w-8 h-8 rounded-full hover:bg-neutral-100 flex items-center justify-center cursor-pointer text-neutral-500"
               >
-                ✕
+                âœ•
               </button>
             </div>
 
@@ -2628,7 +2628,7 @@ export function OffersPage({ onNavigate, showToast }: SubPageProps) {
             <div key={bid.id} className="bg-white p-4 sm:p-5 rounded-3xl border border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
               <div className="flex items-center gap-3">
                 <span className={`material-symbols-outlined text-2xl p-2.5 rounded-2xl ${
-                  bid.isWinning ? 'text-[#14532D] bg-[#14532D]/10' : 'text-neutral-600 bg-neutral-100'
+                  bid.isWinning ? 'text-[#8941FF] bg-[#8941FF]/10' : 'text-neutral-600 bg-neutral-100'
                 }`}>
                   gavel
                 </span>
@@ -2642,7 +2642,7 @@ export function OffersPage({ onNavigate, showToast }: SubPageProps) {
                     </span>
                   </div>
                   <p className="text-[11px] text-neutral-500 mt-0.5">
-                    Your bid: <strong className="font-mono text-neutral-900">R {bid.bidAmount}</strong> • Broadcaster: @{bid.seller}
+                    Your bid: <strong className="font-mono text-neutral-900">R {bid.bidAmount}</strong> â€¢ Broadcaster: @{bid.seller}
                   </p>
                 </div>
               </div>
@@ -2679,7 +2679,7 @@ export function OffersPage({ onNavigate, showToast }: SubPageProps) {
                 onClick={() => setEditingBid(null)}
                 className="w-8 h-8 rounded-full hover:bg-neutral-100 flex items-center justify-center cursor-pointer text-neutral-500"
               >
-                ✕
+                âœ•
               </button>
             </div>
 
@@ -2757,8 +2757,8 @@ export function PurchasesPage({ onNavigate, showToast }: SubPageProps) {
           deliveryStage: (st === 'DELIVERED_RELEASED' ? 4 : st === 'SHIPPED' ? 3 : 2) as 1 | 2 | 3 | 4,
           escrowNote:
             st === 'DELIVERED_RELEASED'
-              ? '✓ Escrow released to seller after delivery confirmation.'
-              : '🛡️ Funds safely held in Escrow until you confirm delivery.',
+              ? 'âœ“ Escrow released to seller after delivery confirmation.'
+              : 'ðŸ›¡ï¸ Funds safely held in Escrow until you confirm delivery.',
           tracking: row.tracking_number || 'Pending Waybill',
           carrier: row.carrier || (row.is_digital ? 'Instant Digital Download' : 'The Courier Guy / PUDO'),
           pudoPin: null,
@@ -2804,7 +2804,7 @@ export function PurchasesPage({ onNavigate, showToast }: SubPageProps) {
               ...order,
               status: 'DELIVERED_RELEASED' as const,
               deliveryStage: 4 as const,
-              escrowNote: '✓ Escrow released to seller after your delivery confirmation.',
+              escrowNote: 'âœ“ Escrow released to seller after your delivery confirmation.',
             }
           : order
       )
@@ -2836,7 +2836,7 @@ export function PurchasesPage({ onNavigate, showToast }: SubPageProps) {
           : order
       )
     );
-    showToast(`Review submitted for @${reviewOrder.seller}! ⭐ ${reviewStars}/5 stars`, 'celebration');
+    showToast(`Review submitted for @${reviewOrder.seller}! â­ ${reviewStars}/5 stars`, 'celebration');
     setReviewOrder(null);
   };
 
@@ -2881,11 +2881,11 @@ export function PurchasesPage({ onNavigate, showToast }: SubPageProps) {
                 <div>
                   <h3 className="text-xs sm:text-sm font-black text-neutral-950">{p.title}</h3>
                   <p className="text-[11px] text-neutral-500 mt-0.5">
-                    Seller: {p.seller.startsWith('@') ? p.seller : `@${p.seller}`} • {p.date}
+                    Seller: {p.seller.startsWith('@') ? p.seller : `@${p.seller}`} â€¢ {p.date}
                   </p>
                   <div className="flex items-center gap-2 mt-1">
-                    <span className="text-xs font-mono font-black text-[#14532D]">R {p.price.toLocaleString()} ZAR</span>
-                    <span className="text-[10px] text-neutral-400">· {p.carrier}</span>
+                    <span className="text-xs font-mono font-black text-[#8941FF]">R {p.price.toLocaleString()} ZAR</span>
+                    <span className="text-[10px] text-neutral-400">Â· {p.carrier}</span>
                   </div>
                 </div>
               </div>
@@ -2921,7 +2921,7 @@ export function PurchasesPage({ onNavigate, showToast }: SubPageProps) {
                           ? 'bg-emerald-600 text-white'
                           : 'bg-neutral-200 text-neutral-500'
                       } ${isCurrent && p.status === 'HELD_IN_ESCROW' ? 'ring-2 ring-emerald-400 animate-pulse' : ''}`}>
-                        {isDone ? '✓' : s.step}
+                        {isDone ? 'âœ“' : s.step}
                       </div>
                       <span className={`text-[10px] font-bold leading-tight ${
                         isDone ? 'text-neutral-900' : 'text-neutral-400'
@@ -2956,7 +2956,7 @@ export function PurchasesPage({ onNavigate, showToast }: SubPageProps) {
                   <p className="text-xs font-bold text-neutral-800 mt-0.5">"{p.reviewText}"</p>
                 </div>
                 <div className="flex items-center text-amber-500 font-black text-xs">
-                  {'★'.repeat(p.sellerRating)}
+                  {'â˜…'.repeat(p.sellerRating)}
                   <span className="ml-1 text-neutral-600 font-mono">({p.sellerRating}/5)</span>
                 </div>
               </div>
@@ -2968,7 +2968,7 @@ export function PurchasesPage({ onNavigate, showToast }: SubPageProps) {
                 {p.isDigital && (
                   <button
                     onClick={() => handleFetchDigitalAsset(p.orderNumber || p.id, p.title)}
-                    className="h-9 px-4 bg-[#14532D] hover:bg-[#0A0A0A] text-white font-black rounded-full cursor-pointer text-xs flex items-center gap-1.5 transition-colors shadow-2xs"
+                    className="h-9 px-4 bg-[#8941FF] hover:bg-[#0A0A0A] text-white font-black rounded-full cursor-pointer text-xs flex items-center gap-1.5 transition-colors shadow-2xs"
                   >
                     <span className="material-symbols-outlined text-[16px]">download</span>
                     <span>Digital Asset</span>
@@ -3021,7 +3021,7 @@ export function PurchasesPage({ onNavigate, showToast }: SubPageProps) {
                 onClick={() => setReviewOrder(null)}
                 className="w-8 h-8 rounded-full hover:bg-neutral-100 flex items-center justify-center cursor-pointer text-neutral-500"
               >
-                ✕
+                âœ•
               </button>
             </div>
 
@@ -3038,7 +3038,7 @@ export function PurchasesPage({ onNavigate, showToast }: SubPageProps) {
                         star <= reviewStars ? 'text-amber-400' : 'text-neutral-300'
                       }`}
                     >
-                      ★
+                      â˜…
                     </button>
                   ))}
                   <span className="text-xs font-bold font-mono text-neutral-700 ml-2">
@@ -3097,14 +3097,14 @@ export function PurchasesPage({ onNavigate, showToast }: SubPageProps) {
                 onClick={() => setSelectedTrackingOrder(null)}
                 className="w-8 h-8 rounded-full hover:bg-neutral-100 flex items-center justify-center cursor-pointer text-neutral-500"
               >
-                ✕
+                âœ•
               </button>
             </div>
 
             <div className="space-y-4 py-2">
               <div className="flex items-start gap-3">
                 <div className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
-                  ✓
+                  âœ“
                 </div>
                 <div>
                   <h4 className="text-xs font-black text-neutral-900">Stage 1: Preparing Package</h4>
@@ -3114,7 +3114,7 @@ export function PurchasesPage({ onNavigate, showToast }: SubPageProps) {
 
               <div className="flex items-start gap-3">
                 <div className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
-                  ✓
+                  âœ“
                 </div>
                 <div>
                   <h4 className="text-xs font-black text-neutral-900">Stage 2: Label Created (Waybill Generated)</h4>
@@ -3124,7 +3124,7 @@ export function PurchasesPage({ onNavigate, showToast }: SubPageProps) {
 
               <div className="flex items-start gap-3">
                 <div className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
-                  ✓
+                  âœ“
                 </div>
                 <div>
                   <h4 className="text-xs font-black text-neutral-900">Stage 3: Shipped &amp; In Transit</h4>
@@ -3138,7 +3138,7 @@ export function PurchasesPage({ onNavigate, showToast }: SubPageProps) {
                     ? 'bg-amber-500 text-white animate-pulse'
                     : 'bg-emerald-500 text-white'
                 }`}>
-                  {selectedTrackingOrder.status === 'HELD_IN_ESCROW' ? '●' : '✓'}
+                  {selectedTrackingOrder.status === 'HELD_IN_ESCROW' ? 'â—' : 'âœ“'}
                 </div>
                 <div>
                   <h4 className="text-xs font-black text-neutral-900">
@@ -3240,7 +3240,7 @@ export function AccountHealthPage({ onNavigate }: SubPageProps) {
                 onClick={() => setIsHealthPolicyModalOpen(false)}
                 className="w-8 h-8 rounded-full hover:bg-neutral-100 flex items-center justify-center cursor-pointer text-neutral-500"
               >
-                ✕
+                âœ•
               </button>
             </div>
             <div className="space-y-3 text-xs text-neutral-700 leading-relaxed max-h-72 overflow-y-auto">
@@ -3299,7 +3299,7 @@ export function FriendsPage({ onNavigate }: SubPageProps) {
                 <img src={f.avatar} alt={f.name} className="w-11 h-11 rounded-full object-cover shrink-0" />
                 <div>
                   <h4 className="text-xs font-black text-neutral-950">{f.name}</h4>
-                  <p className="text-[11px] text-neutral-500">@{f.username} • {f.role}</p>
+                  <p className="text-[11px] text-neutral-500">@{f.username} â€¢ {f.role}</p>
                 </div>
               </div>
               <span className="px-4 py-1.5 rounded-full text-xs font-black bg-neutral-100 text-neutral-800">
@@ -3467,7 +3467,7 @@ export function AccountSettingsPage({
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Your Blaka display name"
-              className="w-full px-4 py-2.5 rounded-xl border border-neutral-300 text-xs font-bold focus:ring-2 focus:ring-[#14532D] outline-none"
+              className="w-full px-4 py-2.5 rounded-xl border border-neutral-300 text-xs font-bold focus:ring-2 focus:ring-[#8941FF] outline-none"
             />
           </div>
 
@@ -3479,7 +3479,7 @@ export function AccountSettingsPage({
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="@yourhandle"
-                className="w-full px-4 py-2.5 rounded-xl border border-neutral-300 text-xs font-mono focus:ring-2 focus:ring-[#14532D] outline-none"
+                className="w-full px-4 py-2.5 rounded-xl border border-neutral-300 text-xs font-mono focus:ring-2 focus:ring-[#8941FF] outline-none"
               />
             </div>
 
@@ -3490,7 +3490,7 @@ export function AccountSettingsPage({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full px-4 py-2.5 rounded-xl border border-neutral-300 text-xs focus:ring-2 focus:ring-[#14532D] outline-none"
+                className="w-full px-4 py-2.5 rounded-xl border border-neutral-300 text-xs focus:ring-2 focus:ring-[#8941FF] outline-none"
               />
             </div>
           </div>
@@ -3502,7 +3502,7 @@ export function AccountSettingsPage({
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               placeholder="Tell collectors what grails or drops you follow..."
-              className="w-full px-4 py-2.5 rounded-xl border border-neutral-300 text-xs focus:ring-2 focus:ring-[#14532D] outline-none"
+              className="w-full px-4 py-2.5 rounded-xl border border-neutral-300 text-xs focus:ring-2 focus:ring-[#8941FF] outline-none"
             />
           </div>
 
@@ -3514,7 +3514,7 @@ export function AccountSettingsPage({
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="e.g. Cape Town, Western Cape"
-                className="w-full px-4 py-2.5 rounded-xl border border-neutral-300 text-xs focus:ring-2 focus:ring-[#14532D] outline-none"
+                className="w-full px-4 py-2.5 rounded-xl border border-neutral-300 text-xs focus:ring-2 focus:ring-[#8941FF] outline-none"
               />
             </div>
 
@@ -3527,7 +3527,7 @@ export function AccountSettingsPage({
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+27 82 555 0192"
-                className="w-full px-4 py-2.5 rounded-xl border border-neutral-300 text-xs font-mono focus:ring-2 focus:ring-[#14532D] outline-none"
+                className="w-full px-4 py-2.5 rounded-xl border border-neutral-300 text-xs font-mono focus:ring-2 focus:ring-[#8941FF] outline-none"
               />
             </div>
           </div>
@@ -3537,11 +3537,11 @@ export function AccountSettingsPage({
             <select
               value={currency}
               onChange={(e) => setCurrency(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl border border-neutral-300 text-xs focus:ring-2 focus:ring-[#14532D] outline-none bg-white"
+              className="w-full px-4 py-2.5 rounded-xl border border-neutral-300 text-xs focus:ring-2 focus:ring-[#8941FF] outline-none bg-white"
             >
               <option value="ZAR">ZAR (R) - South African Rand</option>
               <option value="USD">USD ($) - United States Dollar</option>
-              <option value="EUR">EUR (€) - Euro</option>
+              <option value="EUR">EUR (â‚¬) - Euro</option>
             </select>
           </div>
 
@@ -3551,7 +3551,7 @@ export function AccountSettingsPage({
                 type="checkbox"
                 checked={notifications}
                 onChange={(e) => setNotifications(e.target.checked)}
-                className="w-4 h-4 accent-[#14532D]"
+                className="w-4 h-4 accent-[#8941FF]"
               />
               <div>
                 <strong className="text-xs font-bold text-neutral-900 block">Outbid &amp; Drop Push Notifications</strong>
@@ -3592,7 +3592,7 @@ export function AccountSettingsPage({
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="Min 6 characters"
                 minLength={6}
-                className="w-full px-4 py-2.5 rounded-xl border border-neutral-300 text-xs focus:ring-2 focus:ring-[#14532D] outline-none"
+                className="w-full px-4 py-2.5 rounded-xl border border-neutral-300 text-xs focus:ring-2 focus:ring-[#8941FF] outline-none"
               />
             </div>
             <div>
@@ -3603,7 +3603,7 @@ export function AccountSettingsPage({
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Repeat new password"
                 minLength={6}
-                className="w-full px-4 py-2.5 rounded-xl border border-neutral-300 text-xs focus:ring-2 focus:ring-[#14532D] outline-none"
+                className="w-full px-4 py-2.5 rounded-xl border border-neutral-300 text-xs focus:ring-2 focus:ring-[#8941FF] outline-none"
               />
             </div>
           </div>
@@ -3658,7 +3658,7 @@ export function AccountSettingsPage({
 
           {isConfirmingDelete && (
             <div className="mt-4 pt-4 border-t border-red-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <p className="text-xs font-bold text-[#14532D]">
+              <p className="text-xs font-bold text-[#8941FF]">
                 Confirm permanent account deletion? This cannot be undone.
               </p>
               <div className="flex items-center gap-2 shrink-0">
@@ -3674,7 +3674,7 @@ export function AccountSettingsPage({
                   type="button"
                   disabled={isDeletingAccount}
                   onClick={handleConfirmDeleteAccount}
-                  className="px-4 py-2 rounded-full bg-[#14532D] hover:bg-[#0A0A0A] text-white font-black text-xs uppercase tracking-wider cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 rounded-full bg-[#8941FF] hover:bg-[#0A0A0A] text-white font-black text-xs uppercase tracking-wider cursor-pointer disabled:opacity-50"
                 >
                   {isDeletingAccount ? 'Deleting...' : 'Confirm Delete'}
                 </button>
@@ -3723,7 +3723,7 @@ export function HelpLegalPage({ onNavigate, showToast }: SubPageProps) {
       <div className="space-y-4">
         <div className="bg-white rounded-3xl border border-neutral-200 p-6 shadow-xs space-y-3">
           <h2 className="text-sm font-black text-neutral-950 flex items-center gap-2">
-            <span className="material-symbols-outlined text-[#14532D]">security</span>
+            <span className="material-symbols-outlined text-[#8941FF]">security</span>
             <span>Buyer Escrow Guarantee</span>
           </h2>
           <p className="text-xs text-neutral-600 leading-relaxed">
@@ -3744,7 +3744,7 @@ export function HelpLegalPage({ onNavigate, showToast }: SubPageProps) {
         <div className="bg-white rounded-3xl border border-neutral-200 p-6 shadow-xs divide-y divide-neutral-100 text-xs">
           <button
             type="button"
-            className="w-full py-3.5 flex items-center justify-between cursor-pointer hover:text-[#14532D] transition-colors text-left"
+            className="w-full py-3.5 flex items-center justify-between cursor-pointer hover:text-[#8941FF] transition-colors text-left"
             onClick={() => setActiveLegalModal('terms')}
           >
             <span className="font-bold">Terms of Service &amp; Escrow Protections</span>
@@ -3752,7 +3752,7 @@ export function HelpLegalPage({ onNavigate, showToast }: SubPageProps) {
           </button>
           <button
             type="button"
-            className="w-full py-3.5 flex items-center justify-between cursor-pointer hover:text-[#14532D] transition-colors text-left"
+            className="w-full py-3.5 flex items-center justify-between cursor-pointer hover:text-[#8941FF] transition-colors text-left"
             onClick={() => setActiveLegalModal('privacy')}
           >
             <span className="font-bold">Privacy Policy &amp; POPIA Compliance</span>
@@ -3760,7 +3760,7 @@ export function HelpLegalPage({ onNavigate, showToast }: SubPageProps) {
           </button>
           <button
             type="button"
-            className="w-full py-3.5 flex items-center justify-between cursor-pointer hover:text-[#14532D] transition-colors text-left"
+            className="w-full py-3.5 flex items-center justify-between cursor-pointer hover:text-[#8941FF] transition-colors text-left"
             onClick={() => setActiveLegalModal('support')}
           >
             <span className="font-bold">Contact 24/7 Support Team</span>
@@ -3779,7 +3779,7 @@ export function HelpLegalPage({ onNavigate, showToast }: SubPageProps) {
                 onClick={() => setActiveLegalModal(null)}
                 className="w-8 h-8 rounded-full hover:bg-neutral-100 flex items-center justify-center cursor-pointer text-neutral-500"
               >
-                ✕
+                âœ•
               </button>
             </div>
             <div className="overflow-y-auto space-y-4 py-4 text-xs text-neutral-700 leading-relaxed pr-2">
@@ -3822,7 +3822,7 @@ export function HelpLegalPage({ onNavigate, showToast }: SubPageProps) {
                 onClick={() => setActiveLegalModal(null)}
                 className="w-8 h-8 rounded-full hover:bg-neutral-100 flex items-center justify-center cursor-pointer text-neutral-500"
               >
-                ✕
+                âœ•
               </button>
             </div>
             <div className="overflow-y-auto space-y-4 py-4 text-xs text-neutral-700 leading-relaxed pr-2">
@@ -3864,7 +3864,7 @@ export function HelpLegalPage({ onNavigate, showToast }: SubPageProps) {
                 onClick={() => setActiveLegalModal(null)}
                 className="w-8 h-8 rounded-full hover:bg-neutral-100 flex items-center justify-center cursor-pointer text-neutral-500"
               >
-                ✕
+                âœ•
               </button>
             </div>
 

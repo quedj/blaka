@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
 import {
   UserRole,
   AppView,
@@ -20,9 +20,12 @@ import {
   StorefrontConfig,
   PlatformReview,
 } from './types';
-import { Sparkles } from 'lucide-react';
+import { ArrowLeft, BadgePercent, Home, MoreHorizontal, PlusCircle, Sparkles, Tv } from 'lucide-react';
 import BuyerHome from './components/BuyerHome';
+import WebStreamingShell, { WebStreamingTab } from './components/WebStreamingShell';
 import OnboardingFlow from './components/OnboardingFlow';
+import AndroidWelcomeSlideshow from './components/AndroidWelcomeSlideshow';
+import AndroidHomeFeed from './components/AndroidHomeFeed';
 import NavDrawer from './components/NavDrawer';
 import AuthModal from './components/AuthModal';
 import AuthPage, { AuthRedirectBanner } from './components/AuthPage';
@@ -108,14 +111,21 @@ const MOCK_IDS = new Set([
 
 const isMarketingId = (id?: string) => String(id || '').startsWith('mkt-');
 
+const IS_ANDROID_NATIVE_APP =
+  typeof window !== 'undefined' &&
+  (Boolean((window as any).Capacitor?.isNativePlatform?.()) ||
+    new URLSearchParams(window.location.search).get('android') === '1');
+
+const SHOWCASE_DATA_ACTIVE = MARKETING_SHOWCASE_ENABLED || IS_ANDROID_NATIVE_APP;
+
 function mergeWithShowcase<T extends { id: string }>(realItems: T[], showcaseItems: T[]): T[] {
-  if (!MARKETING_SHOWCASE_ENABLED) return realItems;
+  if (!SHOWCASE_DATA_ACTIVE) return realItems;
   const seen = new Set(realItems.map((item) => item.id));
   return [...realItems, ...showcaseItems.filter((item) => !seen.has(item.id))];
 }
 
 function mergeUsersWithShowcase(realUsers: PlatformUser[]): PlatformUser[] {
-  if (!MARKETING_SHOWCASE_ENABLED) return realUsers;
+  if (!SHOWCASE_DATA_ACTIVE) return realUsers;
   const seenIds = new Set(realUsers.map((u) => u.id));
   const seenHandles = new Set(realUsers.map((u) => (u.handle || '').toLowerCase()));
   return [
@@ -173,9 +183,77 @@ export default function App() {
     return () => setAuthTokenGetter(null);
   }, [getClerkToken]);
 
-  // Top-Level Role & View State (Default to Landing and Unauthenticated per brief)
+  // Apply Arial font & crisp white mobile UI theme globally across all Android app views
+  useEffect(() => {
+    if (!IS_ANDROID_NATIVE_APP) return;
+    document.documentElement.classList.add('blaka-android-app');
+    document.body.classList.add('blaka-android-app');
+    return () => {
+      document.documentElement.classList.remove('blaka-android-app');
+      document.body.classList.remove('blaka-android-app');
+    };
+  }, []);
+
+  const [flashDropCreateSignal, setFlashDropCreateSignal] = useState(0);
+  const [webStreamingTab, setWebStreamingTab] = useState<WebStreamingTab>('feed');
+  const [focusedLiveStreamId, setFocusedLiveStreamId] = useState<string | null>(null);
+
+  // Top-Level Role & View State with real Back-Navigation History Stack
   const [role, setRole] = useState<UserRole>('unauthenticated');
-  const [currentView, setCurrentView] = useState<AppView>('landing');
+  const [currentView, _setCurrentView] = useState<AppView>('landing');
+  const viewHistoryRef = useRef<AppView[]>([]);
+  const isPoppingHistoryRef = useRef(false);
+
+  const setCurrentView = useCallback((next: AppView | ((prev: AppView) => AppView)) => {
+    _setCurrentView((prev) => {
+      const resolved = typeof next === 'function' ? next(prev) : next;
+      if (resolved !== prev && !isPoppingHistoryRef.current) {
+        viewHistoryRef.current = [...viewHistoryRef.current.slice(-24), prev];
+        if (IS_ANDROID_NATIVE_APP && typeof window !== 'undefined') {
+          try {
+            window.history.pushState({ blakaView: resolved }, '');
+          } catch {
+            // ignore history push errors
+          }
+        }
+      }
+      return resolved;
+    });
+  }, []);
+
+  const goBack = useCallback(() => {
+    if (typeof window !== 'undefined' && typeof (window as any).__blakaHandleAndroidBack === 'function') {
+      const handledByOverlay = (window as any).__blakaHandleAndroidBack();
+      if (handledByOverlay) return;
+    }
+    const stack = viewHistoryRef.current;
+    if (stack.length > 0) {
+      const previous = stack[stack.length - 1];
+      viewHistoryRef.current = stack.slice(0, -1);
+      isPoppingHistoryRef.current = true;
+      _setCurrentView(previous);
+      window.setTimeout(() => {
+        isPoppingHistoryRef.current = false;
+      }, 0);
+    } else {
+      _setCurrentView('home');
+    }
+  }, []);
+
+  // Wire Android hardware/system Back button (<) via WebView popstate to return to previous screen
+  useEffect(() => {
+    if (!IS_ANDROID_NATIVE_APP || typeof window === 'undefined') return;
+    try {
+      window.history.replaceState({ blakaView: 'root' }, '');
+    } catch {
+      // ignore
+    }
+    const onPopState = () => {
+      goBack();
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [goBack]);
 
   // Auth Modal State (Sign up & Login process)
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -188,6 +266,7 @@ export default function App() {
   const [isSavingPhone, setIsSavingPhone] = useState(false);
   const [isPostSignupFlowActive, setIsPostSignupFlowActive] = useState(false);
   const [isBecomeSellerPopupOpen, setIsBecomeSellerPopupOpen] = useState(false);
+  const [isBecomeSellerModalOpen, setIsBecomeSellerModalOpen] = useState(false);
   const [selectedAnalyticsItemId, setSelectedAnalyticsItemId] = useState<string | null>(null);
   const [pendingScheduleItem, setPendingScheduleItem] = useState<InventoryItem | null>(null);
   const [isRateBlakaModalOpen, setIsRateBlakaModalOpen] = useState(false);
@@ -1062,13 +1141,13 @@ export default function App() {
     const needsBuyerOnboarding =
       userRole === 'buyer' && user.buyerOnboardingCompleted === false;
 
-    if (userRole === 'seller') {
-      setCurrentView('seller-dashboard');
-    } else if (userRole === 'admin') {
+    if (userRole === 'admin') {
       setCurrentView('admin-dashboard');
     } else if (needsBuyerOnboarding) {
       setCurrentView('buyer-onboarding');
     } else {
+      // After login on web, drop users straight into the TikTok-style Live Auctions & Flash Drops Feed
+      setWebStreamingTab('feed');
       setCurrentView('home');
     }
 
@@ -1158,18 +1237,28 @@ export default function App() {
     showToast('Signed out of session. Session reset.', 'logout');
   };
 
-  // Live Stream Entry
+  // Live Stream Entry — opens directly on the Main Live Stream Screen (Feed stage with inline bidding + Chat/Queue)
   const handleSelectStream = (stream: LiveStream) => {
     setActiveStream(stream);
-    setCurrentView('live-room');
+    setFocusedLiveStreamId(stream.id);
+    setWebStreamingTab('feed');
+    setCurrentView('home');
   };
 
-  // Route to Checkout
+  // Route to Checkout — Strictly requires authenticated buyer identity
   const handleRouteToCheckout = (item: WonItemState) => {
+    const activeUser = currentUserRef.current;
+    const hasRealUser = Boolean(
+      activeUser?.id &&
+        activeUser.id.trim().length > 0 &&
+        activeUser.handle &&
+        activeUser.handle !== '@guest'
+    );
     if (
       role === 'unauthenticated' ||
+      !hasRealUser ||
       Boolean(pendingVerifyEmailRef.current) ||
-      (role === 'buyer' && currentUserRef.current?.buyerOnboardingCompleted === false)
+      (role === 'buyer' && activeUser?.buyerOnboardingCompleted === false)
     ) {
       handleRequireParticipationGate();
       return;
@@ -1422,19 +1511,29 @@ export default function App() {
     }
   }, [streams]);
 
-  // Timed Auctions Bidding Handlers
+  // Timed Auctions Bidding Handlers — Strictly requires authenticated user identity
   const handlePlaceTimedBid = async (
     auctionId: string,
     newBidAmount: number,
     bidderName: string
   ): Promise<boolean> => {
-    if (role === 'unauthenticated' || Boolean(pendingVerifyEmailRef.current)) {
+    const activeUser = currentUserRef.current;
+    const hasRealUser = Boolean(
+      activeUser?.id &&
+        activeUser.id.trim().length > 0 &&
+        activeUser.handle &&
+        activeUser.handle !== '@guest'
+    );
+    if (role === 'unauthenticated' || !hasRealUser || Boolean(pendingVerifyEmailRef.current)) {
       handleRequireParticipationGate();
       return false;
     }
+    const verifiedHandle = activeUser.handle.startsWith('@')
+      ? activeUser.handle
+      : `@${activeUser.handle}`;
     const res = await placeBid({
       auctionId,
-      bidderHandle: bidderName || currentUser.handle,
+      bidderHandle: verifiedHandle || bidderName,
       amountZar: newBidAmount,
       bidType: 'timed',
     });
@@ -1787,33 +1886,22 @@ export default function App() {
     setIsTipModalOpen(true);
   };
 
-  // Mobile bottom nav conditional visibility:
-  // Prompt requirement: "Bottom menu is not there for the web view. Just for mobile."
-  const showMobileBottomNav =
-    (role === 'unauthenticated' || role === 'buyer' || role === 'seller') &&
-    currentView !== 'landing' &&
-    currentView !== 'login' &&
-    currentView !== 'signup' &&
-    currentView !== 'admin-login' &&
-    currentView !== 'admin-dashboard' &&
-    currentView !== 'role-select' &&
-    currentView !== 'buyer-onboarding' &&
-    currentView !== 'seller-onboarding' &&
-    currentView !== 'live-room' &&
-    currentView !== 'seller-live' &&
-    currentView !== 'storefront' &&
-    currentView !== 'help-center' &&
-    currentView !== 'ai-scanner-guide' &&
-    currentView !== 'buyer-protection' &&
-    currentView !== 'contact-us' &&
-    currentView !== 'about-us' &&
-    currentView !== 'careers' &&
-    currentView !== 'press' &&
-    currentView !== 'terms-of-service' &&
-    currentView !== 'privacy-policy';
+  // Full-bleed standalone views (including independent full-view Seller Storefronts preserving seller's own theme!)
+  const isFullBleedStandaloneView =
+    currentView === 'landing' ||
+    currentView === 'login' ||
+    currentView === 'signup' ||
+    currentView === 'admin-login' ||
+    currentView === 'admin-dashboard' ||
+    currentView === 'live-room' ||
+    currentView === 'seller-live' ||
+    currentView === 'storefront';
+
+  // Legacy mobile bottom nav is superseded by WebStreamingShell's unified dark bottom bar across all devices
+  const showMobileBottomNav = false;
 
   return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#F5FEEF] text-[#0A0A0A] font-sans antialiased selection:bg-[#0A0A0A] selection:text-[#7CE84E] relative">
+    <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#000000] text-white font-sans antialiased selection:bg-[#CCFF00] selection:text-[#000000] relative">
       {/* Mobile AI Studio Preview Banner: one-tap access to standalone app with real camera permissions */}
       {typeof window !== 'undefined' && window.self !== window.top && currentView !== 'storefront' && (
         <div className="bg-gradient-to-r from-[#0A0A0A] via-[#10291A] to-[#14532D] text-white px-3 py-1.5 text-xs flex items-center justify-between z-50 border-b border-[#7CE84E]/25 shrink-0">
@@ -1834,196 +1922,38 @@ export default function App() {
         </div>
       )}
 
-      {/* ========================================================= */}
-      {/* TOP UNIVERSAL NAVIGATION HEADER (Hidden on Mobile < md, Admin, Auth & Standalone Storefronts) */}
-      {/* ========================================================= */}
-      {currentView !== 'admin-dashboard' &&
-        currentView !== 'admin-login' &&
-        currentView !== 'login' &&
-        currentView !== 'signup' &&
-        currentView !== 'storefront' && (
-        <header
-          className={
-            currentView === 'landing'
-              ? 'flex bg-[#E4FCD6] text-[#0A0A0A] px-4 sm:px-8 lg:px-12 py-3 items-center justify-between shrink-0 z-40'
-              : 'hidden md:flex bg-[#E4FCD6] text-[#0A0A0A] px-3 sm:px-6 py-2.5 items-center justify-between shrink-0 border-b border-[#14532D]/15 z-40'
-          }
-        >
-          {/* Left: Blaka Brand */}
-          <div className="flex items-center gap-3 shrink-0">
-            <div
-              onClick={() => setCurrentView(role === 'unauthenticated' ? 'landing' : 'home')}
-              className="flex items-center gap-2 cursor-pointer select-none group shrink-0"
-              title={role === 'unauthenticated' ? 'Back to Landing' : 'Marketplace Home'}
-            >
-              <img
-                src="/assets/aistudio/image_5d41d7ca.png"
-                alt="BLAKA mark"
-                referrerPolicy="no-referrer"
-                className="h-7 w-7 object-contain shrink-0 mix-blend-multiply"
-              />
-              <img
-                src="/assets/aistudio/image_fe01f239.png"
-                alt="BLAKA"
-                referrerPolicy="no-referrer"
-                className="h-5 sm:h-6 w-auto object-contain shrink-0 mix-blend-multiply"
-              />
-            </div>
-          </div>
-
-          {/* Center: Search pill bar (Hidden on Homepage) */}
-          {currentView !== 'landing' && (
-            <div className="flex-1 max-w-xl mx-4 hidden md:block">
-              <div className="relative w-full">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#14532D]/60">
-                  <span className="material-symbols-outlined text-[17px]">search</span>
-                </div>
-                <input
-                  type="text"
-                  placeholder="Search by artist, artwork, gallery, or grail..."
-                  onClick={() => {
-                    if (currentView !== 'home' && currentView !== 'browse') {
-                      setCurrentView('home');
-                    }
-                  }}
-                  className="w-full pl-9 pr-4 py-2 bg-white/85 hover:bg-white focus:bg-white border border-[#14532D]/15 focus:border-[#0A0A0A] rounded-full text-xs text-[#0A0A0A] placeholder-[#14532D]/55 transition-all outline-none font-medium"
-                />
-              </div>
-            </div>
-          )}
-
-          {/* Right: Navigation Links & Auth Actions (Buyer|Seller pill removed completely) */}
-          <div className="flex items-center gap-2.5 sm:gap-5 shrink-0">
-            <nav className="flex items-center gap-3 sm:gap-5 text-xs font-extrabold whitespace-nowrap">
-              <button
-                type="button"
-                onClick={() => setCurrentView('home')}
-                className={`transition-colors cursor-pointer whitespace-nowrap ${
-                  currentView === 'home' || currentView === 'browse'
-                    ? 'text-[#0A0A0A] underline underline-offset-4 decoration-[#14532D] decoration-2'
-                    : currentView === 'landing'
-                      ? 'text-[#0A0A0A] hover:text-[#14532D]'
-                      : 'text-neutral-700 hover:text-black'
-                }`}
-              >
-                Browse
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (currentView === 'landing') {
-                    const section = document.getElementById('become-a-seller');
-                    if (section) {
-                      section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                      return;
-                    }
-                  }
-                  if (role === 'unauthenticated') {
-                    setCurrentView('landing');
-                    setTimeout(() => {
-                      document.getElementById('become-a-seller')?.scrollIntoView({
-                        behavior: 'smooth',
-                        block: 'start',
-                      });
-                    }, 80);
-                    return;
-                  }
-                  setCurrentView(role === 'seller' ? 'seller-dashboard' : 'seller-onboarding');
-                }}
-                className={`hidden sm:inline-block transition-colors cursor-pointer whitespace-nowrap ${
-                  currentView === 'seller-onboarding' || currentView === 'seller-dashboard'
-                    ? 'text-[#0A0A0A] underline underline-offset-4 decoration-[#14532D] decoration-2'
-                    : currentView === 'landing'
-                      ? 'text-[#0A0A0A] hover:text-[#14532D]'
-                      : 'text-neutral-700 hover:text-black'
-                }`}
-              >
-                {role === 'seller' && currentView !== 'landing' ? 'Seller Studio' : 'For Sellers'}
-              </button>
-              {currentView === 'landing' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const section = document.getElementById('about-us');
-                    if (section) {
-                      section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    } else {
-                      setCurrentView('help-legal');
-                    }
-                  }}
-                  className="hidden lg:inline-block text-[#0A0A0A] hover:text-[#14532D] transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  About Us
-                </button>
-              )}
-              {role === 'admin' && (
-                <button
-                  type="button"
-                  onClick={() => handleRoleChange('admin')}
-                  className="hidden sm:inline-block px-2.5 py-1 rounded-full bg-[#0A0A0A] text-[#7CE84E] text-[11px] font-black transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  Admin
-                </button>
-              )}
-            </nav>
-
-            {/* Auth Action Buttons */}
-            <div className="flex items-center gap-2 shrink-0">
-              {role === 'unauthenticated' || currentView === 'landing' ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={openLogin}
-                    className={`px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                      currentView === 'landing'
-                        ? 'border border-[#0A0A0A]/25 hover:border-[#0A0A0A] text-[#0A0A0A] bg-white/75 hover:bg-white'
-                        : 'border border-neutral-300 hover:border-black text-black bg-white'
-                    }`}
-                  >
-                    Login
-                  </button>
-                  <button
-                    type="button"
-                    onClick={openSignup}
-                    className={`px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-bold text-white transition-colors cursor-pointer shadow-xs whitespace-nowrap ${
-                      currentView === 'landing'
-                        ? 'bg-[#0A0A0A] hover:bg-[#14532D]'
-                        : 'bg-black hover:bg-neutral-800'
-                    }`}
-                  >
-                    Signup
-                  </button>
-                </>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsProfileModalOpen(!isProfileModalOpen)}
-                    className="flex items-center gap-2 pl-2 pr-1.5 py-1 rounded-full bg-neutral-100 hover:bg-neutral-200 border border-neutral-200 transition-colors cursor-pointer"
-                    title="Profile & Menu"
-                  >
-                    <span className="text-xs font-bold text-black hidden sm:inline">
-                      {currentUser.handle.startsWith('@') ? currentUser.handle : `@${currentUser.handle}`}
-                    </span>
-                    <div className="w-6 h-6 rounded-full bg-black text-white flex items-center justify-center text-[10px] font-black">
-                      {currentUser.handle.replace('@', '').charAt(0).toUpperCase()}
-                    </div>
-                  </button>
-                  {clerkEnabled && clerkSignedIn && <UserButton />}
-                </div>
-              )}
-            </div>
-          </div>
-        </header>
-      )}
-
-      {/* Main View Display Area */}
+      {/* Main View Display Area (Unified Pure-Black Collapsible Streaming Shell on all non-standalone pages & all devices) */}
       <Suspense
         fallback={
-          <div className="flex-1 flex items-center justify-center bg-[#E4FCD6]/40">
-            <div className="w-8 h-8 rounded-full border-3 border-[#14532D]/20 border-t-[#14532D] animate-spin" />
+          <div className="flex-1 flex items-center justify-center bg-[#000000]">
+            <div className="w-8 h-8 rounded-full border-3 border-[#7CE84E]/20 border-t-[#7CE84E] animate-spin" />
           </div>
         }
+      >
+      <WebStreamingShell
+        enabled={!isFullBleedStandaloneView}
+        activeTab={webStreamingTab}
+        onChangeTab={setWebStreamingTab}
+        activeAppView={currentView}
+        onBack={goBack}
+        focusedLiveStreamId={focusedLiveStreamId}
+        onClearFocusedLiveStream={() => setFocusedLiveStreamId(null)}
+        initialMacroCategory={pendingFooterMacroCategory}
+        onClearInitialMacroCategory={() => setPendingFooterMacroCategory(null)}
+        streams={streams}
+        inventory={inventory}
+        timedAuctions={timedAuctions}
+        currentUser={currentUser}
+        role={role}
+        onSelectStream={handleSelectStream}
+        onNavigateStorefront={handleNavigateStorefront}
+        onRouteToCheckout={handleRouteToCheckout}
+        onNavigate={(v) => setCurrentView(v)}
+        onOpenBecomeSellerModal={() => setIsBecomeSellerModalOpen(true)}
+        onOpenLogin={openLogin}
+        onOpenSignup={openSignup}
+        onSignOut={handleSignOut}
+        showToast={showToast}
       >
       <main className="flex-1 overflow-hidden relative flex flex-col">
         {role === 'buyer' &&
@@ -2033,9 +1963,9 @@ export default function App() {
           currentView !== 'login' &&
           currentView !== 'signup' &&
           currentView !== 'admin-login' && (
-            <div className="bg-neutral-950 text-white px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+            <div className="bg-[#000000] border-b border-white/10 text-white px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="material-symbols-outlined text-[16px] text-[#14532D] shrink-0">
+                <span className="material-symbols-outlined text-[16px] text-[#CCFF00] shrink-0">
                   verified_user
                 </span>
                 <span className="font-bold">
@@ -2045,7 +1975,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setCurrentView('buyer-onboarding')}
-                className="px-3 py-1 rounded-full bg-[#14532D] hover:bg-[#0A0A0A] text-white font-black text-[11px] transition-colors cursor-pointer shrink-0"
+                className="px-3 py-1 rounded-full bg-[#CCFF00] hover:bg-white text-[#000000] font-black text-[11px] transition-colors cursor-pointer shrink-0"
               >
                 Complete Buyer Onboarding
               </button>
@@ -2057,9 +1987,9 @@ export default function App() {
           currentView !== 'seller-onboarding' &&
           currentView !== 'buyer-onboarding' &&
           currentView !== 'landing' && (
-            <div className="bg-emerald-950 text-white px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+            <div className="bg-[#8941FF] text-white px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="material-symbols-outlined text-[16px] text-emerald-400 shrink-0">
+                <span className="material-symbols-outlined text-[16px] text-[#CCFF00] shrink-0">
                   storefront
                 </span>
                 <span className="font-bold">
@@ -2069,14 +1999,14 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setCurrentView('seller-onboarding')}
-                className="px-3 py-1 rounded-full bg-emerald-500 hover:bg-emerald-400 text-neutral-950 font-black text-[11px] transition-colors cursor-pointer shrink-0"
+                className="px-3 py-1 rounded-full bg-[#CCFF00] hover:bg-white text-[#000000] font-black text-[11px] transition-colors cursor-pointer shrink-0"
               >
                 Start Seller Onboarding
               </button>
             </div>
           )}
         {/* ========================================================= */}
-        {/* 0. ONBOARDING & AUTH VIEWS (Landing, RoleSelect, BuyerOnboarding) */}
+        {/* 0. UNIFIED LANDING & ONBOARDING VIEWS (ONE LANDING PAGE FOR ALL DEVICES) */}
         {/* ========================================================= */}
         {(currentView === 'landing' ||
           currentView === 'role-select' ||
@@ -2084,7 +2014,13 @@ export default function App() {
           <div className="h-full w-full overflow-y-auto">
             <OnboardingFlow
               currentView={currentView}
-              onNavigate={(v) => setCurrentView(v)}
+              onNavigate={(v) => {
+                if (v === 'seller-onboarding') {
+                  setIsBecomeSellerModalOpen(true);
+                  return;
+                }
+                setCurrentView(v);
+              }}
               onSetRole={(newR) => {
                 setRole(newR);
                 setCurrentUser((prev) => ({
@@ -2100,6 +2036,11 @@ export default function App() {
               onSelectStream={handleSelectStream}
               onSelectCategory={(macroId) => {
                 setPendingFooterMacroCategory(macroId);
+                setWebStreamingTab('shop');
+                setCurrentView('home');
+              }}
+              onOpenWebTab={(tab) => {
+                setWebStreamingTab(tab);
                 setCurrentView('home');
               }}
               currentUser={currentUser}
@@ -2150,41 +2091,8 @@ export default function App() {
         )}
 
         {/* ========================================================= */}
-        {/* 1. DISCOVERY & BUYER VIEWS */}
+        {/* 1. CORE STREAMING SHELL HANDLES 'home' DIRECTLY ABOVE     */}
         {/* ========================================================= */}
-        {currentView === 'home' && (
-          <div className="h-full w-full overflow-y-auto">
-            <BuyerHome
-              streams={streams}
-              inventory={inventory}
-              timedAuctions={timedAuctions}
-              onRouteToCheckout={handleRouteToCheckout}
-              onSelectStream={handleSelectStream}
-              onBecomeSeller={() => {
-                if (role !== 'seller') {
-                  setCurrentView('seller-onboarding');
-                } else {
-                  setCurrentView('seller-add-item');
-                }
-              }}
-              onOpenScanner={() => setCurrentView('scanner')}
-              onScanComplete={(res) => {
-                setScanResult(res);
-                setCurrentView('scan-result');
-                showToast('Valuation analysis completed!', 'auto_awesome');
-              }}
-              onNavigateTimedAuctions={() => setIsTimedAuctionsModalOpen(true)}
-              onNavigateStorefront={handleNavigateStorefront}
-              onNavigateBrowse={() => setCurrentView('browse')}
-              onOpenCreativesView={() => setCurrentView('creatives-explore')}
-              onNavigate={(v) => setCurrentView(v)}
-              initialMacroCategory={pendingFooterMacroCategory}
-              onClearInitialMacroCategory={() => setPendingFooterMacroCategory(null)}
-              onOpenRateBlaka={() => setIsRateBlakaModalOpen(true)}
-              showToast={showToast}
-            />
-          </div>
-        )}
 
         {/* Creatives Explore View (Matching attached image_287238cb.png) */}
         {currentView === 'creatives-explore' && (
@@ -2213,7 +2121,7 @@ export default function App() {
               onRequestJoinAuction={requireAuctionJoinAndCard}
               onPlaceBid={handlePlaceTimedBid}
               onWinAuction={handleRouteToCheckout}
-              onNavigateHome={() => setCurrentView('home')}
+              onNavigateHome={goBack}
               onNavigateStorefront={handleNavigateStorefront}
               showToast={showToast}
               isSeller={role === 'seller'}
@@ -2231,7 +2139,7 @@ export default function App() {
               currentUserHandle={currentUser.handle}
               inventory={inventory}
               streams={streams}
-              onBack={() => setCurrentView('home')}
+              onBack={goBack}
               onSelectStream={handleSelectStream}
               onRouteToCheckout={handleRouteToCheckout}
               onOpenTipModal={handleOpenTipModal}
@@ -2252,7 +2160,7 @@ export default function App() {
         {currentView === 'scanner' && (
           <div className="h-full w-full overflow-y-auto">
             <ScannerView
-              onBack={() => setCurrentView('home')}
+              onBack={goBack}
               onScanComplete={(res) => {
                 setScanResult(res);
                 setCurrentView('scan-result');
@@ -2332,7 +2240,7 @@ export default function App() {
               onRequireVerificationOrAuth={handleRequireParticipationGate}
               onRequestJoinAuction={requireAuctionJoinAndCard}
               onSelectStream={handleSelectStream}
-              onBackToHome={() => setCurrentView('home')}
+              onBackToHome={goBack}
               onRouteToCheckout={handleRouteToCheckout}
               onOpenWinnerSellerChat={handleOpenWinnerSellerChat}
               showToast={showToast}
@@ -2348,8 +2256,8 @@ export default function App() {
               buyerName={currentUser.name}
               buyerHandle={currentUser.handle}
               onConfirmAndPay={handleCheckoutPaid}
-              onBackToHome={() => setCurrentView('home')}
-              onBackToLiveStream={() => setCurrentView('live-room')}
+              onBackToHome={goBack}
+              onBackToLiveStream={goBack}
               onOpenWinnerSellerChat={handleOpenWinnerSellerChat}
               showToast={showToast}
             />
@@ -2361,7 +2269,7 @@ export default function App() {
           <div className="h-full w-full overflow-y-auto">
             <ProfilePage
               currentUser={currentUser}
-              onNavigateHome={() => setCurrentView('home')}
+              onNavigateHome={goBack}
               onNavigate={(v) => setCurrentView(v)}
               onBecomeSeller={() => setCurrentView('seller-onboarding')}
               onOpenRateBlaka={() => setIsRateBlakaModalOpen(true)}
@@ -2524,7 +2432,7 @@ export default function App() {
               onDeleteItem={handleDeleteInventoryItem}
               onGoLiveNow={() => setIsLiveStreamTestModalOpen(true)}
               onPreviewStorefront={() => handleNavigateStorefront(currentUser.handle.replace(/^@/, '') || currentUser.id)}
-              onNavigateHome={() => setCurrentView('home')}
+              onNavigateHome={goBack}
               showToast={showToast}
             />
           </div>
@@ -2607,7 +2515,7 @@ export default function App() {
               onUpdateUserPhone={handleAdminUpdateUserPhone}
               onRefreshUsers={syncPlatformData}
               onForceEndStream={handleForceEndStream}
-              onNavigateHome={() => setCurrentView('home')}
+              onNavigateHome={goBack}
               onOpenAccount={() => setIsProfileModalOpen(true)}
               onSignOut={handleSignOut}
               showToast={showToast}
@@ -2757,6 +2665,54 @@ export default function App() {
           </div>
         )}
       </main>
+      </WebStreamingShell>
+
+      {/* Become a Seller Modal Overlay (Unified Dark Theme Modal) */}
+      {isBecomeSellerModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5"
+          onClick={() => setIsBecomeSellerModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-3xl max-h-[88dvh] rounded-3xl bg-[#0D0D12] border border-[#525252]/60 shadow-[0_32px_90px_rgba(0,0,0,0.95)] flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-4 border-b border-white/10 flex items-center justify-between shrink-0 bg-[#08080B]">
+              <h2 className="text-base font-black text-[#CCFF00]">Become a Blaka Seller</h2>
+              <button
+                type="button"
+                onClick={() => setIsBecomeSellerModalOpen(false)}
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
+                aria-label="Close Become a Seller modal"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto blaka-dark-page-host">
+              <Suspense
+                fallback={
+                  <div className="p-12 flex items-center justify-center">
+                    <div className="w-7 h-7 rounded-full border-2 border-[#CCFF00]/20 border-t-[#CCFF00] animate-spin" />
+                  </div>
+                }
+              >
+                <BecomeSellerPage
+                  currentUser={currentUser}
+                  onNavigate={(v) => {
+                    setIsBecomeSellerModalOpen(false);
+                    setCurrentView(v);
+                  }}
+                  showToast={showToast}
+                  onBecomeSeller={handleBecomeSeller}
+                  onApplySeller={handleApplySeller}
+                  onCompleteSellerOnboarding={handleCompleteSellerOnboarding}
+                  onRefreshProfile={handleRefreshProfile}
+                />
+              </Suspense>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ========================================================= */}
       {/* 4. PROFILE MODEL MENU DRAWER */}
@@ -2788,23 +2744,25 @@ export default function App() {
       )}
 
       {/* Platform Rate & Review Blaka Modal */}
-      <PlatformReviewsModal
-        isOpen={isRateBlakaModalOpen}
-        onClose={() => setIsRateBlakaModalOpen(false)}
-        currentUser={currentUser}
-        showToast={showToast}
-        onReviewSubmitted={(review) => {
-          setPlatformReviews((prev) => {
-            const next = [review, ...prev.filter((r) => r.id !== review.id)];
-            const avg =
-              next.length > 0
-                ? Math.round((next.reduce((acc, r) => acc + r.rating, 0) / next.length) * 10) / 10
-                : 0;
-            setPlatformAverageRating(avg);
-            return next;
-          });
-        }}
-      />
+      {isRateBlakaModalOpen && (
+        <PlatformReviewsModal
+          isOpen={isRateBlakaModalOpen}
+          onClose={() => setIsRateBlakaModalOpen(false)}
+          currentUser={currentUser}
+          showToast={showToast}
+          onReviewSubmitted={(review) => {
+            setPlatformReviews((prev) => {
+              const next = [review, ...prev.filter((r) => r.id !== review.id)];
+              const avg =
+                next.length > 0
+                  ? Math.round((next.reduce((acc, r) => acc + r.rating, 0) / next.length) * 10) / 10
+                  : 0;
+              setPlatformAverageRating(avg);
+              return next;
+            });
+          }}
+        />
+      )}
 
       {/* Tip Modal */}
       {isTipModalOpen && (
@@ -3183,19 +3141,110 @@ export default function App() {
       {/* 5. MOBILE BOTTOM NAVIGATION (Only for mobile/tablet screens < md) */}
       {/* Redesigned to fit 100% of mobile viewports with zero overflow */}
       {/* ========================================================= */}
-      {showMobileBottomNav && (
-        <div className="fixed bottom-0 inset-x-0 z-40 bg-[#E4FCD6]/95 backdrop-blur-xl border-t border-[#14532D]/15 shadow-[0_-4px_24px_rgba(10,10,10,0.08)] flex md:hidden pb-[max(env(safe-area-inset-bottom),6px)]">
+      {showMobileBottomNav && IS_ANDROID_NATIVE_APP && (
+        <div className="fixed bottom-4 inset-x-0 z-40 px-6 flex justify-center pointer-events-none md:hidden pb-[env(safe-area-inset-bottom)]">
+          <nav
+            aria-label="Primary mobile navigation"
+            className="pointer-events-auto flex items-center gap-2 rounded-full bg-[#1C1C1E]/80 backdrop-blur-2xl border border-white/15 p-1.5 shadow-[0_14px_38px_rgba(0,0,0,0.35)]"
+          >
+            {/* 1. Home */}
+            <button
+              type="button"
+              onClick={() => setCurrentView('home')}
+              aria-label="Home"
+              className={`w-11 h-11 rounded-full flex items-center justify-center transition-all active:scale-90 cursor-pointer ${
+                currentView === 'home' || currentView === 'browse'
+                  ? 'bg-[#0A0A0A] text-[#7CE84E] shadow-md'
+                  : 'text-white/80 hover:text-white hover:bg-white/10'
+              }`}
+            >
+              <Home className="w-[19px] h-[19px]" />
+            </button>
+
+            {/* 2. Timed / Flash Drops */}
+            <button
+              type="button"
+              onClick={() => setCurrentView('timed-auctions')}
+              aria-label="Flash Drops"
+              className={`w-11 h-11 rounded-full flex items-center justify-center transition-all active:scale-90 cursor-pointer ${
+                currentView === 'timed-auctions'
+                  ? 'bg-[#0A0A0A] text-[#7CE84E] shadow-md'
+                  : 'text-white/80 hover:text-white hover:bg-white/10'
+              }`}
+            >
+              <BadgePercent className="w-[19px] h-[19px]" />
+            </button>
+
+            {/* 3. Live Auctions / Go Live */}
+            <button
+              type="button"
+              onClick={() => {
+                if (role === 'seller') {
+                  setIsLiveStreamTestModalOpen(true);
+                } else {
+                  const liveStream = streams.find((s) => s.isLive) || streams[0];
+                  if (liveStream) {
+                    setActiveStream(liveStream);
+                  }
+                  setCurrentView('live-room');
+                }
+              }}
+              aria-label={role === 'seller' ? 'Go Live' : 'Watch Live'}
+              className="w-11 h-11 rounded-full flex items-center justify-center transition-all active:scale-90 cursor-pointer text-white/80 hover:text-white hover:bg-white/10"
+            >
+              <Tv className="w-[19px] h-[19px]" />
+            </button>
+
+            {/* 4. Seller Application */}
+            <button
+              type="button"
+              onClick={() => setCurrentView('seller-onboarding')}
+              aria-label="Seller Application"
+              className="w-11 h-11 rounded-full flex items-center justify-center transition-all active:scale-90 cursor-pointer text-white/80 hover:text-white hover:bg-white/10"
+            >
+              <PlusCircle className="w-[19px] h-[19px]" />
+            </button>
+
+            {/* 5. Profile / Studio / More */}
+            <button
+              type="button"
+              onClick={() => {
+                if (role === 'unauthenticated') {
+                  openLogin();
+                } else if (role === 'seller') {
+                  setCurrentView('seller-dashboard');
+                } else {
+                  setCurrentView('profile');
+                }
+              }}
+              aria-label={role === 'unauthenticated' ? 'Sign In' : 'Profile'}
+              className={`w-11 h-11 rounded-full flex items-center justify-center transition-all active:scale-90 cursor-pointer ${
+                currentView === 'profile' || currentView === 'seller-dashboard' || currentView === 'seller-studio'
+                  ? 'bg-[#0A0A0A] text-[#7CE84E] shadow-md'
+                  : 'text-white/80 hover:text-white hover:bg-white/10'
+              }`}
+            >
+              <MoreHorizontal className="w-[19px] h-[19px]" />
+            </button>
+          </nav>
+        </div>
+      )}
+
+      {showMobileBottomNav && !IS_ANDROID_NATIVE_APP && currentView !== 'home' && (
+        <div
+          className="fixed bottom-0 inset-x-0 z-40 backdrop-blur-xl border-t shadow-[0_-4px_24px_rgba(10,10,10,0.06)] flex md:hidden pb-[max(env(safe-area-inset-bottom),6px)] bg-[#E4FCD6]/95 border-[#14532D]/15"
+        >
           <nav className="w-full max-w-lg mx-auto h-14 px-2 flex items-center justify-between">
             {/* 1. Home */}
             <button
               onClick={() => setCurrentView('home')}
               className={`flex-1 flex flex-col items-center justify-center py-1 transition-colors min-w-0 cursor-pointer ${
-                currentView === 'home' || currentView === 'browse'
+                currentView === 'browse'
                   ? 'text-[#0A0A0A] font-black'
                   : 'text-[#14532D]/70 hover:text-[#0A0A0A] font-semibold'
               }`}
             >
-              <span className={`material-symbols-outlined text-[20px] ${currentView === 'home' ? 'font-black' : ''}`}>
+              <span className="material-symbols-outlined text-[20px]">
                 home
               </span>
               <span className="text-[10px] tracking-tight truncate mt-0.5">Home</span>
@@ -3284,16 +3333,18 @@ export default function App() {
       )}
 
       {/* Live Stream Readiness Preflight Test Modal */}
-      <LiveStreamPreflightTestModal
-        isOpen={isLiveStreamTestModalOpen}
-        onClose={() => setIsLiveStreamTestModalOpen(false)}
-        onStartLive={() => {
-          setIsLiveStreamTestModalOpen(false);
-          setCurrentView('seller-live');
-        }}
-        inventory={inventory}
-        showToast={showToast}
-      />
+      {isLiveStreamTestModalOpen && (
+        <LiveStreamPreflightTestModal
+          isOpen={isLiveStreamTestModalOpen}
+          onClose={() => setIsLiveStreamTestModalOpen(false)}
+          onStartLive={() => {
+            setIsLiveStreamTestModalOpen(false);
+            setCurrentView('seller-live');
+          }}
+          inventory={inventory}
+          showToast={showToast}
+        />
+      )}
 
       {/* Winner and Seller Direct Chat Modal (Post-Auction Logistics & Delivery) */}
       {winnerSellerChat && (

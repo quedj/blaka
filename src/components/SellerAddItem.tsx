@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+﻿import React, { useState, useRef } from 'react';
 import { ArrowLeft, Sparkles, Tag, CheckCircle2, ShieldCheck, Upload, Camera, Image as ImageIcon, Trash2 } from 'lucide-react';
 import { InventoryItem, StorefrontCollectionTag } from '../types';
 import { MARKETPLACE_CATEGORIES } from '../services/mockBackend';
@@ -220,7 +220,7 @@ export default function SellerAddItem({
     showToast(
       isSellOnly
         ? `"${newItem.title}" is now LIVE for Buy Now at R ${numPrice.toLocaleString()}!`
-        : `"${newItem.title}" saved — finish scheduling your Live Show!`,
+        : `"${newItem.title}" saved â€” finish scheduling your Live Show!`,
       'check_circle'
     );
   };
@@ -382,10 +382,10 @@ export default function SellerAddItem({
                     Or quick demo:
                   </span>
                   {[
-                    { label: '👟 Sneaker', url: 'https://images.unsplash.com/photo-1552346154-21d32810aba3?w=500&auto=format&fit=crop&q=80' },
-                    { label: '⌚ Luxury Watch', url: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500&auto=format&fit=crop&q=80' },
-                    { label: '🃏 Collector Card', url: 'https://images.unsplash.com/photo-1563089145-599997674d42?w=500&auto=format&fit=crop&q=80' },
-                    { label: '🗿 Art Sculpture', url: 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=500&auto=format&fit=crop&q=80' },
+                    { label: 'ðŸ‘Ÿ Sneaker', url: 'https://images.unsplash.com/photo-1552346154-21d32810aba3?w=500&auto=format&fit=crop&q=80' },
+                    { label: 'âŒš Luxury Watch', url: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500&auto=format&fit=crop&q=80' },
+                    { label: 'ðŸƒ Collector Card', url: 'https://images.unsplash.com/photo-1563089145-599997674d42?w=500&auto=format&fit=crop&q=80' },
+                    { label: 'ðŸ—¿ Art Sculpture', url: 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=500&auto=format&fit=crop&q=80' },
                   ].map((preset) => (
                     <button
                       key={preset.label}
@@ -467,7 +467,7 @@ export default function SellerAddItem({
                 onClick={() => setListingType('auction')}
                 className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex items-start gap-3 ${
                   listingType === 'auction'
-                    ? 'border-[#14532D] bg-[#14532D] text-white shadow-md'
+                    ? 'border-[#8941FF] bg-[#8941FF] text-white shadow-md'
                     : 'border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-800'
                 }`}
               >
@@ -480,7 +480,7 @@ export default function SellerAddItem({
                   <div className="flex items-center gap-1.5">
                     <span className="text-xs font-black">Live Auction</span>
                     <span className={`px-2 py-0.2 rounded-full text-[9px] font-black uppercase ${
-                      listingType === 'auction' ? 'bg-white text-[#14532D]' : 'bg-red-100 text-red-700'
+                      listingType === 'auction' ? 'bg-white text-[#8941FF]' : 'bg-red-100 text-red-700'
                     }`}>
                       Bids Allowed
                     </span>
@@ -495,17 +495,17 @@ export default function SellerAddItem({
             </div>
           </div>
 
-          {/* Live Stream Schedule & Auction Duration Timer — ONLY shown for Live Auction (Sell Only goes live instantly) */}
+          {/* Live Stream Schedule & Auction Duration Timer â€” ONLY shown for Live Auction (Sell Only goes live instantly) */}
           {listingType === 'auction' && (
             <div className="bg-neutral-50 rounded-2xl p-4 border border-neutral-200 space-y-3.5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[18px] text-[#14532D]">videocam</span>
+                  <span className="material-symbols-outlined text-[18px] text-[#8941FF]">videocam</span>
                   <span className="text-xs font-black uppercase text-neutral-900 tracking-wider">
                     Live Stream Scheduling &amp; Timing *
                   </span>
                 </div>
-                <span className="text-[10px] bg-red-100 text-[#14532D] font-black uppercase px-2 py-0.5 rounded-full">
+                <span className="text-[10px] bg-red-100 text-[#8941FF] font-black uppercase px-2 py-0.5 rounded-full">
                   Followers Alerted
                 </span>
               </div>
@@ -592,7 +592,7 @@ export default function SellerAddItem({
                       onClick={() => setAuctionDuration(dur.sec)}
                       className={`py-2 px-1 text-center rounded-xl text-xs font-black cursor-pointer transition-all border ${
                         auctionDuration === dur.sec
-                          ? 'bg-[#14532D] text-white border-[#14532D] shadow-xs'
+                          ? 'bg-[#8941FF] text-white border-[#8941FF] shadow-xs'
                           : 'bg-white text-neutral-800 border-neutral-200 hover:bg-neutral-100'
                       }`}
                     >
@@ -626,8 +626,8 @@ export default function SellerAddItem({
               </div>
               <span className="text-[10px] text-neutral-500 mt-1 block">
                 {listingType === 'sell-only'
-                  ? '⚡ Buy Now price. Shoppers purchase immediately without bidding.'
-                  : '🔨 Live auction floor opening bid amount.'}
+                  ? 'âš¡ Buy Now price. Shoppers purchase immediately without bidding.'
+                  : 'ðŸ”¨ Live auction floor opening bid amount.'}
               </span>
             </div>
 
@@ -940,7 +940,7 @@ export default function SellerAddItem({
                     type="text"
                     value={techStorageSize}
                     onChange={(e) => setTechStorageSize(e.target.value)}
-                    placeholder="1TB NVMe SSD • 48GB RAM"
+                    placeholder="1TB NVMe SSD â€¢ 48GB RAM"
                     className="w-full px-3 py-2 rounded-xl border border-neutral-300 text-xs font-bold text-neutral-900 focus:outline-none focus:border-black"
                   />
                 </div>
@@ -1024,7 +1024,7 @@ export default function SellerAddItem({
                     key={opt.tag}
                     className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-bold cursor-pointer transition-colors ${
                       isSelected
-                        ? 'bg-[#E4FCD6] border-[#14532D] text-[#14532D]'
+                        ? 'bg-[#16161C] border-[#8941FF] text-[#8941FF]'
                         : 'bg-neutral-50 border-neutral-200 text-neutral-700 hover:border-neutral-400'
                     }`}
                   >
@@ -1038,7 +1038,7 @@ export default function SellerAddItem({
                             : [...prev, opt.tag]
                         );
                       }}
-                      className="accent-[#14532D]"
+                      className="accent-[#8941FF]"
                     />
                     <span>{opt.label}</span>
                   </label>
