@@ -35,6 +35,7 @@ import {
   ShoppingBag,
   Sparkles,
   Store,
+  Ticket,
   User,
   Volume2,
   VolumeX,
@@ -342,6 +343,8 @@ interface StreamerShowItem {
   videoUrl?: string;
   viewers: number;
   tipsRaisedZAR: number;
+  ticketPriceZAR?: number;
+  ticketPerks?: string;
   description: string;
   merchProducts?: StreamerMerchProduct[];
 }
@@ -365,6 +368,8 @@ const STREAMER_SHOWS: StreamerShowItem[] = [
     imageUrl: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=700&auto=format&fit=crop&q=80',
     viewers: 3120,
     tipsRaisedZAR: 8900,
+    ticketPriceZAR: 120,
+    ticketPerks: 'Live interactive revision class + downloadable formula PDFs & live Q&A',
     description: 'Interactive Matric calculus & mechanics revision class. Paid ticketed seats include downloadable formula PDFs & live Q&A.',
   },
   {
@@ -384,6 +389,8 @@ const STREAMER_SHOWS: StreamerShowItem[] = [
     imageUrl: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=700&auto=format&fit=crop&q=80',
     viewers: 2640,
     tipsRaisedZAR: 7400,
+    ticketPriceZAR: 150,
+    ticketPerks: 'Live hands-on coding lab + downloadable security checklists & repo access',
     description: 'Hands-on South African developer & ethical hacking workshop with downloadable lab guides and 1-on-1 portfolio review slots.',
   },
   {
@@ -403,6 +410,8 @@ const STREAMER_SHOWS: StreamerShowItem[] = [
     imageUrl: 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=700&auto=format&fit=crop&q=80',
     viewers: 1980,
     tipsRaisedZAR: 4100,
+    ticketPriceZAR: 85,
+    ticketPerks: 'Live 38-min coached HIIT gym session + 7-day mobility plan PDF',
     description: 'Live interactive conditioning bootcamp — grab a class pass, resistance bands, or book a 1-on-1 coaching slot.',
   },
   {
@@ -422,6 +431,8 @@ const STREAMER_SHOWS: StreamerShowItem[] = [
     imageUrl: 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=700&auto=format&fit=crop&q=80',
     viewers: 4210,
     tipsRaisedZAR: 9800,
+    ticketPriceZAR: 140,
+    ticketPerks: 'Full HD melt tutorial + live skin barrier consult & product list',
     description: 'Step-by-step lace melt installation tutorial & live skincare routine consults with shoppable studio starter kits.',
   },
   {
@@ -1417,12 +1428,27 @@ export default function WebStreamingShell({
   const [inspectedQueueItem, setInspectedQueueItem] = useState<QueuePreviewItem | null>(null);
   const [tickNow, setTickNow] = useState(0);
 
-  // Streamers Tab State (Sidebar Categories + Hero Carousel + Bento + Fullscreen Video + Login-Gated ZAR Tipping)
+  // Streamers Tab State (Sidebar Categories + Hero Carousel + Bento + Fullscreen Video + Paid Tickets + ZAR Tipping)
   const [streamerSubTab, setStreamerSubTab] = useState<StreamerFilterTab>('Live Now');
   const [streamerSearch, setStreamerSearch] = useState('');
   const [streamerHeroIndex, setStreamerHeroIndex] = useState(0);
   const [showAllRecommendedShows, setShowAllRecommendedShows] = useState(false);
   const streamerStoriesRef = useRef<HTMLDivElement | null>(null);
+  const [customStreamerShows, setCustomStreamerShows] = useState<StreamerShowItem[]>([]);
+  const [setupPaidEntryEnabled, setSetupPaidEntryEnabled] = useState(true);
+  const [setupTicketPriceZAR, setSetupTicketPriceZAR] = useState('120');
+  const [setupTicketPerks, setSetupTicketPerks] = useState('Live interactive class access + downloadable notes & Q&A');
+  const [unlockedTicketIds, setUnlockedTicketIds] = useState<Record<string, boolean>>(() => {
+    try {
+      const saved = localStorage.getItem('blaka_unlocked_stream_tickets_v1');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+  const [ticketPriceOverrides, setTicketPriceOverrides] = useState<Record<string, number>>({});
+  const [isEditingShowTicket, setIsEditingShowTicket] = useState(false);
+  const [editShowTicketInput, setEditShowTicketInput] = useState('');
   const [isStreamSetupModalOpen, setIsStreamSetupModalOpen] = useState(false);
   const [setupStreamTitle, setSetupStreamTitle] = useState('');
   const [setupPrimaryCategory, setSetupPrimaryCategory] = useState<PrimaryCategoryId>('education');
@@ -1879,10 +1905,86 @@ export default function WebStreamingShell({
     return list.slice(0, 10);
   }, [effectiveStreams]);
 
-  // Streamers grid filtered by new Live-Stream Discovery Pill Bar
+  const allStreamerShows = useMemo(
+    () => [...customStreamerShows, ...STREAMER_SHOWS],
+    [customStreamerShows]
+  );
+
+  const getEffectiveTicketPrice = (show: StreamerShowItem): number => {
+    if (ticketPriceOverrides[show.id] !== undefined) {
+      return Math.max(0, ticketPriceOverrides[show.id]);
+    }
+    if (typeof show.ticketPriceZAR === 'number') {
+      return Math.max(0, show.ticketPriceZAR);
+    }
+    return show.streamFormat === 'CLASS' ? 95 : 0;
+  };
+
+  const handleUnlockStreamerTicket = (show: StreamerShowItem, viaCheckout = false) => {
+    const price = getEffectiveTicketPrice(show);
+    if (price <= 0) return;
+    if (!requireAuthForMoneyAction(`pay ${formatZAR(price)} to join this stream`)) return;
+
+    if (viaCheckout) {
+      setIsStreamerFullscreen(false);
+      setActiveStreamerShow(null);
+      onRouteToCheckout({
+        streamId: show.id,
+        title: `Live Stream Pass: ${show.title}`,
+        price,
+        sellerName: show.creatorName,
+        sellerHandle: `@${show.creatorHandle}`,
+        imageUrl: show.imageUrl,
+        isDigital: true,
+      });
+      return;
+    }
+
+    setUnlockedTicketIds((prev) => {
+      const next = { ...prev, [show.id]: true };
+      try {
+        localStorage.setItem('blaka_unlocked_stream_tickets_v1', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+    setStreamerTipTotals((prev) => ({
+      ...prev,
+      [show.id]: (prev[show.id] ?? show.tipsRaisedZAR) + price,
+    }));
+    const viewerHandle = currentUser.handle?.startsWith('@')
+      ? currentUser.handle
+      : `@${currentUser.handle || 'buyer'}`;
+    setStreamerChatLog((prev) => ({
+      ...prev,
+      [show.id]: [
+        ...(prev[show.id] || [
+          {
+            id: 'seed-1',
+            user: '@kagiso_jhb',
+            text: 'This session is pure value! Big love from Sandton 🔥',
+            tipZAR: 100,
+          },
+          {
+            id: 'seed-2',
+            user: '@lerato_cpt',
+            text: 'Tuning in live every week 🙌',
+          },
+        ]),
+        {
+          id: `ticket-${Date.now()}`,
+          user: viewerHandle,
+          text: `Unlocked paid class pass (${formatZAR(price)}) — ready to watch live!`,
+          tipZAR: price,
+        },
+      ],
+    }));
+    showToast(`Ticket unlocked (${formatZAR(price)})! Enjoy "${show.title}" live.`, 'confirmation_number');
+  };
+
+  // Streamers grid filtered by Left Sidebar Top Categories + Global Navbar Search
   const filteredStreamerShows = useMemo(() => {
     const q = (streamerSearch.trim() || searchQuery.trim()).toLowerCase();
-    return STREAMER_SHOWS.filter((show) => {
+    return allStreamerShows.filter((show) => {
       if (!show.formats.includes(streamerSubTab)) return false;
       if (
         q &&
@@ -1895,7 +1997,7 @@ export default function WebStreamingShell({
       }
       return true;
     });
-  }, [streamerSubTab, streamerSearch, searchQuery]);
+  }, [allStreamerShows, streamerSubTab, streamerSearch, searchQuery]);
 
   // Require login helper for Paying, Buying, Bidding, and Donating/Tipping (App must know who is acting!)
   const requireAuthForMoneyAction = (actionLabel: string): boolean => {
@@ -2591,13 +2693,27 @@ export default function WebStreamingShell({
               className="flex-1 min-h-0 overflow-y-auto mt-4 pt-4 border-t border-white/[0.07] pr-0.5 space-y-5"
               style={{ scrollbarWidth: 'none' }}
             >
+              {/* Seller/Admin-Only Host Show / Paid Class CTA in Sidebar */}
+              {canHostShow && (
+                <div className="px-1">
+                  <button
+                    type="button"
+                    onClick={() => setIsStreamSetupModalOpen(true)}
+                    className="w-full py-2 px-3 rounded-xl bg-[#CCFF00] hover:bg-white text-[#000000] text-xs font-black flex items-center justify-center gap-1.5 shadow-md transition-colors cursor-pointer"
+                  >
+                    <Radio className="w-3.5 h-3.5" />
+                    <span>+ Host Show / Class</span>
+                  </button>
+                </div>
+              )}
+
               {/* Favorite streamers (5 circular avatars row matching reference #4) */}
               <div className="space-y-2.5 px-1">
                 <p className="text-[11px] font-semibold text-[#E4E4E4]/50 tracking-wide">
                   Favorite streamers
                 </p>
                 <div className="flex items-center justify-between gap-1">
-                  {STREAMER_SHOWS.slice(0, 5).map((show, idx) => {
+                  {allStreamerShows.slice(0, 5).map((show, idx) => {
                     const ringColors = ['#8941FF', '#CCFF00', '#FF6915', '#FFFFFF', '#8941FF'];
                     return (
                       <button
@@ -3399,11 +3515,13 @@ export default function WebStreamingShell({
           {/* TAB 2: STREAMERS (HERO CAROUSEL + STORIES + BENTO + 4-COL)    */}
           {/* ============================================================= */}
           {isHomeShell && activeTab === 'streamers' && (() => {
-            const carouselPool = filteredStreamerShows.length > 0 ? filteredStreamerShows : STREAMER_SHOWS;
+            const carouselPool = filteredStreamerShows.length > 0 ? filteredStreamerShows : allStreamerShows;
             const safeHeroIdx = ((streamerHeroIndex % carouselPool.length) + carouselPool.length) % carouselPool.length;
             const heroShow = carouselPool[safeHeroIdx];
             const prevHeroShow = carouselPool[(safeHeroIdx - 1 + carouselPool.length) % carouselPool.length];
             const nextHeroShow = carouselPool[(safeHeroIdx + 1) % carouselPool.length];
+            const heroTicketPrice = heroShow ? getEffectiveTicketPrice(heroShow) : 0;
+            const heroUnlocked = heroShow ? Boolean(unlockedTicketIds[heroShow.id]) : false;
 
             // Bento Section (Explore Live Courses & Shows): strictly matching shows for active category
             const bentoLead = filteredStreamerShows[0];
@@ -3412,7 +3530,7 @@ export default function WebStreamingShell({
             // Bottom 4-Col Row (Choose The Best One For You) — prioritize category matches, pad to full 4-col row
             const usedIds = new Set([bentoLead?.id, ...bentoGrid4.map((s) => s.id)].filter(Boolean));
             const remainingMatching = filteredStreamerShows.filter((s) => !usedIds.has(s.id));
-            const fallbackRecommendations = STREAMER_SHOWS.filter(
+            const fallbackRecommendations = allStreamerShows.filter(
               (s) => !usedIds.has(s.id) && !remainingMatching.some((r) => r.id === s.id)
             );
             const recPool = [...remainingMatching, ...fallbackRecommendations];
@@ -3425,57 +3543,22 @@ export default function WebStreamingShell({
             ];
 
             return (
-              <div className="h-full w-full overflow-y-auto bg-[#000000] px-4 sm:px-6 lg:px-7 pt-4 pb-24 md:pb-14">
-                <div className="w-full space-y-8">
-                  {/* Mobile-only Category Pill Fallback (< md where desktop sidebar is hidden) + Inline Search / Host */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#121216] border border-white/10 text-xs font-extrabold text-white shrink-0">
-                        <span className="w-2 h-2 rounded-full bg-[#CCFF00] animate-pulse" />
-                        <span>{streamerSubTab}</span>
-                      </span>
-                      {streamerSubTab !== 'Live Now' && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setStreamerSubTab('Live Now');
-                            setStreamerHeroIndex(0);
-                          }}
-                          className="text-[11px] font-bold text-[#E4E4E4]/60 hover:text-[#CCFF00] cursor-pointer"
-                        >
-                          Reset
-                        </button>
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-2.5 shrink-0">
-                      <div className="relative flex-1 sm:w-56">
-                        <Search className="w-3.5 h-3.5 text-white/50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                        <input
-                          type="text"
-                          value={streamerSearch}
-                          onChange={(e) => setStreamerSearch(e.target.value)}
-                          placeholder="Search shows, classes & hosts"
-                          className="w-full h-9 pl-8 pr-3 rounded-full bg-[#121216] border border-white/10 focus:border-[#CCFF00] text-xs text-white placeholder:text-white/40 outline-none transition-colors"
-                        />
-                      </div>
-                      {canHostShow && (
-                        <button
-                          type="button"
-                          onClick={() => setIsStreamSetupModalOpen(true)}
-                          className="min-h-[36px] py-1.5 px-4 rounded-full bg-[#CCFF00] hover:bg-white text-[#000000] text-xs font-black whitespace-nowrap cursor-pointer transition-colors"
-                        >
-                          + Host Show
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
+              <div className="h-full w-full overflow-y-auto bg-[#000000] px-4 sm:px-6 lg:px-7 pt-3 pb-24 md:pb-14">
+                <div className="w-full space-y-7">
                   {/* Mobile-only horizontal category selector (desktop categories live in the left sidebar) */}
                   <div
-                    className="flex md:hidden items-center gap-2 overflow-x-auto pb-1 -mt-4"
+                    className="flex md:hidden items-center gap-2 overflow-x-auto pb-1"
                     style={{ scrollbarWidth: 'none' }}
                   >
+                    {canHostShow && (
+                      <button
+                        type="button"
+                        onClick={() => setIsStreamSetupModalOpen(true)}
+                        className="px-3 py-1.5 rounded-full bg-[#8941FF] text-white text-xs font-black whitespace-nowrap cursor-pointer shrink-0"
+                      >
+                        + Host Show
+                      </button>
+                    )}
                     {STREAMER_FILTER_TABS.map((tab) => {
                       const active = streamerSubTab === tab;
                       return (
@@ -3573,6 +3656,20 @@ export default function WebStreamingShell({
                               >
                                 {heroShow.streamFormat}
                               </span>
+                              {heroTicketPrice > 0 && (
+                                <span
+                                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider shadow ${
+                                    heroUnlocked
+                                      ? 'bg-[#CCFF00] text-[#000000]'
+                                      : 'bg-[#8941FF] text-white'
+                                  }`}
+                                >
+                                  <Ticket className="w-3 h-3" />
+                                  <span>
+                                    {heroUnlocked ? 'Pass Unlocked' : `Ticket · ${formatZAR(heroTicketPrice)}`}
+                                  </span>
+                                </span>
+                              )}
                             </div>
 
                             {/* Center: Streamer Avatar + Title + Viewers + Sub-tags */}
@@ -3614,7 +3711,7 @@ export default function WebStreamingShell({
                               </div>
                             </div>
 
-                            {/* Bottom CTA: Vibrant "Watch >" Button */}
+                            {/* Bottom CTA: Vibrant "Watch >" or "Join Class · R120 >" Button */}
                             <div className="flex items-center gap-3">
                               <button
                                 type="button"
@@ -3625,7 +3722,14 @@ export default function WebStreamingShell({
                                 }}
                                 className="px-5 py-2.5 rounded-xl bg-[#8941FF] hover:bg-[#CCFF00] text-white hover:text-[#000000] text-sm font-black inline-flex items-center gap-1.5 shadow-xl transition-all active:scale-95 cursor-pointer"
                               >
-                                <span>Watch</span>
+                                {heroTicketPrice > 0 && !heroUnlocked && (
+                                  <Ticket className="w-4 h-4" />
+                                )}
+                                <span>
+                                  {heroTicketPrice > 0 && !heroUnlocked
+                                    ? `Join · ${formatZAR(heroTicketPrice)}`
+                                    : 'Watch'}
+                                </span>
                                 <ChevronRight className="w-4 h-4" />
                               </button>
 
@@ -3713,7 +3817,7 @@ export default function WebStreamingShell({
                       className="flex items-start gap-4 sm:gap-5 overflow-x-auto pb-1 pr-10 scroll-smooth"
                       style={{ scrollbarWidth: 'none' }}
                     >
-                      {STREAMER_SHOWS.map((show, idx) => {
+                      {allStreamerShows.map((show, idx) => {
                         const nameParts = show.creatorName.split(' ');
                         const firstLine = nameParts[0] || show.creatorHandle;
                         const secondLine = nameParts.slice(1).join(' ') || `@${show.creatorHandle}`;
@@ -3832,6 +3936,26 @@ export default function WebStreamingShell({
                               />
                               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-black/25" />
 
+                              {/* Top-Left: Paid Ticket Badge (for Paid Classes/Gym Sessions) */}
+                              {getEffectiveTicketPrice(bentoLead) > 0 && (
+                                <div className="absolute top-3.5 left-3.5">
+                                  <span
+                                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-wider shadow-md ${
+                                      unlockedTicketIds[bentoLead.id]
+                                        ? 'bg-[#CCFF00] text-[#000000]'
+                                        : 'bg-[#8941FF] text-white'
+                                    }`}
+                                  >
+                                    <Ticket className="w-3 h-3" />
+                                    <span>
+                                      {unlockedTicketIds[bentoLead.id]
+                                        ? 'Pass Unlocked'
+                                        : `Paid Pass · ${formatZAR(getEffectiveTicketPrice(bentoLead))}`}
+                                    </span>
+                                  </span>
+                                </div>
+                              )}
+
                               {/* Top-Right: White Live Broadcast Icon + Dark Frosted Duration Pill */}
                               <div className="absolute top-3.5 right-3.5 flex items-center gap-2">
                                 <span className="w-8 h-7 rounded-md bg-white text-[#8941FF] flex items-center justify-center shadow-md">
@@ -3909,6 +4033,26 @@ export default function WebStreamingShell({
                                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                                   />
                                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-black/20" />
+
+                                  {/* Top-Left Paid Ticket Pill on Bento Cards */}
+                                  {getEffectiveTicketPrice(show) > 0 && (
+                                    <div className="absolute top-3 left-3">
+                                      <span
+                                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider shadow ${
+                                          unlockedTicketIds[show.id]
+                                            ? 'bg-[#CCFF00] text-[#000000]'
+                                            : 'bg-[#8941FF] text-white'
+                                        }`}
+                                      >
+                                        <Ticket className="w-2.5 h-2.5" />
+                                        <span>
+                                          {unlockedTicketIds[show.id]
+                                            ? 'Unlocked'
+                                            : formatZAR(getEffectiveTicketPrice(show))}
+                                        </span>
+                                      </span>
+                                    </div>
+                                  )}
 
                                   {/* Top-Right: Crisp White Broadcast Icon Badge + Bookmark on hover */}
                                   <div className="absolute top-3 right-3 flex items-center gap-1.5">
@@ -4001,7 +4145,7 @@ export default function WebStreamingShell({
                                 />
                                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/92 via-black/25 to-black/20" />
 
-                                {/* Top-Left Subtle Format Tag */}
+                                {/* Top-Left Subtle Format Tag + Optional Paid Pass Price */}
                                 <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
                                   <span
                                     className="px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider shadow"
@@ -4012,6 +4156,22 @@ export default function WebStreamingShell({
                                   >
                                     {show.streamFormat}
                                   </span>
+                                  {getEffectiveTicketPrice(show) > 0 && (
+                                    <span
+                                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider shadow ${
+                                        unlockedTicketIds[show.id]
+                                          ? 'bg-[#CCFF00] text-[#000000]'
+                                          : 'bg-[#8941FF] text-white'
+                                      }`}
+                                    >
+                                      <Ticket className="w-2.5 h-2.5" />
+                                      <span>
+                                        {unlockedTicketIds[show.id]
+                                          ? 'Unlocked'
+                                          : formatZAR(getEffectiveTicketPrice(show))}
+                                      </span>
+                                    </span>
+                                  )}
                                 </div>
 
                                 {/* Top-Right Hover Save */}
@@ -4955,34 +5115,36 @@ export default function WebStreamingShell({
       )}
 
       {/* =================================================================== */}
-      {/* STREAMER LIVE SHOW MODAL (FULLSCREEN VIDEO + LOGIN-GATED TIPPING!)  */}
+      {/* STREAMER LIVE SHOW WATCH ROOM (100% FULL SCREEN + PAID TICKET GATE) */}
       {/* =================================================================== */}
-      {activeStreamerShow && (
-        <div
-          className={`fixed inset-0 z-50 bg-black/95 backdrop-blur-xl flex items-center justify-center ${
-            isStreamerFullscreen ? 'p-0' : 'p-0 sm:p-5'
-          }`}
-          onClick={() => {
-            setIsStreamerFullscreen(false);
-            setActiveStreamerShow(null);
-          }}
-        >
+      {activeStreamerShow && (() => {
+        const activeTicketPrice = getEffectiveTicketPrice(activeStreamerShow);
+        const isOwnHostedShow =
+          isAuthenticated &&
+          currentUser.handle.replace(/^@/, '').toLowerCase() ===
+            activeStreamerShow.creatorHandle.toLowerCase();
+        const hasTicketPass =
+          activeTicketPrice <= 0 ||
+          Boolean(unlockedTicketIds[activeStreamerShow.id]) ||
+          isOwnHostedShow ||
+          role === 'admin';
+        const isTicketGated = activeTicketPrice > 0 && !hasTicketPass;
+
+        return (
           <div
-            className={
-              isStreamerFullscreen
-                ? 'w-full h-full bg-black relative overflow-hidden'
-                : 'w-full h-full sm:h-[680px] sm:max-w-4xl sm:rounded-3xl overflow-hidden bg-[#0A0A0D] border border-white/15 shadow-[0_32px_90px_rgba(0,0,0,0.95)] grid grid-cols-1 md:grid-cols-12'
-            }
+            className="fixed inset-0 z-50 w-screen h-[100dvh] bg-[#000000] flex flex-col md:flex-row overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Left (or Fullscreen): Show / Podcast Video Stage */}
+            {/* Left / Center: Full-Height Edge-to-Edge Video Stage */}
             <div
               ref={streamerVideoStageRef}
               className={`relative bg-black overflow-hidden ${
-                isStreamerFullscreen ? 'w-full h-full' : 'md:col-span-6 h-72 md:h-full'
+                isStreamerFullscreen
+                  ? 'w-full h-full'
+                  : 'flex-1 min-w-0 h-[44dvh] md:h-full'
               }`}
             >
-              {activeStreamerShow.videoUrl ? (
+              {activeStreamerShow.videoUrl && !isTicketGated ? (
                 <video
                   src={activeStreamerShow.videoUrl}
                   poster={activeStreamerShow.imageUrl}
@@ -4996,32 +5158,63 @@ export default function WebStreamingShell({
                 <img
                   src={activeStreamerShow.imageUrl}
                   alt={activeStreamerShow.title}
-                  className="w-full h-full object-cover"
+                  className={`w-full h-full object-cover transition-all duration-500 ${
+                    isTicketGated ? 'blur-xl scale-105 brightness-[0.35]' : ''
+                  }`}
                 />
               )}
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/65 via-transparent to-black/90" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-transparent to-black/90" />
 
-              {/* Top Controls: LIVE, Viewers, Mute, FULLSCREEN Toggle & Close */}
-              <div className="absolute top-4 inset-x-4 flex items-center justify-between gap-2 z-20">
-                <div className="flex items-center gap-2">
+              {/* Top Controls: Back/Close, LIVE, Viewers, Ticket Status, Mute, Pure Fullscreen */}
+              <div className="absolute top-4 inset-x-4 sm:inset-x-6 flex items-center justify-between gap-2 z-30">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsStreamerFullscreen(false);
+                      setIsEditingShowTicket(false);
+                      setActiveStreamerShow(null);
+                    }}
+                    className="w-9 h-9 rounded-full bg-black/70 hover:bg-[#CCFF00] text-white hover:text-[#000000] border border-white/15 flex items-center justify-center cursor-pointer transition-colors"
+                    aria-label="Back to Streamers"
+                    title="Back to Streamers"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                  </button>
                   {activeStreamerShow.isLive && (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#CCFF00] text-[#0A0A0A] text-[10px] font-black uppercase">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#CCFF00] text-[#0A0A0A] text-[10px] font-black uppercase">
                       <span className="w-1.5 h-1.5 rounded-full bg-[#0A0A0A] animate-pulse" />
                       LIVE
                     </span>
                   )}
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/65 text-[11px] font-bold text-white">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/65 border border-white/10 text-[11px] font-bold text-white">
                     <Eye className="w-3.5 h-3.5 text-[#CCFF00]" />
                     {formatCompactCount(activeStreamerShow.viewers)}
                   </span>
+                  {activeTicketPrice > 0 && (
+                    <span
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black uppercase ${
+                        hasTicketPass
+                          ? 'bg-[#CCFF00] text-[#000000]'
+                          : 'bg-[#8941FF] text-white'
+                      }`}
+                    >
+                      <Ticket className="w-3 h-3" />
+                      <span>
+                        {hasTicketPass
+                          ? `Pass Active · ${formatZAR(activeTicketPrice)}`
+                          : `Paid Entry · ${formatZAR(activeTicketPrice)}`}
+                      </span>
+                    </span>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-2">
-                  {activeStreamerShow.videoUrl && (
+                  {activeStreamerShow.videoUrl && !isTicketGated && (
                     <button
                       type="button"
                       onClick={() => setIsMuted((m) => !m)}
-                      className="w-8 h-8 rounded-full bg-black/70 hover:bg-black text-white flex items-center justify-center cursor-pointer"
+                      className="w-9 h-9 rounded-full bg-black/70 hover:bg-black text-white border border-white/15 flex items-center justify-center cursor-pointer"
                       aria-label={isMuted ? 'Unmute' : 'Mute'}
                     >
                       {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
@@ -5030,19 +5223,19 @@ export default function WebStreamingShell({
                   <button
                     type="button"
                     onClick={toggleStreamerFullscreen}
-                    className="px-2.5 h-8 rounded-full bg-black/70 hover:bg-[#CCFF00] hover:text-[#0A0A0A] text-white text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                    aria-label={isStreamerFullscreen ? 'Exit full screen' : 'Full screen video'}
-                    title={isStreamerFullscreen ? 'Exit full screen' : 'Watch in full screen'}
+                    className="px-3 h-9 rounded-full bg-black/70 hover:bg-[#CCFF00] hover:text-[#0A0A0A] text-white border border-white/15 text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    aria-label={isStreamerFullscreen ? 'Show side panel' : 'Expand video only'}
+                    title={isStreamerFullscreen ? 'Show chat & tools' : 'Expand video to 100% cinema view'}
                   >
                     {isStreamerFullscreen ? (
                       <>
                         <Minimize2 className="w-3.5 h-3.5" />
-                        <span>Exit Fullscreen</span>
+                        <span>Show Panel</span>
                       </>
                     ) : (
                       <>
                         <Maximize2 className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">Full Screen</span>
+                        <span className="hidden sm:inline">Cinema Mode</span>
                       </>
                     )}
                   </button>
@@ -5050,9 +5243,10 @@ export default function WebStreamingShell({
                     type="button"
                     onClick={() => {
                       setIsStreamerFullscreen(false);
+                      setIsEditingShowTicket(false);
                       setActiveStreamerShow(null);
                     }}
-                    className={`${isStreamerFullscreen ? 'flex' : 'md:hidden flex'} w-8 h-8 rounded-full bg-black/70 text-white items-center justify-center cursor-pointer`}
+                    className={`${isStreamerFullscreen ? 'flex' : 'md:hidden flex'} w-9 h-9 rounded-full bg-black/70 text-white border border-white/15 items-center justify-center cursor-pointer`}
                     aria-label="Close show"
                   >
                     <X className="w-4 h-4" />
@@ -5060,28 +5254,103 @@ export default function WebStreamingShell({
                 </div>
               </div>
 
-              <div className="absolute bottom-4 inset-x-4 space-y-2 z-20 max-w-xl">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#8941FF]/85 border border-[#CCFF00]/50 text-[#CCFF00] text-[11px] font-black">
-                  <Coins className="w-3.5 h-3.5" />
-                  <span>
-                    {formatZAR(
-                      streamerTipTotals[activeStreamerShow.id] ?? activeStreamerShow.tipsRaisedZAR
-                    )}{' '}
-                    supported by fans
+              {/* PAY-TO-JOIN TICKET GATE OVERLAY (Classes, Gym Sessions, Workshops) */}
+              {isTicketGated && (
+                <div className="absolute inset-0 z-20 flex items-center justify-center p-4 sm:p-8">
+                  <div className="w-full max-w-md rounded-3xl bg-[#0B0B10]/95 backdrop-blur-xl border border-[#CCFF00]/40 p-6 sm:p-7 shadow-[0_30px_90px_rgba(0,0,0,0.9)] space-y-5 text-center">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#8941FF]/25 border border-[#8941FF]/60 text-[#CCFF00] text-[11px] font-black uppercase tracking-wider">
+                      <Lock className="w-3.5 h-3.5" />
+                      <span>Paid Live {activeStreamerShow.streamFormat} · Ticket Required</span>
+                    </div>
+
+                    <div className="space-y-2">
+                      <h3 className="text-lg sm:text-xl font-black text-white leading-tight">
+                        {activeStreamerShow.title}
+                      </h3>
+                      <p className="text-xs text-[#E4E4E4]/75 leading-relaxed">
+                        {activeStreamerShow.ticketPerks ||
+                          'Unlock full live interactive video access, real-time Q&A with the host, and session perks.'}
+                      </p>
+                    </div>
+
+                    <div className="rounded-2xl bg-[#14141B] border border-white/10 p-4 flex items-center justify-between gap-3 text-left">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <img
+                          src={activeStreamerShow.creatorAvatar}
+                          alt={activeStreamerShow.creatorName}
+                          className="w-10 h-10 rounded-full object-cover border border-[#CCFF00]/50 shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-xs font-black text-white truncate">
+                            {activeStreamerShow.creatorName}
+                          </p>
+                          <p className="text-[11px] text-[#E4E4E4]/60 truncate">
+                            One-time ticket pass · Instant entry
+                          </p>
+                        </div>
+                      </div>
+                      <span className="text-2xl font-black text-[#CCFF00] tabular-nums shrink-0">
+                        {formatZAR(activeTicketPrice)}
+                      </span>
+                    </div>
+
+                    <div className="space-y-2.5">
+                      <button
+                        type="button"
+                        onClick={() => handleUnlockStreamerTicket(activeStreamerShow, false)}
+                        className="w-full py-3.5 px-5 rounded-2xl bg-[#CCFF00] hover:bg-white text-[#000000] text-xs sm:text-sm font-black uppercase tracking-wider inline-flex items-center justify-center gap-2 shadow-xl transition-all active:scale-95 cursor-pointer"
+                      >
+                        {isAuthenticated ? (
+                          <Ticket className="w-4 h-4" />
+                        ) : (
+                          <Lock className="w-4 h-4" />
+                        )}
+                        <span>
+                          {isAuthenticated
+                            ? `Pay ${formatZAR(activeTicketPrice)} to Join & Watch Live`
+                            : `Log in to Pay ${formatZAR(activeTicketPrice)} & Join`}
+                        </span>
+                      </button>
+
+                      {isAuthenticated && (
+                        <button
+                          type="button"
+                          onClick={() => handleUnlockStreamerTicket(activeStreamerShow, true)}
+                          className="w-full py-2.5 px-4 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-xs font-bold text-[#E4E4E4] cursor-pointer transition-colors"
+                        >
+                          Pay via Full Card / EFT Checkout
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Bottom Info Overlay (hidden while gated to keep center card clean) */}
+              {!isTicketGated && (
+                <div className="absolute bottom-5 inset-x-5 sm:inset-x-7 space-y-2 z-20 max-w-2xl">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#8941FF]/85 border border-[#CCFF00]/50 text-[#CCFF00] text-[11px] font-black">
+                    <Coins className="w-3.5 h-3.5" />
+                    <span>
+                      {formatZAR(
+                        streamerTipTotals[activeStreamerShow.id] ?? activeStreamerShow.tipsRaisedZAR
+                      )}{' '}
+                      supported by fans
+                    </span>
                   </span>
-                </span>
-                <h3 className="text-lg font-black text-white leading-snug">
-                  {activeStreamerShow.title}
-                </h3>
-                <p className="text-xs text-white/75 line-clamp-2">
-                  {activeStreamerShow.description}
-                </p>
-              </div>
+                  <h3 className="text-xl sm:text-2xl font-black text-white leading-snug drop-shadow">
+                    {activeStreamerShow.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-white/80 line-clamp-2 max-w-xl">
+                    {activeStreamerShow.description}
+                  </p>
+                </div>
+              )}
             </div>
 
-            {/* Right: Creator Header, Fan Chat & Login-Gated ZAR Tip / Donation Panel */}
+            {/* Right: Full-Height Docked Creator, Paid Pass Control, Chat, Merch & Tipping Rail */}
             {!isStreamerFullscreen && (
-              <div className="md:col-span-6 flex flex-col h-full min-h-0 bg-[#0D0D11]">
+              <div className="w-full md:w-[390px] lg:w-[430px] shrink-0 h-[56dvh] md:h-full flex flex-col min-h-0 bg-[#0D0D11] border-t md:border-t-0 md:border-l border-white/10">
                 <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <img
@@ -5132,7 +5401,11 @@ export default function WebStreamingShell({
                     </button>
                     <button
                       type="button"
-                      onClick={() => setActiveStreamerShow(null)}
+                      onClick={() => {
+                        setIsStreamerFullscreen(false);
+                        setIsEditingShowTicket(false);
+                        setActiveStreamerShow(null);
+                      }}
                       className="hidden md:flex w-8 h-8 rounded-full bg-white/[0.08] hover:bg-white/15 text-white items-center justify-center cursor-pointer"
                       aria-label="Close show"
                     >
@@ -5140,6 +5413,73 @@ export default function WebStreamingShell({
                     </button>
                   </div>
                 </div>
+
+                {/* Host / Admin Live Paid-Access Control Bar */}
+                {canHostShow && (
+                  <div className="px-5 py-2.5 border-b border-white/10 bg-[#121218] flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-[11px] font-bold text-white/85">
+                      <Ticket className="w-3.5 h-3.5 text-[#CCFF00]" />
+                      <span>
+                        Host Access:{' '}
+                        <strong className="text-[#CCFF00]">
+                          {activeTicketPrice > 0
+                            ? `Paid Entry (${formatZAR(activeTicketPrice)})`
+                            : 'Free to Watch'}
+                        </strong>
+                      </span>
+                    </div>
+                    {!isEditingShowTicket ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditShowTicketInput(String(activeTicketPrice || 120));
+                          setIsEditingShowTicket(true);
+                        }}
+                        className="px-2.5 py-1 rounded-full bg-[#8941FF] hover:bg-[#9D5EFF] text-white text-[10px] font-black cursor-pointer"
+                      >
+                        {activeTicketPrice > 0 ? 'Edit Ticket Price' : 'Enable Paid Entry'}
+                      </button>
+                    ) : (
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="number"
+                          min={0}
+                          value={editShowTicketInput}
+                          onChange={(e) => setEditShowTicketInput(e.target.value)}
+                          placeholder="ZAR (0 = Free)"
+                          className="w-24 h-7 px-2 rounded-lg bg-[#0A0A0E] border border-white/20 focus:border-[#CCFF00] text-[11px] font-bold text-[#CCFF00] outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const val = Math.max(0, Math.round(Number(editShowTicketInput) || 0));
+                            setTicketPriceOverrides((prev) => ({
+                              ...prev,
+                              [activeStreamerShow.id]: val,
+                            }));
+                            setIsEditingShowTicket(false);
+                            showToast(
+                              val > 0
+                                ? `Paid entry set to ${formatZAR(val)} for viewers.`
+                                : 'Stream set to Free to Watch.',
+                              'confirmation_number'
+                            );
+                          }}
+                          className="h-7 px-2.5 rounded-lg bg-[#CCFF00] text-[#000000] text-[10px] font-black cursor-pointer"
+                        >
+                          Save
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setIsEditingShowTicket(false)}
+                          className="h-7 px-2 rounded-lg bg-white/10 text-white text-[10px] font-bold cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Live Fan Chat & Super-Tip Stream */}
                 <div className="flex-1 overflow-y-auto px-5 py-4 space-y-2.5">
@@ -5388,8 +5728,8 @@ export default function WebStreamingShell({
               </div>
             )}
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* =================================================================== */}
       {/* ACCOUNT MODAL (Opened from Sidebar / Mobile Bottom Nav / Top Pill)  */}
@@ -5753,11 +6093,98 @@ export default function WebStreamingShell({
                   setSetupPrimaryCategory(next.primaryCategoryId);
                   setSetupSubTags(next.subTagIds);
                   setSetupFormat(next.format);
+                  if (next.format === 'CLASS') {
+                    setSetupPaidEntryEnabled(true);
+                  }
                 }}
               />
+
+              {/* PAID ENTRY / TICKETED ACCESS OPTION (For Classes, Gym Sessions, Coaching & Workshops) */}
+              <div className="rounded-2xl bg-[#13131A] border border-white/10 p-4 space-y-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Ticket className="w-4 h-4 text-[#CCFF00]" />
+                    <div>
+                      <p className="text-xs font-black text-white">
+                        Viewer Access &amp; Ticketed Entry
+                      </p>
+                      <p className="text-[11px] text-white/55">
+                        Charge viewers to join live classes, gym sessions, workshops, or VIP streams
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setSetupPaidEntryEnabled(false)}
+                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                      !setupPaidEntryEnabled
+                        ? 'bg-[#CCFF00]/15 border-[#CCFF00] text-white'
+                        : 'bg-[#0C0C11] border-white/10 text-white/70 hover:border-white/25'
+                    }`}
+                  >
+                    <p className="text-xs font-black">Free to Watch</p>
+                    <p className="text-[10px] text-white/55 mt-0.5">
+                      Open room · earn via ZAR tips &amp; merch
+                    </p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSetupPaidEntryEnabled(true)}
+                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                      setupPaidEntryEnabled
+                        ? 'bg-[#8941FF]/25 border-[#CCFF00] text-white'
+                        : 'bg-[#0C0C11] border-white/10 text-white/70 hover:border-white/25'
+                    }`}
+                  >
+                    <p className="text-xs font-black text-[#CCFF00]">Paid Ticket (Pay to Join)</p>
+                    <p className="text-[10px] text-white/65 mt-0.5">
+                      Viewers pay ZAR ticket before watching
+                    </p>
+                  </button>
+                </div>
+
+                {setupPaidEntryEnabled && (
+                  <div className="space-y-3 pt-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {[50, 85, 120, 150, 250].map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => setSetupTicketPriceZAR(String(preset))}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-black border cursor-pointer transition-colors ${
+                            Number(setupTicketPriceZAR) === preset
+                              ? 'bg-[#CCFF00] text-[#000000] border-[#CCFF00]'
+                              : 'bg-[#0B0B10] text-white/80 border-white/15 hover:border-[#CCFF00]/60'
+                          }`}
+                        >
+                          R {preset}
+                        </button>
+                      ))}
+                      <input
+                        type="number"
+                        min={10}
+                        value={setupTicketPriceZAR}
+                        onChange={(e) => setSetupTicketPriceZAR(e.target.value)}
+                        placeholder="Custom ZAR"
+                        className="w-28 h-8 px-2.5 rounded-lg bg-[#0B0B10] border border-white/15 focus:border-[#CCFF00] text-xs font-black text-[#CCFF00] outline-none"
+                      />
+                    </div>
+                    <input
+                      type="text"
+                      value={setupTicketPerks}
+                      onChange={(e) => setSetupTicketPerks(e.target.value)}
+                      placeholder="What viewers get (e.g. Live 45-min gym session + workout plan PDF)"
+                      className="w-full h-9 px-3 rounded-xl bg-[#0B0B10] border border-white/15 focus:border-[#CCFF00] text-xs text-white placeholder:text-white/40 outline-none"
+                    />
+                  </div>
+                )}
+              </div>
             </div>
 
-            <div className="px-6 py-4 border-t border-white/10 bg-[#08080B] flex items-center justify-between gap-3 shrink-0">
+            <div className="px-6 py-4 border-t border-white/10 bg-[#08080B] flex flex-wrap items-center justify-between gap-3 shrink-0">
               <button
                 type="button"
                 onClick={() => setIsStreamSetupModalOpen(false)}
@@ -5765,40 +6192,122 @@ export default function WebStreamingShell({
               >
                 Cancel
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const res = validateStreamSetup({
-                    primaryCategoryId: setupPrimaryCategory,
-                    subTagIds: setupSubTags,
-                    format: setupFormat,
-                  });
-                  if (!res.valid) {
-                    showToast(res.errors[0], 'error');
-                    return;
-                  }
-                  try {
-                    sessionStorage.setItem(
-                      'blaka_pending_stream_setup',
-                      JSON.stringify({
-                        title: setupStreamTitle.trim(),
-                        primaryCategoryId: setupPrimaryCategory,
-                        subTagIds: setupSubTags,
-                        format: setupFormat,
-                      })
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const res = validateStreamSetup({
+                      primaryCategoryId: setupPrimaryCategory,
+                      subTagIds: setupSubTags,
+                      format: setupFormat,
+                    });
+                    if (!res.valid) {
+                      showToast(res.errors[0], 'error');
+                      return;
+                    }
+                    const priceNum = setupPaidEntryEnabled
+                      ? Math.max(10, Math.round(Number(setupTicketPriceZAR) || 95))
+                      : 0;
+                    const primaryCat = getPrimaryCategoryById(setupPrimaryCategory);
+                    const catLabel = (primaryCat?.label || 'Education') as StreamerFilterTab;
+                    const createdShow: StreamerShowItem = {
+                      id: `custom-show-${Date.now()}`,
+                      title:
+                        setupStreamTitle.trim() ||
+                        `${primaryCat?.label || 'Live'} ${setupFormat} Session`,
+                      eyebrow: `${primaryCat?.label || 'Live'} · ${setupFormat}`,
+                      formats: Array.from(
+                        new Set<StreamerFilterTab>([
+                          'Live Now',
+                          ...(setupFormat === 'CLASS' ? (['Classes'] as StreamerFilterTab[]) : []),
+                          ...(STREAMER_FILTER_TABS.includes(catLabel) ? [catLabel] : []),
+                        ])
+                      ),
+                      primaryCategory: setupPrimaryCategory,
+                      subTags: setupSubTags,
+                      streamFormat: setupFormat,
+                      creatorName: currentUser.name || 'Blaka Creator',
+                      creatorHandle: (currentUser.handle || 'blaka_host').replace(/^@/, ''),
+                      creatorAvatar: currentUser.avatar || DEFAULT_AVATAR,
+                      verified: true,
+                      duration: setupFormat === 'CLASS' ? 'CLASS · LIVE' : 'LIVE',
+                      isLive: true,
+                      imageUrl: DEFAULT_PRODUCT_IMAGE,
+                      viewers: 1,
+                      tipsRaisedZAR: 0,
+                      ticketPriceZAR: priceNum,
+                      ticketPerks: setupPaidEntryEnabled ? setupTicketPerks.trim() : undefined,
+                      description:
+                        setupTicketPerks.trim() ||
+                        'Live interactive session hosted on Blaka Streamers.',
+                    };
+                    setCustomStreamerShows((prev) => [createdShow, ...prev]);
+                    try {
+                      sessionStorage.setItem(
+                        'blaka_pending_stream_setup',
+                        JSON.stringify({
+                          title: createdShow.title,
+                          primaryCategoryId: setupPrimaryCategory,
+                          subTagIds: setupSubTags,
+                          format: setupFormat,
+                          ticketPriceZAR: priceNum,
+                          ticketPerks: createdShow.ticketPerks,
+                        })
+                      );
+                    } catch {}
+                    setIsStreamSetupModalOpen(false);
+                    setActiveStreamerShow(createdShow);
+                    showToast(
+                      priceNum > 0
+                        ? `Live Paid ${setupFormat} published (${formatZAR(priceNum)} entry ticket)!`
+                        : `Live ${setupFormat} published on Streamers!`,
+                      'live_tv'
                     );
-                  } catch {}
-                  setIsStreamSetupModalOpen(false);
-                  showToast(
-                    `${setupFormat} setup saved (${getPrimaryCategoryById(setupPrimaryCategory)?.label}) — opening Live Studio!`,
-                    'live_tv'
-                  );
-                  onNavigate('seller-live');
-                }}
-                className="px-5 py-2.5 rounded-xl bg-[#CCFF00] hover:bg-white text-[#000000] text-xs font-black cursor-pointer"
-              >
-                Continue to Live Studio →
-              </button>
+                  }}
+                  className="px-4 py-2.5 rounded-xl bg-[#8941FF] hover:bg-[#9D5EFF] text-white text-xs font-black cursor-pointer"
+                >
+                  Publish to Streamers
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const res = validateStreamSetup({
+                      primaryCategoryId: setupPrimaryCategory,
+                      subTagIds: setupSubTags,
+                      format: setupFormat,
+                    });
+                    if (!res.valid) {
+                      showToast(res.errors[0], 'error');
+                      return;
+                    }
+                    const priceNum = setupPaidEntryEnabled
+                      ? Math.max(10, Math.round(Number(setupTicketPriceZAR) || 95))
+                      : 0;
+                    try {
+                      sessionStorage.setItem(
+                        'blaka_pending_stream_setup',
+                        JSON.stringify({
+                          title: setupStreamTitle.trim(),
+                          primaryCategoryId: setupPrimaryCategory,
+                          subTagIds: setupSubTags,
+                          format: setupFormat,
+                          ticketPriceZAR: priceNum,
+                          ticketPerks: setupPaidEntryEnabled ? setupTicketPerks.trim() : '',
+                        })
+                      );
+                    } catch {}
+                    setIsStreamSetupModalOpen(false);
+                    showToast(
+                      `${setupFormat} setup saved${priceNum > 0 ? ` (${formatZAR(priceNum)} paid entry)` : ''} — opening Live Studio!`,
+                      'live_tv'
+                    );
+                    onNavigate('seller-live');
+                  }}
+                  className="px-5 py-2.5 rounded-xl bg-[#CCFF00] hover:bg-white text-[#000000] text-xs font-black cursor-pointer"
+                >
+                  Continue to Live Studio →
+                </button>
+              </div>
             </div>
           </div>
         </div>
