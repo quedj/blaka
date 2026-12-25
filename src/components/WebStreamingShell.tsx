@@ -7,6 +7,7 @@ import {
   Bell,
   BellRing,
   Bookmark,
+  ChevronLeft,
   ChevronRight,
   Clock,
   Coins,
@@ -414,7 +415,7 @@ const STREAMER_SHOWS: StreamerShowItem[] = [
     streamFormat: 'CLASS',
     creatorName: 'Ayanda Beauty Studio',
     creatorHandle: 'ayanda_glam',
-    creatorAvatar: 'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=240&auto=format&fit=crop&q=80',
+    creatorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=240&auto=format&fit=crop&q=80',
     verified: true,
     duration: 'CLASS · 50m',
     isLive: true,
@@ -433,7 +434,7 @@ const STREAMER_SHOWS: StreamerShowItem[] = [
     streamFormat: 'LIVE',
     creatorName: 'Mpho & Lebo',
     creatorHandle: 'joburgunfiltered',
-    creatorAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=240&auto=format&fit=crop&q=80',
+    creatorAvatar: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=240&auto=format&fit=crop&q=80',
     verified: true,
     duration: '42:18',
     isLive: true,
@@ -472,7 +473,7 @@ const STREAMER_SHOWS: StreamerShowItem[] = [
     streamFormat: 'AUCTION',
     creatorName: 'Lwazi Drops',
     creatorHandle: 'lwazi_cpt',
-    creatorAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=240&auto=format&fit=crop&q=80',
+    creatorAvatar: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=240&auto=format&fit=crop&q=80',
     verified: true,
     duration: '28:14',
     isLive: true,
@@ -492,7 +493,7 @@ const STREAMER_SHOWS: StreamerShowItem[] = [
     streamFormat: 'CLASS',
     creatorName: 'Kagiso Tech',
     creatorHandle: 'kagiso_tech',
-    creatorAvatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=240&auto=format&fit=crop&q=80',
+    creatorAvatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=240&auto=format&fit=crop&q=80',
     verified: true,
     duration: 'CLASS · 35m',
     isLive: true,
@@ -512,7 +513,7 @@ const STREAMER_SHOWS: StreamerShowItem[] = [
     streamFormat: 'CLASS',
     creatorName: 'Zanele Art',
     creatorHandle: 'zanele_art',
-    creatorAvatar: 'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=240&auto=format&fit=crop&q=80',
+    creatorAvatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=240&auto=format&fit=crop&q=80',
     verified: true,
     duration: 'CLASS · 40m',
     isLive: true,
@@ -532,7 +533,7 @@ const STREAMER_SHOWS: StreamerShowItem[] = [
     streamFormat: 'DROP',
     creatorName: 'Naledi Archive',
     creatorHandle: 'naledi_archive',
-    creatorAvatar: 'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=240&auto=format&fit=crop&q=80',
+    creatorAvatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=240&auto=format&fit=crop&q=80',
     verified: true,
     duration: 'UPCOMING',
     isLive: false,
@@ -542,6 +543,500 @@ const STREAMER_SHOWS: StreamerShowItem[] = [
     viewers: 1420,
     tipsRaisedZAR: 1900,
     description: 'Set a reminder now — 40+ archive jackets, vintage tees, and deadstock kicks starting at R10.',
+  },
+  {
+    id: 'streamer-cook-class',
+    title: 'Modern SA Street Food & Artisan Baking Live Kitchen',
+    eyebrow: 'Home & Lifestyle · Food & Cooking',
+    formats: ['Live Now', 'Classes', 'Home & Lifestyle'],
+    primaryCategory: 'home_lifestyle',
+    subTags: ['Food & Cooking', 'DIY'],
+    streamFormat: 'CLASS',
+    creatorName: 'Chef Lindiwe Dlamini',
+    creatorHandle: 'chef_lindiwe',
+    creatorAvatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=240&auto=format&fit=crop&q=80',
+    verified: true,
+    duration: '00:45:32',
+    isLive: true,
+    imageUrl: 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?w=700&auto=format&fit=crop&q=80',
+    viewers: 2890,
+    tipsRaisedZAR: 5200,
+    description: 'Live interactive kitchen class with downloadable recipe packs, spice starter kits, and real-time plating Q&A.',
+  },
+  {
+    id: 'streamer-biz-class',
+    title: 'Scaling Your SA Side-Hustle & Live Commerce Playbook',
+    eyebrow: 'Education · Business & Entrepreneurship',
+    formats: ['Live Now', 'Classes', 'Education'],
+    primaryCategory: 'education',
+    subTags: ['Business & Entrepreneurship', 'Finance & Trading'],
+    streamFormat: 'CLASS',
+    creatorName: 'Sipho Nkosi',
+    creatorHandle: 'sipho_ventures',
+    creatorAvatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=240&auto=format&fit=crop&q=80',
+    verified: true,
+    duration: 'CLASS · 55m',
+    isLive: true,
+    imageUrl: 'https://images.unsplash.com/photo-1552664730-d307ca884978?w=700&auto=format&fit=crop&q=80',
+    viewers: 2310,
+    tipsRaisedZAR: 6150,
+    description: 'Live founder masterclass covering supplier sourcing, pricing margins in ZAR, and turning streams into repeat buyers.',
+  },
+  // Additional Education shows (to guarantee full 1+4 bento grid)
+  {
+    id: 'streamer-edu-finance',
+    title: 'JSE ETFs, Tax-Free Savings & Personal Finance Workshop',
+    eyebrow: 'Education · Finance & Trading',
+    formats: ['Live Now', 'Classes', 'Education'],
+    primaryCategory: 'education',
+    subTags: ['Finance & Trading', 'Business & Entrepreneurship'],
+    streamFormat: 'CLASS',
+    creatorName: 'Nomvelo Khumalo',
+    creatorHandle: 'nomvelo_wealth',
+    creatorAvatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=240&auto=format&fit=crop&q=80',
+    verified: true,
+    duration: 'CLASS · 50m',
+    isLive: true,
+    imageUrl: 'https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=700&auto=format&fit=crop&q=80',
+    viewers: 2780,
+    tipsRaisedZAR: 5400,
+    description: 'Practical South African wealth-building workshop covering TFSA portfolios, budgeting templates, and live Q&A.',
+  },
+  {
+    id: 'streamer-edu-design',
+    title: 'Brand Identity, Figma UI & Creative Portfolio Bootcamp',
+    eyebrow: 'Education · Arts, Design & Creative Skills',
+    formats: ['Live Now', 'Classes', 'Education', 'Upcoming'],
+    primaryCategory: 'education',
+    subTags: ['Arts, Design & Creative Skills', 'Career Prep & Interviews'],
+    streamFormat: 'CLASS',
+    creatorName: 'Kea Visuals',
+    creatorHandle: 'kea_designlab',
+    creatorAvatar: 'https://images.unsplash.com/photo-1567532939604-b6b5b0db2604?w=240&auto=format&fit=crop&q=80',
+    verified: true,
+    duration: 'CLASS · 45m',
+    isLive: true,
+    isUpcoming: true,
+    startsInLabel: 'Starts in 01h 30m',
+    imageUrl: 'https://images.unsplash.com/photo-1561070791-2526d30994b5?w=700&auto=format&fit=crop&q=80',
+    viewers: 1940,
+    tipsRaisedZAR: 4120,
+    description: 'Live UI/brand design critique session with downloadable starter kits and freelance client pitch decks.',
+  },
+  // Additional Fashion & Beauty shows
+  {
+    id: 'streamer-fashion-skincare',
+    title: 'Glass-Skin Routine & Hyperpigmentation Consult Live',
+    eyebrow: 'Fashion & Beauty · Skincare',
+    formats: ['Live Now', 'Classes', 'Fashion & Beauty'],
+    primaryCategory: 'fashion_beauty',
+    subTags: ['Skincare', 'Hair & Wigs'],
+    streamFormat: 'CLASS',
+    creatorName: 'Dr. Lerato Glow',
+    creatorHandle: 'lerato_derm',
+    creatorAvatar: 'https://images.unsplash.com/photo-1589156280159-27698a70f29e?w=240&auto=format&fit=crop&q=80',
+    verified: true,
+    duration: 'CLASS · 42m',
+    isLive: true,
+    imageUrl: 'https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?w=700&auto=format&fit=crop&q=80',
+    viewers: 3450,
+    tipsRaisedZAR: 6800,
+    description: 'Interactive melanin-rich skincare consult class with shoppable SPF, niacinamide, and barrier-repair bundles.',
+  },
+  {
+    id: 'streamer-fashion-vintage',
+    title: 'Braamfontein Archive Jackets & Rare Denim Auction',
+    eyebrow: 'Fashion & Beauty · Streetwear · Thrift Drops',
+    formats: ['Live Now', 'Fashion & Beauty'],
+    primaryCategory: 'fashion_beauty',
+    subTags: ['Streetwear', 'Thrift Drops'],
+    streamFormat: 'AUCTION',
+    creatorName: 'Tshepo Vintage',
+    creatorHandle: 'tshepo_archive',
+    creatorAvatar: 'https://images.unsplash.com/photo-1531384441138-2736e62e0919?w=240&auto=format&fit=crop&q=80',
+    verified: true,
+    duration: '54:10',
+    isLive: true,
+    imageUrl: 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=700&auto=format&fit=crop&q=80',
+    viewers: 2910,
+    tipsRaisedZAR: 4300,
+    description: 'Curated 90s leather jackets, selvedge denim, and deadstock streetwear auctioned live with rapid 60s timers.',
+  },
+  {
+    id: 'streamer-fashion-luxdrop',
+    title: 'Cape Town Designer Bags, Shades & Silk Drop Night',
+    eyebrow: 'Fashion & Beauty · Streetwear · Luxury',
+    formats: ['Live Now', 'Upcoming', 'Fashion & Beauty'],
+    primaryCategory: 'fashion_beauty',
+    subTags: ['Streetwear', 'Sneakers'],
+    streamFormat: 'DROP',
+    creatorName: 'Zuri Luxe CPT',
+    creatorHandle: 'zuriluxe_cpt',
+    creatorAvatar: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=240&auto=format&fit=crop&q=80',
+    verified: true,
+    duration: '36:20',
+    isLive: true,
+    isUpcoming: true,
+    startsInLabel: 'Starts in 03h 10m',
+    imageUrl: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?w=700&auto=format&fit=crop&q=80',
+    viewers: 2630,
+    tipsRaisedZAR: 5100,
+    description: 'Authenticated designer totes, acetate eyewear, and boutique runway pieces dropping live in ZAR.',
+  },
+  // Additional Tech & Gaming shows
+  {
+    id: 'streamer-tech-caraudio',
+    title: '12-Inch Sub Enclosure & DSP Car Audio Tuning Clinic',
+    eyebrow: 'Tech & Gaming · Car Audio · Diagnostics',
+    formats: ['Live Now', 'Classes', 'Tech & Gaming'],
+    primaryCategory: 'tech_gaming',
+    subTags: ['Car Audio', 'Diagnostics'],
+    streamFormat: 'CLASS',
+    creatorName: 'Jabu SoundLab',
+    creatorHandle: 'jabu_caraudio',
+    creatorAvatar: 'https://images.unsplash.com/photo-1504257432389-52343af06ae3?w=240&auto=format&fit=crop&q=80',
+    verified: true,
+    duration: 'CLASS · 48m',
+    isLive: true,
+    imageUrl: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=700&auto=format&fit=crop&q=80',
+    viewers: 2180,
+    tipsRaisedZAR: 3750,
+    description: 'Live car audio amplifier wiring, acoustic deadening, and DSP tuning class with pro-grade install kits.',
+  },
+  {
+    id: 'streamer-tech-esports',
+    title: 'Joburg Late-Night EA FC & Warzone Squad Tournament',
+    eyebrow: 'Tech & Gaming · Gaming Streams',
+    formats: ['Live Now', 'Tech & Gaming'],
+    primaryCategory: 'tech_gaming',
+    subTags: ['Gaming Streams'],
+    streamFormat: 'LIVE',
+    creatorName: 'Neo Arcade ZA',
+    creatorHandle: 'neoarcade_za',
+    creatorAvatar: 'https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=240&auto=format&fit=crop&q=80',
+    verified: true,
+    duration: '1:28:40',
+    isLive: true,
+    imageUrl: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=700&auto=format&fit=crop&q=80',
+    viewers: 5120,
+    tipsRaisedZAR: 8400,
+    description: 'High-stakes SA esports matchups live with viewer challenges, pro controller giveaways, and live chat banter.',
+  },
+  {
+    id: 'streamer-tech-keyboards',
+    title: 'Custom Mechanical Keyboards, GPUs & Apple Vault Drop',
+    eyebrow: 'Tech & Gaming · Gadgets · Coding/Tech Demos',
+    formats: ['Live Now', 'Upcoming', 'Tech & Gaming'],
+    primaryCategory: 'tech_gaming',
+    subTags: ['Gadgets', 'Coding/Tech Demos'],
+    streamFormat: 'DROP',
+    creatorName: 'Riaan Builds',
+    creatorHandle: 'riaan_rigs',
+    creatorAvatar: 'https://images.unsplash.com/photo-1519345182560-3f2917c472ef?w=240&auto=format&fit=crop&q=80',
+    verified: true,
+    duration: '41:15',
+    isLive: true,
+    isUpcoming: true,
+    startsInLabel: 'Starts in 04h 00m',
+    imageUrl: 'https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=700&auto=format&fit=crop&q=80',
+    viewers: 1870,
+    tipsRaisedZAR: 2950,
+    description: 'Acoustic switch sound tests, verified pre-owned MacBooks, and custom desk-setup bundles dropping live.',
+  },
+  // Additional Sports & Fitness shows
+  {
+    id: 'streamer-sport-boxing',
+    title: 'Soweto Boxing Conditioning & Heavy-Bag Footwork Class',
+    eyebrow: 'Sports & Fitness · Bootcamps · Coaching',
+    formats: ['Live Now', 'Classes', 'Sports & Fitness'],
+    primaryCategory: 'sports_fitness',
+    subTags: ['Bootcamps', 'Coaching'],
+    streamFormat: 'CLASS',
+    creatorName: 'Coach Mandla',
+    creatorHandle: 'mandla_boxing',
+    creatorAvatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=240&auto=format&fit=crop&q=80',
+    verified: true,
+    duration: 'CLASS · 45m',
+    isLive: true,
+    imageUrl: 'https://images.unsplash.com/photo-1549719386-74dfcbf7dbed?w=700&auto=format&fit=crop&q=80',
+    viewers: 2340,
+    tipsRaisedZAR: 4600,
+    description: 'High-output shadowboxing & conditioning bootcamp with hand wraps, gloves, and 1-on-1 coaching passes.',
+  },
+  {
+    id: 'streamer-sport-running',
+    title: 'Comrades & Two Oceans Endurance Strength Coaching',
+    eyebrow: 'Sports & Fitness · Coaching · Training / Workouts',
+    formats: ['Live Now', 'Classes', 'Sports & Fitness'],
+    primaryCategory: 'sports_fitness',
+    subTags: ['Coaching', 'Training / Workouts'],
+    streamFormat: 'CLASS',
+    creatorName: 'Tumi Runs SA',
+    creatorHandle: 'tumiruns_sa',
+    creatorAvatar: 'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=240&auto=format&fit=crop&q=80',
+    verified: true,
+    duration: 'CLASS · 40m',
+    isLive: true,
+    imageUrl: 'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=700&auto=format&fit=crop&q=80',
+    viewers: 1760,
+    tipsRaisedZAR: 3300,
+    description: 'Runner-specific knee durability, pacing splits, and nutrition strategy live with hydration pack drops.',
+  },
+  {
+    id: 'streamer-sport-derby',
+    title: 'Alexandra 5-a-Side Street Football Night League Live',
+    eyebrow: 'Sports & Fitness · Live Matches · Local Leagues',
+    formats: ['Live Now', 'Sports & Fitness'],
+    primaryCategory: 'sports_fitness',
+    subTags: ['Live Matches', 'Local Leagues'],
+    streamFormat: 'LIVE',
+    creatorName: 'Kasi Pitch TV',
+    creatorHandle: 'kasipitch_tv',
+    creatorAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=240&auto=format&fit=crop&q=80',
+    verified: true,
+    duration: '1:05:12',
+    isLive: true,
+    imageUrl: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=700&auto=format&fit=crop&q=80',
+    viewers: 4480,
+    tipsRaisedZAR: 7100,
+    description: 'Live touchline broadcast from Alex with real-time commentary, player-of-the-match tips, and jersey drops.',
+  },
+  {
+    id: 'streamer-sport-gear',
+    title: 'Pro Running Shoes, Supplements & Gym Apparel Flash Drop',
+    eyebrow: 'Sports & Fitness · Training Gear',
+    formats: ['Live Now', 'Upcoming', 'Sports & Fitness'],
+    primaryCategory: 'sports_fitness',
+    subTags: ['Training / Workouts', 'Bootcamps'],
+    streamFormat: 'DROP',
+    creatorName: 'Pulse Athletics ZA',
+    creatorHandle: 'pulse_athletics',
+    creatorAvatar: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=240&auto=format&fit=crop&q=80',
+    verified: true,
+    duration: '33:50',
+    isLive: true,
+    isUpcoming: true,
+    startsInLabel: 'Starts in 01h 45m',
+    imageUrl: 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=700&auto=format&fit=crop&q=80',
+    viewers: 1620,
+    tipsRaisedZAR: 2800,
+    description: 'Carbon-plate trainers, creatine stacks, and compression kits tested live on camera at warehouse pricing.',
+  },
+  // Additional Home & Lifestyle shows
+  {
+    id: 'streamer-home-braai',
+    title: 'Heritage Fire & Wood-Smoked Brisket Braai Masterclass',
+    eyebrow: 'Home & Lifestyle · Food & Cooking',
+    formats: ['Live Now', 'Classes', 'Home & Lifestyle'],
+    primaryCategory: 'home_lifestyle',
+    subTags: ['Food & Cooking'],
+    streamFormat: 'CLASS',
+    creatorName: 'Braai Boss Pieter',
+    creatorHandle: 'braaiboss_za',
+    creatorAvatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=240&auto=format&fit=crop&q=80',
+    verified: true,
+    duration: 'CLASS · 55m',
+    isLive: true,
+    imageUrl: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=700&auto=format&fit=crop&q=80',
+    viewers: 3290,
+    tipsRaisedZAR: 6350,
+    description: 'Live hardwood fire control, spice rub ratios, and cast-iron potjie workshop with rub starter packs.',
+  },
+  {
+    id: 'streamer-home-ceramics',
+    title: 'Soy Candle Pouring & Minimalist Home Ceramics DIY',
+    eyebrow: 'Home & Lifestyle · DIY · Crafts',
+    formats: ['Live Now', 'Classes', 'Home & Lifestyle'],
+    primaryCategory: 'home_lifestyle',
+    subTags: ['DIY', 'Crafts'],
+    streamFormat: 'CLASS',
+    creatorName: 'Karabo Studio',
+    creatorHandle: 'karabo_home',
+    creatorAvatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=240&auto=format&fit=crop&q=80',
+    verified: true,
+    duration: 'CLASS · 45m',
+    isLive: true,
+    imageUrl: 'https://images.unsplash.com/photo-1603006905003-be475563bc59?w=700&auto=format&fit=crop&q=80',
+    viewers: 1850,
+    tipsRaisedZAR: 3400,
+    description: 'Hands-on botanical candle & ceramic vessel class — grab a complete studio DIY kit shipped via PUDO.',
+  },
+  {
+    id: 'streamer-home-spaza',
+    title: 'Artisan Coffee Roasts, Honey & Pantry Essentials Drop',
+    eyebrow: 'Home & Lifestyle · Spaza/Essentials',
+    formats: ['Live Now', 'Home & Lifestyle'],
+    primaryCategory: 'home_lifestyle',
+    subTags: ['Spaza/Essentials'],
+    streamFormat: 'DROP',
+    creatorName: 'Mzanzi Pantry Co.',
+    creatorHandle: 'mzanzipantry',
+    creatorAvatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=240&auto=format&fit=crop&q=80',
+    verified: true,
+    duration: '29:45',
+    isLive: true,
+    imageUrl: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=700&auto=format&fit=crop&q=80',
+    viewers: 1540,
+    tipsRaisedZAR: 2600,
+    description: 'Small-batch KZN coffee beans, raw fynbos honey, and gourmet pantry bundles dropping fresh from the roastery.',
+  },
+  // Additional Music & Faith shows
+  {
+    id: 'streamer-music-prod',
+    title: 'Amapiano Log-Drum & Private School Piano FL Studio Class',
+    eyebrow: 'Music & Faith · Music Production',
+    formats: ['Live Now', 'Classes', 'Music & Faith'],
+    primaryCategory: 'music_faith',
+    subTags: ['Music Production'],
+    streamFormat: 'CLASS',
+    creatorName: 'Mdu Beats Studio',
+    creatorHandle: 'mdubeats_sa',
+    creatorAvatar: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=240&auto=format&fit=crop&q=80',
+    verified: true,
+    duration: 'CLASS · 60m',
+    isLive: true,
+    imageUrl: 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?w=700&auto=format&fit=crop&q=80',
+    viewers: 4120,
+    tipsRaisedZAR: 8750,
+    description: 'Step-by-step bassline sound design, chord progressions, and mix-bus masterclass with downloadable sample packs.',
+  },
+  {
+    id: 'streamer-music-choir',
+    title: 'Gospel Choir Harmonies & Live Vocal Technique Session',
+    eyebrow: 'Music & Faith · Vocal/Choir Practice',
+    formats: ['Live Now', 'Classes', 'Music & Faith'],
+    primaryCategory: 'music_faith',
+    subTags: ['Vocal/Choir Practice'],
+    streamFormat: 'CLASS',
+    creatorName: 'Nokuthula Voices',
+    creatorHandle: 'nokuthula_choir',
+    creatorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=240&auto=format&fit=crop&q=80',
+    verified: true,
+    duration: 'CLASS · 45m',
+    isLive: true,
+    imageUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=700&auto=format&fit=crop&q=80',
+    viewers: 2860,
+    tipsRaisedZAR: 5900,
+    description: 'Interactive breath-control warmups, 4-part soprano/alto/tenor harmonies, and live vocal coaching.',
+  },
+  {
+    id: 'streamer-music-faith',
+    title: 'Midweek Word, Purpose & Interactive Bible Study Live',
+    eyebrow: 'Music & Faith · Bible Study / Teachings',
+    formats: ['Live Now', 'Classes', 'Music & Faith'],
+    primaryCategory: 'music_faith',
+    subTags: ['Bible Study / Teachings'],
+    streamFormat: 'CLASS',
+    creatorName: 'Pastor Sizwe Live',
+    creatorHandle: 'pastorsizwe_za',
+    creatorAvatar: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=240&auto=format&fit=crop&q=80',
+    verified: true,
+    duration: 'CLASS · 50m',
+    isLive: true,
+    imageUrl: 'https://images.unsplash.com/photo-1504052434569-70ad5836ab65?w=700&auto=format&fit=crop&q=80',
+    viewers: 3670,
+    tipsRaisedZAR: 7300,
+    description: 'Interactive scripture study, downloadable devotionals, and live community prayer & Q&A.',
+  },
+  {
+    id: 'streamer-music-afrohouse',
+    title: 'Camps Bay Sunset Afro-House Vinyl & Acoustic Live Set',
+    eyebrow: 'Music & Faith · Concerts · DJ Sets',
+    formats: ['Live Now', 'Upcoming', 'Music & Faith'],
+    primaryCategory: 'music_faith',
+    subTags: ['DJ Sets', 'Concerts'],
+    streamFormat: 'LIVE',
+    creatorName: 'Sasha Soul CPT',
+    creatorHandle: 'sashasoul_cpt',
+    creatorAvatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=240&auto=format&fit=crop&q=80',
+    verified: true,
+    duration: '1:08:22',
+    isLive: true,
+    isUpcoming: true,
+    startsInLabel: 'Starts in 02h 45m',
+    imageUrl: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=700&auto=format&fit=crop&q=80',
+    viewers: 5940,
+    tipsRaisedZAR: 11200,
+    description: 'Golden-hour Afro-House and soulful percussion streamed live from the Atlantic Seaboard.',
+  },
+  // Additional Events & Nightlife shows (strictly LIVE / DROP / AUCTION — no CLASS per taxonomy)
+  {
+    id: 'streamer-events-braam',
+    title: 'Braamfontein First Thursdays Pop-Up Street Market Live',
+    eyebrow: 'Events & Nightlife · Pop-Ups · Markets',
+    formats: ['Live Now', 'Events & Nightlife'],
+    primaryCategory: 'events_nightlife',
+    subTags: ['Pop-Ups', 'Markets'],
+    streamFormat: 'LIVE',
+    creatorName: 'Braam Collective',
+    creatorHandle: 'braam_collective',
+    creatorAvatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=240&auto=format&fit=crop&q=80',
+    verified: true,
+    duration: '58:14',
+    isLive: true,
+    imageUrl: 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=700&auto=format&fit=crop&q=80',
+    viewers: 4210,
+    tipsRaisedZAR: 6850,
+    description: 'Walking live through Joburg’s hottest First Thursdays stalls — shop limited pop-up merch directly from the stream.',
+  },
+  {
+    id: 'streamer-events-comedy',
+    title: 'Melville Rooftop Stand-Up Comedy & Crowd Work Live',
+    eyebrow: 'Events & Nightlife · Comedy',
+    formats: ['Live Now', 'Events & Nightlife'],
+    primaryCategory: 'events_nightlife',
+    subTags: ['Comedy'],
+    streamFormat: 'LIVE',
+    creatorName: 'Kagiso Laughs',
+    creatorHandle: 'kagisolaughs_sa',
+    creatorAvatar: 'https://images.unsplash.com/photo-1504257432389-52343af06ae3?w=240&auto=format&fit=crop&q=80',
+    verified: true,
+    duration: '46:30',
+    isLive: true,
+    imageUrl: 'https://images.unsplash.com/photo-1527224857830-43a7acc85260?w=700&auto=format&fit=crop&q=80',
+    viewers: 3890,
+    tipsRaisedZAR: 5700,
+    description: 'Uncut South African stand-up showcase live from Melville with VIP show ticket drops and chat shoutouts.',
+  },
+  {
+    id: 'streamer-events-festival',
+    title: 'Durban Summer Festival Backstage & VIP Wristband Drop',
+    eyebrow: 'Events & Nightlife · Festivals · Launch Parties',
+    formats: ['Live Now', 'Upcoming', 'Events & Nightlife'],
+    primaryCategory: 'events_nightlife',
+    subTags: ['Festivals', 'Launch Parties'],
+    streamFormat: 'DROP',
+    creatorName: 'Durban Wave Live',
+    creatorHandle: 'durbanwave_live',
+    creatorAvatar: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=240&auto=format&fit=crop&q=80',
+    verified: true,
+    duration: '1:02:05',
+    isLive: true,
+    isUpcoming: true,
+    startsInLabel: 'Starts in 05h 00m',
+    imageUrl: 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=700&auto=format&fit=crop&q=80',
+    viewers: 6150,
+    tipsRaisedZAR: 10400,
+    description: 'Backstage artist interviews, main-stage soundchecks, and limited VIP access passes dropping live.',
+  },
+  {
+    id: 'streamer-events-launch',
+    title: 'Sandton Secret Sneaker & Capsule Launch Party Auction',
+    eyebrow: 'Events & Nightlife · Launch Parties · Pop-Ups',
+    formats: ['Live Now', 'Events & Nightlife'],
+    primaryCategory: 'events_nightlife',
+    subTags: ['Launch Parties', 'Pop-Ups'],
+    streamFormat: 'AUCTION',
+    creatorName: 'JHB Night Vault',
+    creatorHandle: 'jhb_nightvault',
+    creatorAvatar: 'https://images.unsplash.com/photo-1531384441138-2736e62e0919?w=240&auto=format&fit=crop&q=80',
+    verified: true,
+    duration: '39:18',
+    isLive: true,
+    imageUrl: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=700&auto=format&fit=crop&q=80',
+    viewers: 3420,
+    tipsRaisedZAR: 6100,
+    description: 'Exclusive capsule launch afterparty streaming live from Sandton with numbered 1-of-1 collab auctions.',
   },
 ];
 
@@ -922,9 +1417,12 @@ export default function WebStreamingShell({
   const [inspectedQueueItem, setInspectedQueueItem] = useState<QueuePreviewItem | null>(null);
   const [tickNow, setTickNow] = useState(0);
 
-  // Streamers Tab State (New Live Show Format Pills + Fullscreen Video + Login-Gated ZAR Tipping)
+  // Streamers Tab State (Sidebar Categories + Hero Carousel + Bento + Fullscreen Video + Login-Gated ZAR Tipping)
   const [streamerSubTab, setStreamerSubTab] = useState<StreamerFilterTab>('Live Now');
   const [streamerSearch, setStreamerSearch] = useState('');
+  const [streamerHeroIndex, setStreamerHeroIndex] = useState(0);
+  const [showAllRecommendedShows, setShowAllRecommendedShows] = useState(false);
+  const streamerStoriesRef = useRef<HTMLDivElement | null>(null);
   const [isStreamSetupModalOpen, setIsStreamSetupModalOpen] = useState(false);
   const [setupStreamTitle, setSetupStreamTitle] = useState('');
   const [setupPrimaryCategory, setSetupPrimaryCategory] = useState<PrimaryCategoryId>('education');
@@ -2087,42 +2585,123 @@ export default function WebStreamingShell({
             )}
           </nav>
 
-          {/* MIDDLE SIDEBAR EDGE-PEEKING MASCOTS (Alternating Left -> Right -> Left Edge Peek) */}
-          <div
-            className={`relative flex-1 min-h-[180px] overflow-hidden pointer-events-none select-none my-1 ${
-              isNavCollapsed ? '-mx-2 w-[calc(100%+16px)]' : '-mx-3 w-[calc(100%+24px)]'
-            }`}
-            aria-hidden="true"
-          >
-            {isNavCollapsed ? (
-              <>
-                <div className="absolute top-[8%] -left-[18px] rotate-[16deg] opacity-95">
-                  <BlakaMascot name="bubble" color="#8941FF" eyeColor="#FFFFFF" size={50} />
+          {/* MIDDLE SIDEBAR: Streamers "Favorite streamers" + "Top categories" (Image 4) OR Edge-Peeking Mascots */}
+          {isHomeShell && activeTab === 'streamers' && !isNavCollapsed ? (
+            <div
+              className="flex-1 min-h-0 overflow-y-auto mt-4 pt-4 border-t border-white/[0.07] pr-0.5 space-y-5"
+              style={{ scrollbarWidth: 'none' }}
+            >
+              {/* Favorite streamers (5 circular avatars row matching reference #4) */}
+              <div className="space-y-2.5 px-1">
+                <p className="text-[11px] font-semibold text-[#E4E4E4]/50 tracking-wide">
+                  Favorite streamers
+                </p>
+                <div className="flex items-center justify-between gap-1">
+                  {STREAMER_SHOWS.slice(0, 5).map((show, idx) => {
+                    const ringColors = ['#8941FF', '#CCFF00', '#FF6915', '#FFFFFF', '#8941FF'];
+                    return (
+                      <button
+                        key={show.id}
+                        type="button"
+                        onClick={() => {
+                          setIsStreamerFullscreen(false);
+                          setActiveStreamerShow(show);
+                        }}
+                        title={`${show.creatorName} — ${show.title}`}
+                        className="relative w-7 h-7 rounded-full p-[1.5px] shrink-0 transition-transform hover:scale-110 cursor-pointer"
+                        style={{ backgroundColor: ringColors[idx % ringColors.length] }}
+                      >
+                        <img
+                          src={show.creatorAvatar}
+                          alt={show.creatorName}
+                          className="w-full h-full rounded-full object-cover border border-[#000000]"
+                        />
+                        {show.isLive && (
+                          <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#FF6915] border border-[#000000]" />
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
-                <div className="absolute top-[40%] -right-[20px] -rotate-[18deg] opacity-95">
-                  <BlakaMascot name="egg" color="#CCFF00" eyeColor="#000000" size={54} />
+              </div>
+
+              {/* Top categories (clean vertical list moved from Streamers top bar) */}
+              <div className="space-y-1 px-1">
+                <p className="text-[11px] font-semibold text-[#E4E4E4]/50 tracking-wide pb-1.5">
+                  Top categories
+                </p>
+                {STREAMER_FILTER_TABS.map((tab) => {
+                  const active = streamerSubTab === tab;
+                  return (
+                    <button
+                      key={tab}
+                      type="button"
+                      onClick={() => {
+                        setStreamerSubTab(tab);
+                        setStreamerHeroIndex(0);
+                      }}
+                      className={`w-full flex items-center justify-between text-left px-2 py-1.5 rounded-lg text-[13px] transition-all cursor-pointer ${
+                        active
+                          ? 'text-[#CCFF00] font-black bg-[#8941FF]/20 border-l-2 border-[#CCFF00]'
+                          : 'text-white/85 hover:text-[#CCFF00] hover:bg-white/[0.04] font-semibold'
+                      }`}
+                    >
+                      <span className="truncate">{tab}</span>
+                      {active && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#CCFF00] shrink-0" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Subtle bottom brand mascot accent */}
+              <div className="relative h-14 overflow-hidden pointer-events-none select-none -mx-3" aria-hidden="true">
+                <div className="absolute -bottom-3 -right-4 -rotate-12 opacity-85">
+                  <BlakaMascot name="egg" color="#CCFF00" eyeColor="#000000" size={56} />
                 </div>
-                <div className="absolute bottom-[6%] -left-[18px] rotate-[14deg] opacity-95">
-                  <BlakaMascot name="ghost" color="#FF6915" eyeColor="#000000" size={48} />
+                <div className="absolute -bottom-3 -left-3 rotate-12 opacity-80">
+                  <BlakaMascot name="bubble" color="#8941FF" eyeColor="#FFFFFF" size={48} />
                 </div>
-              </>
-            ) : (
-              <>
-                {/* 1. Upper-left edge peeking mascot (below Shop) */}
-                <div className="absolute top-[4%] -left-[34px] rotate-[16deg] opacity-95 animate-blaka-float-a">
-                  <BlakaMascot name="bubble" color="#8941FF" eyeColor="#FFFFFF" size={116} />
-                </div>
-                {/* 2. Middle-right edge peeking mascot */}
-                <div className="absolute top-[36%] -right-[36px] -rotate-[18deg] opacity-95 animate-blaka-float-b">
-                  <BlakaMascot name="egg" color="#CCFF00" eyeColor="#000000" size={124} />
-                </div>
-                {/* 3. Lower-left edge peeking mascot (above Account) */}
-                <div className="absolute bottom-[3%] -left-[34px] rotate-[14deg] opacity-95 animate-blaka-float-c">
-                  <BlakaMascot name="ghost" color="#FF6915" eyeColor="#000000" size={110} />
-                </div>
-              </>
-            )}
-          </div>
+              </div>
+            </div>
+          ) : (
+            <div
+              className={`relative flex-1 min-h-[180px] overflow-hidden pointer-events-none select-none my-1 ${
+                isNavCollapsed ? '-mx-2 w-[calc(100%+16px)]' : '-mx-3 w-[calc(100%+24px)]'
+              }`}
+              aria-hidden="true"
+            >
+              {isNavCollapsed ? (
+                <>
+                  <div className="absolute top-[8%] -left-[18px] rotate-[16deg] opacity-95">
+                    <BlakaMascot name="bubble" color="#8941FF" eyeColor="#FFFFFF" size={50} />
+                  </div>
+                  <div className="absolute top-[40%] -right-[20px] -rotate-[18deg] opacity-95">
+                    <BlakaMascot name="egg" color="#CCFF00" eyeColor="#000000" size={54} />
+                  </div>
+                  <div className="absolute bottom-[6%] -left-[18px] rotate-[14deg] opacity-95">
+                    <BlakaMascot name="ghost" color="#FF6915" eyeColor="#000000" size={48} />
+                  </div>
+                </>
+              ) : (
+                <>
+                  {/* 1. Upper-left edge peeking mascot (below Shop) */}
+                  <div className="absolute top-[4%] -left-[34px] rotate-[16deg] opacity-95 animate-blaka-float-a">
+                    <BlakaMascot name="bubble" color="#8941FF" eyeColor="#FFFFFF" size={116} />
+                  </div>
+                  {/* 2. Middle-right edge peeking mascot */}
+                  <div className="absolute top-[36%] -right-[36px] -rotate-[18deg] opacity-95 animate-blaka-float-b">
+                    <BlakaMascot name="egg" color="#CCFF00" eyeColor="#000000" size={124} />
+                  </div>
+                  {/* 3. Lower-left edge peeking mascot (above Account) */}
+                  <div className="absolute bottom-[3%] -left-[34px] rotate-[14deg] opacity-95 animate-blaka-float-c">
+                    <BlakaMascot name="ghost" color="#FF6915" eyeColor="#000000" size={110} />
+                  </div>
+                </>
+              )}
+            </div>
+          )}
 
           {/* BOTTOM UTILITY RAIL: Account Modal + Settings Modal */}
           <div className={`space-y-1 pt-3 border-t border-white/[0.07] ${isNavCollapsed ? 'w-full flex flex-col items-center' : 'w-full'}`}>
@@ -2817,15 +3396,84 @@ export default function WebStreamingShell({
           )}
 
           {/* ============================================================= */}
-          {/* TAB 2: STREAMERS (LIVE DISCOVERY PILLS + ZAR TIPPING)         */}
+          {/* TAB 2: STREAMERS (HERO CAROUSEL + STORIES + BENTO + 4-COL)    */}
           {/* ============================================================= */}
-          {isHomeShell && activeTab === 'streamers' && (
-            <div className="h-full w-full overflow-y-auto bg-[#000000] px-4 sm:px-8 pt-5 pb-24 md:pb-12">
-              <div className="max-w-6xl mx-auto space-y-6">
-                {/* Streamers Live-Discovery Pill Bar + Inline Search (Host Show hidden for Buyers!) */}
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/[0.1] pb-0">
+          {isHomeShell && activeTab === 'streamers' && (() => {
+            const carouselPool = filteredStreamerShows.length > 0 ? filteredStreamerShows : STREAMER_SHOWS;
+            const safeHeroIdx = ((streamerHeroIndex % carouselPool.length) + carouselPool.length) % carouselPool.length;
+            const heroShow = carouselPool[safeHeroIdx];
+            const prevHeroShow = carouselPool[(safeHeroIdx - 1 + carouselPool.length) % carouselPool.length];
+            const nextHeroShow = carouselPool[(safeHeroIdx + 1) % carouselPool.length];
+
+            // Bento Section (Explore Live Courses & Shows): strictly matching shows for active category
+            const bentoLead = filteredStreamerShows[0];
+            const bentoGrid4 = filteredStreamerShows.slice(1, 5);
+
+            // Bottom 4-Col Row (Choose The Best One For You) — prioritize category matches, pad to full 4-col row
+            const usedIds = new Set([bentoLead?.id, ...bentoGrid4.map((s) => s.id)].filter(Boolean));
+            const remainingMatching = filteredStreamerShows.filter((s) => !usedIds.has(s.id));
+            const fallbackRecommendations = STREAMER_SHOWS.filter(
+              (s) => !usedIds.has(s.id) && !remainingMatching.some((r) => r.id === s.id)
+            );
+            const recPool = [...remainingMatching, ...fallbackRecommendations];
+            const recommendedList = showAllRecommendedShows ? recPool : recPool.slice(0, 4);
+
+            const ringGradients = [
+              'from-[#8941FF] via-[#FF6915] to-[#CCFF00]',
+              'from-[#CCFF00] via-[#8941FF] to-[#FF6915]',
+              'from-[#FF6915] via-[#CCFF00] to-[#8941FF]',
+            ];
+
+            return (
+              <div className="h-full w-full overflow-y-auto bg-[#000000] px-4 sm:px-6 lg:px-7 pt-4 pb-24 md:pb-14">
+                <div className="w-full space-y-8">
+                  {/* Mobile-only Category Pill Fallback (< md where desktop sidebar is hidden) + Inline Search / Host */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#121216] border border-white/10 text-xs font-extrabold text-white shrink-0">
+                        <span className="w-2 h-2 rounded-full bg-[#CCFF00] animate-pulse" />
+                        <span>{streamerSubTab}</span>
+                      </span>
+                      {streamerSubTab !== 'Live Now' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setStreamerSubTab('Live Now');
+                            setStreamerHeroIndex(0);
+                          }}
+                          className="text-[11px] font-bold text-[#E4E4E4]/60 hover:text-[#CCFF00] cursor-pointer"
+                        >
+                          Reset
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <div className="relative flex-1 sm:w-56">
+                        <Search className="w-3.5 h-3.5 text-white/50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="text"
+                          value={streamerSearch}
+                          onChange={(e) => setStreamerSearch(e.target.value)}
+                          placeholder="Search shows, classes & hosts"
+                          className="w-full h-9 pl-8 pr-3 rounded-full bg-[#121216] border border-white/10 focus:border-[#CCFF00] text-xs text-white placeholder:text-white/40 outline-none transition-colors"
+                        />
+                      </div>
+                      {canHostShow && (
+                        <button
+                          type="button"
+                          onClick={() => setIsStreamSetupModalOpen(true)}
+                          className="min-h-[36px] py-1.5 px-4 rounded-full bg-[#CCFF00] hover:bg-white text-[#000000] text-xs font-black whitespace-nowrap cursor-pointer transition-colors"
+                        >
+                          + Host Show
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Mobile-only horizontal category selector (desktop categories live in the left sidebar) */}
                   <div
-                    className="flex items-center gap-5 overflow-x-auto"
+                    className="flex md:hidden items-center gap-2 overflow-x-auto pb-1 -mt-4"
                     style={{ scrollbarWidth: 'none' }}
                   >
                     {STREAMER_FILTER_TABS.map((tab) => {
@@ -2834,192 +3482,602 @@ export default function WebStreamingShell({
                         <button
                           key={tab}
                           type="button"
-                          onClick={() => setStreamerSubTab(tab)}
-                          className={`relative pb-3 font-sans text-xs font-extrabold tracking-tight whitespace-nowrap transition-colors cursor-pointer ${
-                            active ? 'text-[#FFFFFF]' : 'text-[#E4E4E4]/55 hover:text-[#FFFFFF]'
+                          onClick={() => {
+                            setStreamerSubTab(tab);
+                            setStreamerHeroIndex(0);
+                          }}
+                          className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-[#CCFF00] text-[#000000]'
+                              : 'bg-[#141418] text-white/75 border border-white/10'
                           }`}
                         >
                           {tab}
-                          {active && (
-                            <span className="absolute bottom-0 inset-x-0 h-[2.5px] bg-[#CCFF00] rounded-full" />
-                          )}
                         </button>
                       );
                     })}
                   </div>
 
-                  <div className="flex items-center gap-2.5 pb-2.5 lg:pb-2 shrink-0">
-                    <div className="relative flex-1 sm:w-52">
-                      <Search className="w-3.5 h-3.5 text-white/50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      <input
-                        type="text"
-                        value={streamerSearch}
-                        onChange={(e) => setStreamerSearch(e.target.value)}
-                        placeholder="Search shows & podcasts"
-                        className="w-full h-8 pl-8 pr-3 rounded-md bg-[#18181B] border border-white/10 focus:border-[#CCFF00] text-xs text-white placeholder:text-white/40 outline-none transition-colors"
-                      />
-                    </div>
-                    {/* Buyers CANNOT host a show — only verified sellers & admins see Host Show */}
-                    {canHostShow && (
-                      <button
-                        type="button"
-                        onClick={() => setIsStreamSetupModalOpen(true)}
-                        className="min-h-[32px] py-1.5 px-3 rounded-md bg-[#CCFF00] hover:bg-[#D9FF40] text-[#0A0A0A] text-[11px] font-black whitespace-nowrap cursor-pointer"
-                      >
-                        Host Show
-                      </button>
-                    )}
-                  </div>
-                </div>
+                  {/* ======================================================= */}
+                  {/* 1. FEATURED 3-CARD PEEK HERO CAROUSEL (Reference #2)    */}
+                  {/* ======================================================= */}
+                  {heroShow && (
+                    <section aria-label="Featured live streams" className="relative w-full">
+                      <div className="relative flex items-center justify-center gap-4 overflow-hidden">
+                        {/* Left Peek Card (Desktop) */}
+                        {carouselPool.length > 1 && prevHeroShow && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setStreamerHeroIndex(
+                                (safeHeroIdx - 1 + carouselPool.length) % carouselPool.length
+                              )
+                            }
+                            aria-label={`Previous stream: ${prevHeroShow.title}`}
+                            className="hidden lg:block relative w-[12%] h-[320px] xl:h-[360px] rounded-2xl overflow-hidden shrink-0 opacity-45 hover:opacity-75 transition-all cursor-pointer border border-white/10"
+                          >
+                            <img
+                              src={prevHeroShow.imageUrl}
+                              alt={prevHeroShow.title}
+                              className="w-full h-full object-cover"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/40 to-black/20" />
+                          </button>
+                        )}
 
-                {/* 4-Column Tall Vertical Portrait Show Grid */}
-                {filteredStreamerShows.length === 0 ? (
-                  <div className="rounded-2xl bg-[#0E0E11] border border-white/10 p-10 text-center space-y-3">
-                    <Radio className="w-8 h-8 text-[#CCFF00] mx-auto" />
-                    <p className="text-sm font-bold text-white">
-                      No shows currently match &ldquo;{streamerSubTab}&rdquo;
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setStreamerSubTab('Live Now');
-                        setStreamerSearch('');
-                      }}
-                      className="px-4 py-2 rounded-full bg-[#CCFF00] text-[#0A0A0A] text-xs font-black cursor-pointer"
-                    >
-                      Show Live Now
-                    </button>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4">
-                    {filteredStreamerShows.map((show) => {
-                      const totalTips = streamerTipTotals[show.id] ?? show.tipsRaisedZAR;
-                      const isSaved = Boolean(watchLaterIds[show.id]);
-                      const isReminded = Boolean(reminderIds[show.id]);
-                      return (
-                        <article
-                          key={show.id}
+                        {/* Center Featured Live Hero Card */}
+                        <div
                           onClick={() => {
                             setIsStreamerFullscreen(false);
-                            setActiveStreamerShow(show);
+                            setActiveStreamerShow(heroShow);
                           }}
                           role="button"
                           tabIndex={0}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter') {
                               setIsStreamerFullscreen(false);
-                              setActiveStreamerShow(show);
+                              setActiveStreamerShow(heroShow);
                             }
                           }}
-                          className="relative aspect-[2/3] rounded-xl overflow-hidden bg-[#121215] border border-white/[0.08] hover:border-[#CCFF00]/55 group cursor-pointer shadow-2xl transition-all"
+                          className="relative flex-1 min-w-0 h-[290px] sm:h-[350px] xl:h-[390px] rounded-3xl overflow-hidden bg-[#121216] border border-white/12 group cursor-pointer shadow-[0_24px_70px_rgba(0,0,0,0.65)]"
                         >
                           <img
-                            src={show.imageUrl}
-                            alt={show.title}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                            src={heroShow.imageUrl}
+                            alt={heroShow.title}
+                            className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-700"
                           />
-                          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/55 via-transparent to-black/95" />
+                          {/* Cinematic Left-to-Right Scrim */}
+                          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#000000]/92 via-[#000000]/55 to-[#000000]/15" />
+                          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#000000]/80 via-transparent to-transparent" />
 
-                          {/* Top Row: Format Tag (DROP | AUCTION | LIVE | CLASS) + Duration */}
-                          <div className="absolute top-3 inset-x-3 flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                          {/* Left Content Stack (Exact Reference #2 Hierarchy) */}
+                          <div className="absolute inset-y-0 left-0 w-full sm:w-[72%] lg:w-[62%] p-6 sm:p-8 lg:p-10 flex flex-col justify-between">
+                            {/* Top Badge: Orange Live Pill (or Upcoming / Format) */}
+                            <div className="flex items-center gap-2">
                               <span
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9.5px] font-black tracking-wider uppercase shadow"
+                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-black tracking-wide shadow-lg"
                                 style={{
-                                  backgroundColor: STREAM_FORMAT_META[show.streamFormat].badgeBg,
-                                  color: STREAM_FORMAT_META[show.streamFormat].badgeText,
+                                  backgroundColor: heroShow.isLive ? '#FF6915' : '#525252',
+                                  color: '#FFFFFF',
                                 }}
                               >
-                                {show.isLive && (
-                                  <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
-                                )}
-                                {show.streamFormat}
+                                <Radio className="w-3.5 h-3.5" />
+                                <span>{heroShow.isLive ? 'Live' : 'Upcoming'}</span>
                               </span>
-                              {!show.isLive && (
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/70 border border-white/20 text-[#E4E4E4] text-[9px] font-black uppercase">
-                                  SOON
+                              <span
+                                className="px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider"
+                                style={{
+                                  backgroundColor: STREAM_FORMAT_META[heroShow.streamFormat].badgeBg,
+                                  color: STREAM_FORMAT_META[heroShow.streamFormat].badgeText,
+                                }}
+                              >
+                                {heroShow.streamFormat}
+                              </span>
+                            </div>
+
+                            {/* Center: Streamer Avatar + Title + Viewers + Sub-tags */}
+                            <div className="space-y-3.5 my-auto">
+                              <div className="flex items-center gap-3.5">
+                                <img
+                                  src={heroShow.creatorAvatar}
+                                  alt={heroShow.creatorName}
+                                  className="w-12 h-12 rounded-full object-cover ring-2 ring-[#CCFF00]/70 shrink-0 shadow-lg"
+                                />
+                                <div className="min-w-0">
+                                  <h2 className="text-lg sm:text-2xl lg:text-[26px] font-black text-white tracking-tight leading-tight line-clamp-2 drop-shadow">
+                                    {heroShow.creatorName}
+                                  </h2>
+                                  <p className="text-xs sm:text-sm font-semibold text-[#E4E4E4]/85 mt-0.5 truncate">
+                                    {getPrimaryCategoryById(heroShow.primaryCategory)?.label || heroShow.eyebrow}{' '}
+                                    | {formatCompactCount(heroShow.viewers)} Watching
+                                  </p>
+                                </div>
+                              </div>
+
+                              <p className="text-xs sm:text-sm text-[#E4E4E4]/80 line-clamp-1 max-w-lg">
+                                {heroShow.title}
+                              </p>
+
+                              {/* Translucent Sub-Tag Pills (Reference #2) */}
+                              <div className="flex flex-wrap items-center gap-2">
+                                {heroShow.subTags.map((tag) => (
+                                  <span
+                                    key={tag}
+                                    className="px-3.5 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/15 text-[11px] font-bold text-white/95"
+                                  >
+                                    {tag}
+                                  </span>
+                                ))}
+                                <span className="px-3.5 py-1 rounded-full bg-white/12 backdrop-blur-md border border-white/10 text-[11px] font-bold text-[#CCFF00]">
+                                  {heroShow.duration}
                                 </span>
+                              </div>
+                            </div>
+
+                            {/* Bottom CTA: Vibrant "Watch >" Button */}
+                            <div className="flex items-center gap-3">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setIsStreamerFullscreen(false);
+                                  setActiveStreamerShow(heroShow);
+                                }}
+                                className="px-5 py-2.5 rounded-xl bg-[#8941FF] hover:bg-[#CCFF00] text-white hover:text-[#000000] text-sm font-black inline-flex items-center gap-1.5 shadow-xl transition-all active:scale-95 cursor-pointer"
+                              >
+                                <span>Watch</span>
+                                <ChevronRight className="w-4 h-4" />
+                              </button>
+
+                              {/* Carousel Dot Indicators */}
+                              {carouselPool.length > 1 && (
+                                <div className="hidden sm:flex items-center gap-1.5 ml-2">
+                                  {carouselPool.slice(0, 6).map((cItem, cIdx) => (
+                                    <button
+                                      key={cItem.id}
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setStreamerHeroIndex(cIdx);
+                                      }}
+                                      aria-label={`View featured show ${cIdx + 1}`}
+                                      className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                                        safeHeroIdx === cIdx
+                                          ? 'w-6 bg-[#CCFF00]'
+                                          : 'w-1.5 bg-white/30 hover:bg-white/60'
+                                      }`}
+                                    />
+                                  ))}
+                                </div>
                               )}
                             </div>
-                            <span className="text-[11px] font-bold text-white/95 drop-shadow tabular-nums shrink-0">
-                              {show.duration}
-                            </span>
                           </div>
+                        </div>
 
+                        {/* Right Peek Card (Desktop) */}
+                        {carouselPool.length > 1 && nextHeroShow && (
                           <button
                             type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleWatchLater(show);
-                            }}
-                            className={`absolute top-10 right-3 w-7 h-7 rounded-full backdrop-blur-md flex items-center justify-center transition-all cursor-pointer ${
-                              isSaved
-                                ? 'bg-[#CCFF00] text-[#0A0A0A]'
-                                : 'bg-black/55 text-white/80 opacity-0 group-hover:opacity-100 hover:text-[#CCFF00]'
-                            }`}
-                            title={isSaved ? 'Saved' : 'Watch Later'}
+                            onClick={() =>
+                              setStreamerHeroIndex((safeHeroIdx + 1) % carouselPool.length)
+                            }
+                            aria-label={`Next stream: ${nextHeroShow.title}`}
+                            className="hidden lg:block relative w-[12%] h-[320px] xl:h-[360px] rounded-2xl overflow-hidden shrink-0 opacity-45 hover:opacity-75 transition-all cursor-pointer border border-white/10"
                           >
-                            <Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-current' : ''}`} />
+                            <img
+                              src={nextHeroShow.imageUrl}
+                              alt={nextHeroShow.title}
+                              className="w-full h-full object-cover"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-l from-black/75 via-black/40 to-black/20" />
                           </button>
+                        )}
+                      </div>
 
-                          <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                            <span className="w-11 h-11 rounded-full bg-black/65 border border-[#CCFF00]/60 flex items-center justify-center text-[#CCFF00] shadow-xl">
-                              <Play className="w-5 h-5 fill-[#CCFF00] ml-0.5" />
-                            </span>
-                          </div>
+                      {/* Floating Circular Left & Right Carousel Navigation Arrows */}
+                      {carouselPool.length > 1 && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setStreamerHeroIndex(
+                                (safeHeroIdx - 1 + carouselPool.length) % carouselPool.length
+                              )
+                            }
+                            aria-label="Previous featured stream"
+                            className="absolute left-2 sm:left-3 lg:left-[6%] top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-[#000000]/85 hover:bg-[#CCFF00] text-white hover:text-[#000000] border border-white/20 shadow-2xl flex items-center justify-center transition-all cursor-pointer"
+                          >
+                            <ChevronLeft className="w-5 h-5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setStreamerHeroIndex((safeHeroIdx + 1) % carouselPool.length)
+                            }
+                            aria-label="Next featured stream"
+                            className="absolute right-2 sm:right-3 lg:right-[6%] top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-[#000000]/85 hover:bg-[#CCFF00] text-white hover:text-[#000000] border border-white/20 shadow-2xl flex items-center justify-center transition-all cursor-pointer"
+                          >
+                            <ChevronRight className="w-5 h-5" />
+                          </button>
+                        </>
+                      )}
+                    </section>
+                  )}
 
-                          <div className="absolute bottom-3 inset-x-3 space-y-2">
-                            <div className="space-y-0.5">
-                              <p className="text-[10px] font-semibold text-white/65">
-                                {show.eyebrow}
-                              </p>
-                              <h3 className="text-xs sm:text-[13px] font-extrabold text-white leading-snug line-clamp-2 drop-shadow">
-                                {show.title}
-                              </h3>
-                            </div>
-
-                            <div className="flex items-center justify-between gap-2 pt-0.5">
-                              <div className="flex items-center gap-1.5 min-w-0">
+                  {/* ======================================================= */}
+                  {/* 2. CIRCULAR STREAMER AVATARS STRIP (Reference #3 Top)   */}
+                  {/* ======================================================= */}
+                  <section aria-label="Live creators strip" className="relative">
+                    <div
+                      ref={streamerStoriesRef}
+                      className="flex items-start gap-4 sm:gap-5 overflow-x-auto pb-1 pr-10 scroll-smooth"
+                      style={{ scrollbarWidth: 'none' }}
+                    >
+                      {STREAMER_SHOWS.map((show, idx) => {
+                        const nameParts = show.creatorName.split(' ');
+                        const firstLine = nameParts[0] || show.creatorHandle;
+                        const secondLine = nameParts.slice(1).join(' ') || `@${show.creatorHandle}`;
+                        return (
+                          <button
+                            key={`avatar-strip-${show.id}`}
+                            type="button"
+                            onClick={() => {
+                              setIsStreamerFullscreen(false);
+                              setActiveStreamerShow(show);
+                            }}
+                            className="flex flex-col items-center gap-2 shrink-0 w-[68px] sm:w-[74px] group cursor-pointer"
+                          >
+                            <div
+                              className={`relative w-14 h-14 sm:w-[60px] sm:h-[60px] rounded-full p-[2.5px] bg-gradient-to-tr ${ringGradients[idx % ringGradients.length]} group-hover:scale-105 transition-transform shadow-lg`}
+                            >
+                              <div className="w-full h-full rounded-full p-[2px] bg-[#000000]">
                                 <img
                                   src={show.creatorAvatar}
                                   alt={show.creatorName}
-                                  className="w-5 h-5 rounded-full object-cover border border-white/40 shrink-0"
+                                  className="w-full h-full rounded-full object-cover"
                                 />
-                                <span className="text-[11px] font-bold text-white/90 truncate">
-                                  {show.creatorHandle}
+                              </div>
+                              {show.isLive && (
+                                <span className="absolute -bottom-0.5 right-0.5 w-3 h-3 rounded-full bg-[#CCFF00] border-2 border-[#000000]" />
+                              )}
+                            </div>
+                            <span className="text-[11px] font-semibold text-[#E4E4E4]/85 group-hover:text-[#CCFF00] leading-tight text-center transition-colors line-clamp-2">
+                              {firstLine}
+                              <br />
+                              <span className="text-[#E4E4E4]/60 group-hover:text-white/90">
+                                {secondLine}
+                              </span>
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        streamerStoriesRef.current?.scrollBy({ left: 320, behavior: 'smooth' });
+                      }}
+                      aria-label="Scroll streamers right"
+                      className="hidden sm:flex absolute right-0 top-4 w-8 h-8 rounded-full bg-[#1C1C22] hover:bg-[#CCFF00] text-white hover:text-[#000000] border border-white/15 items-center justify-center shadow-xl transition-colors cursor-pointer"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </section>
+
+                  {/* ======================================================= */}
+                  {/* 3. EXPLORE LIVE COURSES & SHOWS BENTO (Reference #3)    */}
+                  {/* ======================================================= */}
+                  {filteredStreamerShows.length === 0 ? (
+                    <div className="rounded-2xl bg-[#0E0E11] border border-white/10 p-10 text-center space-y-3">
+                      <Radio className="w-8 h-8 text-[#CCFF00] mx-auto" />
+                      <p className="text-sm font-bold text-white">
+                        No shows currently match &ldquo;{streamerSearch || streamerSubTab}&rdquo;
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStreamerSubTab('Live Now');
+                          setStreamerSearch('');
+                          setStreamerHeroIndex(0);
+                        }}
+                        className="px-4 py-2 rounded-full bg-[#CCFF00] text-[#000000] text-xs font-black cursor-pointer"
+                      >
+                        Show Live Now
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <section className="space-y-4">
+                        <div className="flex items-center justify-between gap-4">
+                          <h3 className="text-base sm:text-lg font-black text-white tracking-tight">
+                            {streamerSubTab === 'Live Now'
+                              ? 'Explore Live Courses & Shows'
+                              : `Explore ${streamerSubTab}`}
+                          </h3>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setStreamerSubTab(streamerSubTab === 'Classes' ? 'Live Now' : 'Classes');
+                              setStreamerHeroIndex(0);
+                            }}
+                            className="text-xs font-bold text-[#FF6915] hover:text-[#CCFF00] transition-colors cursor-pointer"
+                          >
+                            See More
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                          {/* Left Large Feature Card (col-span-6) */}
+                          {bentoLead && (
+                            <article
+                              onClick={() => {
+                                setIsStreamerFullscreen(false);
+                                setActiveStreamerShow(bentoLead);
+                              }}
+                              role="button"
+                              tabIndex={0}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  setIsStreamerFullscreen(false);
+                                  setActiveStreamerShow(bentoLead);
+                                }
+                              }}
+                              className={`${bentoGrid4.length === 0 ? 'lg:col-span-12' : 'lg:col-span-6'} relative min-h-[260px] sm:min-h-[330px] lg:h-[360px] rounded-2xl overflow-hidden bg-[#121216] border border-white/[0.08] hover:border-[#CCFF00]/60 group cursor-pointer shadow-2xl transition-all`}
+                            >
+                              <img
+                                src={bentoLead.imageUrl}
+                                alt={bentoLead.title}
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                              />
+                              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-black/25" />
+
+                              {/* Top-Right: White Live Broadcast Icon + Dark Frosted Duration Pill */}
+                              <div className="absolute top-3.5 right-3.5 flex items-center gap-2">
+                                <span className="w-8 h-7 rounded-md bg-white text-[#8941FF] flex items-center justify-center shadow-md">
+                                  <Radio className="w-4 h-4" />
                                 </span>
-                                {show.verified && (
-                                  <BadgeCheck className="w-3.5 h-3.5 text-[#CCFF00] shrink-0" />
-                                )}
+                                <span className="px-2.5 h-7 rounded-md bg-black/70 backdrop-blur-md border border-white/10 text-white text-xs font-bold inline-flex items-center gap-1.5 tabular-nums">
+                                  <Clock className="w-3.5 h-3.5 text-[#CCFF00]" />
+                                  <span>{bentoLead.duration}</span>
+                                </span>
                               </div>
 
-                              {show.isUpcoming && (
+                              {/* Bottom-Left: Avatar + Title + Creator | Bottom-Right: Viewer Pill */}
+                              <div className="absolute bottom-4 inset-x-4 flex items-end justify-between gap-3">
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <img
+                                    src={bentoLead.creatorAvatar}
+                                    alt={bentoLead.creatorName}
+                                    className="w-10 h-10 rounded-full object-cover ring-2 ring-white/40 shrink-0"
+                                  />
+                                  <div className="min-w-0">
+                                    <h4 className="text-sm sm:text-base font-black text-white leading-snug line-clamp-1 drop-shadow">
+                                      {bentoLead.title}
+                                    </h4>
+                                    <p className="text-xs font-medium text-[#E4E4E4]/75 truncate">
+                                      {bentoLead.creatorName}
+                                    </p>
+                                  </div>
+                                </div>
+
+                                <span className="px-2.5 py-1 rounded-md bg-black/65 backdrop-blur-md border border-white/10 text-xs font-bold text-white inline-flex items-center gap-1.5 shrink-0 tabular-nums">
+                                  <Eye className="w-3.5 h-3.5 text-[#CCFF00]" />
+                                  <span>{formatCompactCount(bentoLead.viewers)}</span>
+                                </span>
+                              </div>
+                            </article>
+                          )}
+
+                          {/* Right 2x2 Bento Grid (col-span-6) — auto-fills full height when 1-2 items match */}
+                          {bentoGrid4.length > 0 && (
+                            <div
+                              className={`lg:col-span-6 grid gap-4 ${
+                                bentoGrid4.length === 1
+                                  ? 'grid-cols-1'
+                                  : bentoGrid4.length === 2
+                                    ? 'grid-cols-1 sm:grid-cols-2 lg:grid-rows-1'
+                                    : 'grid-cols-1 sm:grid-cols-2'
+                              }`}
+                            >
+                              {bentoGrid4.map((show) => {
+                                const isSaved = Boolean(watchLaterIds[show.id]);
+                                const cardHeightClass =
+                                  bentoGrid4.length <= 2
+                                    ? 'h-[200px] lg:h-[360px]'
+                                    : 'h-[172px]';
+                                return (
+                                  <article
+                                    key={`bento-${show.id}`}
+                                    onClick={() => {
+                                      setIsStreamerFullscreen(false);
+                                      setActiveStreamerShow(show);
+                                    }}
+                                    role="button"
+                                    tabIndex={0}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter') {
+                                        setIsStreamerFullscreen(false);
+                                        setActiveStreamerShow(show);
+                                      }
+                                    }}
+                                    className={`relative ${cardHeightClass} rounded-2xl overflow-hidden bg-[#121216] border border-white/[0.08] hover:border-[#CCFF00]/60 group cursor-pointer shadow-xl transition-all`}
+                                  >
+                                  <img
+                                    src={show.imageUrl}
+                                    alt={show.title}
+                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                                  />
+                                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-black/20" />
+
+                                  {/* Top-Right: Crisp White Broadcast Icon Badge + Bookmark on hover */}
+                                  <div className="absolute top-3 right-3 flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        toggleWatchLater(show);
+                                      }}
+                                      title={isSaved ? 'Saved' : 'Watch Later'}
+                                      className={`w-7 h-6 rounded-md flex items-center justify-center transition-all cursor-pointer ${
+                                        isSaved
+                                          ? 'bg-[#CCFF00] text-[#000000]'
+                                          : 'bg-black/60 text-white/80 opacity-0 group-hover:opacity-100 hover:text-[#CCFF00]'
+                                      }`}
+                                    >
+                                      <Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-current' : ''}`} />
+                                    </button>
+                                    <span className="w-7 h-6 rounded-md bg-white text-[#FF6915] flex items-center justify-center shadow">
+                                      <Radio className="w-3.5 h-3.5" />
+                                    </span>
+                                  </div>
+
+                                  {/* Bottom-Left: Avatar + 1-Line Title + Creator */}
+                                  <div className="absolute bottom-3 inset-x-3 flex items-center gap-2.5">
+                                    <img
+                                      src={show.creatorAvatar}
+                                      alt={show.creatorName}
+                                      className="w-8 h-8 rounded-full object-cover ring-1 ring-white/40 shrink-0"
+                                    />
+                                    <div className="min-w-0">
+                                      <h4 className="text-xs sm:text-[13px] font-extrabold text-white leading-tight truncate drop-shadow">
+                                        {show.title}
+                                      </h4>
+                                      <p className="text-[11px] font-medium text-[#E4E4E4]/75 truncate">
+                                        {show.creatorName}
+                                      </p>
+                                    </div>
+                                  </div>
+                                </article>
+                              );
+                            })}
+                          </div>
+                          )}
+                        </div>
+                      </section>
+
+                      {/* ======================================================= */}
+                      {/* 4. CHOOSE THE BEST ONE FOR YOU (4-Col Row, Ref #3 Bot)  */}
+                      {/* ======================================================= */}
+                      <section className="space-y-4 pt-3 border-t border-white/[0.08]">
+                        <div className="flex items-center justify-between gap-4">
+                          <h3 className="text-base sm:text-lg font-black text-white tracking-tight">
+                            Choose The Best One For You
+                          </h3>
+                          <button
+                            type="button"
+                            onClick={() => setShowAllRecommendedShows((v) => !v)}
+                            className="text-xs font-bold text-[#FF6915] hover:text-[#CCFF00] transition-colors cursor-pointer"
+                          >
+                            {showAllRecommendedShows ? 'Show Less' : 'See More'}
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                          {recommendedList.map((show) => {
+                            const isSaved = Boolean(watchLaterIds[show.id]);
+                            const isReminded = Boolean(reminderIds[show.id]);
+                            return (
+                              <article
+                                key={`rec-${show.id}`}
+                                onClick={() => {
+                                  setIsStreamerFullscreen(false);
+                                  setActiveStreamerShow(show);
+                                }}
+                                role="button"
+                                tabIndex={0}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    setIsStreamerFullscreen(false);
+                                    setActiveStreamerShow(show);
+                                  }
+                                }}
+                                className="relative aspect-[16/10] rounded-2xl overflow-hidden bg-[#121216] border border-white/[0.08] hover:border-[#CCFF00]/60 group cursor-pointer shadow-xl transition-all"
+                              >
+                                <img
+                                  src={show.imageUrl}
+                                  alt={show.title}
+                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                                />
+                                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/92 via-black/25 to-black/20" />
+
+                                {/* Top-Left Subtle Format Tag */}
+                                <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                                  <span
+                                    className="px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider shadow"
+                                    style={{
+                                      backgroundColor: STREAM_FORMAT_META[show.streamFormat].badgeBg,
+                                      color: STREAM_FORMAT_META[show.streamFormat].badgeText,
+                                    }}
+                                  >
+                                    {show.streamFormat}
+                                  </span>
+                                </div>
+
+                                {/* Top-Right Hover Save */}
                                 <button
                                   type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    toggleReminder(show.id, show.title);
+                                    toggleWatchLater(show);
                                   }}
-                                  className={`px-2 py-0.5 rounded-full text-[10px] font-black inline-flex items-center gap-1 shrink-0 cursor-pointer ${
-                                    isReminded
-                                      ? 'bg-[#CCFF00] text-[#0A0A0A]'
-                                      : 'bg-white/15 hover:bg-[#CCFF00] hover:text-[#0A0A0A] text-white'
+                                  title={isSaved ? 'Saved' : 'Watch Later'}
+                                  className={`absolute top-2.5 right-2.5 w-7 h-7 rounded-full backdrop-blur-md flex items-center justify-center transition-all cursor-pointer ${
+                                    isSaved
+                                      ? 'bg-[#CCFF00] text-[#000000]'
+                                      : 'bg-black/55 text-white/80 opacity-0 group-hover:opacity-100 hover:text-[#CCFF00]'
                                   }`}
                                 >
-                                  <Bell className="w-2.5 h-2.5" />
-                                  <span>{isReminded ? 'Set' : 'Notify'}</span>
+                                  <Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-current' : ''}`} />
                                 </button>
-                              )}
-                            </div>
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
-                )}
+
+                                {/* Bottom Row: Avatar + Title + Creator + Optional Notify */}
+                                <div className="absolute bottom-3 inset-x-3 flex items-center justify-between gap-2">
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <img
+                                      src={show.creatorAvatar}
+                                      alt={show.creatorName}
+                                      className="w-7 h-7 rounded-full object-cover ring-1 ring-white/40 shrink-0"
+                                    />
+                                    <div className="min-w-0">
+                                      <h4 className="text-xs font-extrabold text-white leading-tight truncate drop-shadow">
+                                        {show.title}
+                                      </h4>
+                                      <p className="text-[11px] font-medium text-[#E4E4E4]/75 truncate">
+                                        {show.creatorName}
+                                      </p>
+                                    </div>
+                                  </div>
+
+                                  {show.isUpcoming && (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        toggleReminder(show.id, show.title);
+                                      }}
+                                      className={`px-2 py-0.5 rounded-full text-[10px] font-black inline-flex items-center gap-1 shrink-0 cursor-pointer ${
+                                        isReminded
+                                          ? 'bg-[#CCFF00] text-[#000000]'
+                                          : 'bg-white/15 hover:bg-[#CCFF00] hover:text-[#000000] text-white'
+                                      }`}
+                                    >
+                                      <Bell className="w-2.5 h-2.5" />
+                                      <span>{isReminded ? 'Set' : 'Notify'}</span>
+                                    </button>
+                                  )}
+                                </div>
+                              </article>
+                            );
+                          })}
+                        </div>
+                      </section>
+                    </>
+                  )}
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* ============================================================= */}
           {/* TAB 3: SHOP (PRODUCT-DRIVEN PILLS + FLASH DROPS + LIVE ROOMS) */}
