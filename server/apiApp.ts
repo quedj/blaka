@@ -260,6 +260,7 @@ export function createApiApp(options?: { enableLocalUploads?: boolean }) {
   const authRateLimit = createRateLimiter('auth', 10, 15 * 60 * 1000);
   const aiRateLimit = createRateLimiter('ai', 20, 15 * 60 * 1000);
   const publicWriteRateLimit = createRateLimiter('public-write', 15, 15 * 60 * 1000);
+  const agoraTokenRateLimit = createRateLimiter('agora-token', 30, 15 * 60 * 1000);
 
   // Trust reverse proxy headers (Cloudflare / Render / Railway / Nginx) for HTTPS detection
   app.set('trust proxy', 1);
@@ -2332,7 +2333,7 @@ export function createApiApp(options?: { enableLocalUploads?: boolean }) {
   // =========================================================================
   // 13. AGORA RTC SHORT-LIVED TOKEN GENERATOR
   // =========================================================================
-  app.post('/api/agora/token', async (req, res) => {
+  app.post('/api/agora/token', agoraTokenRateLimit, async (req, res) => {
     try {
       const appId = String(process.env.AGORA_APP_ID || process.env.VITE_AGORA_APP_ID || '').trim();
       const appCertificate = String(process.env.AGORA_APP_CERTIFICATE || '').trim();
@@ -2359,6 +2360,19 @@ export function createApiApp(options?: { enableLocalUploads?: boolean }) {
             ok: false,
             error: 'Sign in as a verified seller to request a live broadcast token.',
           });
+        }
+        if (!auth.isAdmin && !auth.isServerAdminToken) {
+          const dbUser = await repo.getUserById(auth.userId);
+          const role = String(dbUser?.role || '').toLowerCase();
+          const canBroadcast = Boolean(
+            dbUser && (dbUser.is_seller || dbUser.is_seller_verified || role === 'seller' || role === 'admin')
+          );
+          if (!canBroadcast) {
+            return res.status(403).json({
+              ok: false,
+              error: 'Only approved sellers or admins can request a live broadcast token.',
+            });
+          }
         }
       }
 
