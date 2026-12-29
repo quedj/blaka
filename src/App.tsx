@@ -198,7 +198,11 @@ export default function App() {
   }, []);
 
   const [flashDropCreateSignal, setFlashDropCreateSignal] = useState(0);
-  const [webStreamingTab, setWebStreamingTab] = useState<WebStreamingTab>('feed');
+  const [webStreamingTab, setWebStreamingTab] = useState<WebStreamingTab>(() => {
+    const isMobile =
+      IS_ANDROID_NATIVE_APP || (typeof window !== 'undefined' && window.innerWidth < 768);
+    return isMobile ? 'feed' : 'streamers';
+  });
   const [focusedLiveStreamId, setFocusedLiveStreamId] = useState<string | null>(null);
 
   // Top-Level Role & View State with real Back-Navigation History Stack
@@ -1149,8 +1153,11 @@ export default function App() {
     } else if (needsBuyerOnboarding) {
       setCurrentView('buyer-onboarding');
     } else {
-      // After login on web, drop users straight into the TikTok-style Live Auctions & Flash Drops Feed
-      setWebStreamingTab('feed');
+      // Swipe Feed is mainly for mobile: mobile users go straight to Swipe Feed after login;
+      // desktop users land on the Live Now live shopping & streams stage.
+      const isMobileLogin =
+        IS_ANDROID_NATIVE_APP || (typeof window !== 'undefined' && window.innerWidth < 768);
+      setWebStreamingTab(isMobileLogin ? 'feed' : 'streamers');
       setCurrentView('home');
     }
 

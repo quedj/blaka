@@ -21,6 +21,9 @@ import {
   openStreamBidding,
   markStreamItemSold,
   fetchItemAnalytics,
+  fetchMyBlakaWallet,
+  BlakaWalletSummary,
+  PaystackRuntimeConfig,
 } from '../services/apiClient';
 import { liveSync } from '../services/liveSyncBus';
 import {
@@ -475,6 +478,8 @@ export default function SellerStudio({
 
   const [isWithdrawalModalOpen, setIsWithdrawalModalOpen] = useState(false);
   const [withdrawnTotalZAR, setWithdrawnTotalZAR] = useState(0);
+  const [blakaWallet, setBlakaWallet] = useState<BlakaWalletSummary | null>(null);
+  const [paystackConfig, setPaystackConfig] = useState<PaystackRuntimeConfig | null>(null);
   const [withdrawAmount, setWithdrawAmount] = useState('0');
   const [withdrawBank, setWithdrawBank] = useState(appBankName || '');
   const [withdrawAccount, setWithdrawAccount] = useState(appBankAccount || '');
@@ -514,8 +519,15 @@ export default function SellerStudio({
           currentUser?.followingCount || (MARKETING_SHOWCASE_ENABLED ? 14800 : 0)
         );
 
-        // 1. Load seller orders from Neon
-        const orderRows = await fetchOrders({ sellerHandle });
+        // 1. Load seller orders from Neon + Blaka Wallet (Direct Donations/Tickets + Escrow + Monday 00:00 AM Schedule)
+        const [orderRows, walletBundle] = await Promise.all([
+          fetchOrders({ sellerHandle }),
+          fetchMyBlakaWallet(sellerHandle),
+        ]);
+        if (!cancelled) {
+          if (walletBundle.wallet) setBlakaWallet(walletBundle.wallet);
+          if (walletBundle.paystack) setPaystackConfig(walletBundle.paystack);
+        }
         if (!cancelled && Array.isArray(orderRows)) {
           const mapped: SellerOrderRecord[] = orderRows.map((row: any) => {
             const rawStatus = String(row.status || '').toLowerCase();
@@ -650,7 +662,7 @@ export default function SellerStudio({
     };
   }, [currentUser?.id, sellerHandle, inventory.length, giveawayKeyword]);
 
-  // Derived real metrics (zero hardcoded mock values!)
+  // Derived real metrics: Direct Paystack Wallet (donations + paid streams + released items) + released order revenue
   const realReleasedRevenueZAR = useMemo(
     () =>
       orders
@@ -658,7 +670,13 @@ export default function SellerStudio({
         .reduce((acc, o) => acc + Number(o.amountZAR || 0), 0),
     [orders]
   );
-  const availablePayoutZAR = Math.max(0, realReleasedRevenueZAR - withdrawnTotalZAR);
+  const directWalletEarningsZAR = Number(blakaWallet?.directEarningsZAR || 0);
+  const availablePayoutZAR = Math.max(
+    0,
+    Math.max(realReleasedRevenueZAR, Number(blakaWallet?.releasedItemSalesZAR || 0)) +
+      directWalletEarningsZAR -
+      withdrawnTotalZAR
+  );
 
   const monthlyGmvZAR = useMemo(() => {
     const now = new Date();
@@ -1220,7 +1238,7 @@ export default function SellerStudio({
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-2">
                         <span className="w-2.5 h-2.5 rounded-full bg-[#CCFF00]" />
-                        <h3 className="text-sm font-black text-white">Escrow Payouts</h3>
+                        <h3 className="text-sm font-black text-white">Blaka Account &amp; Monday Payouts</h3>
                       </div>
                       <button
                         type="button"
@@ -1248,7 +1266,7 @@ export default function SellerStudio({
                           <span className="bg-black/25 rounded-2xs" />
                         </div>
                         <span className="px-2 py-0.5 rounded-full bg-black/45 text-[#CCFF00] text-[10px] font-black tracking-wider uppercase">
-                          BLAKA · ESCROW
+                          PAYSTACK · MONDAY 00:00
                         </span>
                       </div>
 
@@ -1295,7 +1313,25 @@ export default function SellerStudio({
                       </dd>
                     </div>
                     <div className="flex items-center justify-between gap-3">
-                      <dt className="text-white/55">Available Balance</dt>
+                      <dt className="text-white/55">Direct Wallet (Donations &amp; Tickets)</dt>
+                      <dd className="font-mono tabular-nums font-bold text-[#CCFF00]">
+                        R {directWalletEarningsZAR.toLocaleString()}
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <dt className="text-white/55">Escrow Pending (In-Stream Items)</dt>
+                      <dd className="font-mono tabular-nums font-bold text-white/80">
+                        R {Number(blakaWallet?.escrowPendingZAR || 0).toLocaleString()}
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <dt className="text-white/55">Auto Payout Schedule</dt>
+                      <dd className="font-bold text-[#CCFF00] text-right">
+                        {paystackConfig?.payoutSchedule?.nextPayoutDisplay || 'Every Monday · 00:00 AM SAST'}
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <dt className="text-white/55">Available Blaka Balance</dt>
                       <dd className="font-mono tabular-nums font-black text-[#CCFF00]">
                         R {availablePayoutZAR.toLocaleString()}
                       </dd>

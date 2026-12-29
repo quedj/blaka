@@ -40,6 +40,16 @@ import {
   sendContactNotificationEmail,
   escapeHtml,
 } from './brevoEmail';
+import {
+  BlakaPaymentType,
+  computeNextMondayMidnightSAST,
+  dispatchPaystackBankTransfer,
+  getPaystackConfigStatus,
+  initializePaystackCharge,
+  resolveSettlementMode,
+  verifyPaystackCharge,
+  verifyPaystackWebhookSignature,
+} from './paystack';
 
 const { RtcTokenBuilder, RtcRole } = agoraTokenPkg as any;
 
@@ -80,6 +90,23 @@ const checkoutSchema = z
     idempotencyKey: z.string().trim().min(8).max(128).optional(),
   })
   .passthrough();
+
+const paystackInitSchema = z.object({
+  paymentType: z.enum(['donation', 'stream_ticket', 'item_purchase']),
+  amountZAR: z.coerce.number().finite().min(5, 'Minimum ZAR amount is R 5.').max(2_000_000),
+  recipientHandle: z.string().trim().min(1, 'Recipient handle is required.').max(80),
+  recipientName: z.string().trim().max(120).optional(),
+  streamId: z.string().trim().max(120).optional(),
+  itemId: z.string().trim().max(120).optional(),
+  title: z.string().trim().max(200).optional(),
+  note: z.string().trim().max(300).optional(),
+  callbackUrl: z.string().trim().max(500).optional(),
+  idempotencyKey: z.string().trim().min(6).max(128).optional(),
+});
+
+const paystackVerifySchema = z.object({
+  reference: z.string().trim().min(4, 'Paystack reference required.').max(140),
+});
 
 function createServerGeminiClient(): GoogleGenAI | null {
   const apiKey = String(process.env.GEMINI_API_KEY || '').trim();
@@ -301,7 +328,9 @@ export function createApiApp(options?: { enableLocalUploads?: boolean }) {
 
     req.on('end', () => {
       if (aborted) return;
-      const raw = Buffer.concat(chunks).toString('utf8').trim();
+      const rawBuf = Buffer.concat(chunks);
+      (req as any).rawBody = rawBuf;
+      const raw = rawBuf.toString('utf8').trim();
       if (!raw) {
         req.body = {};
         return next();
@@ -364,7 +393,7 @@ export function createApiApp(options?: { enableLocalUploads?: boolean }) {
         res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,PUT,DELETE,OPTIONS');
         res.setHeader(
           'Access-Control-Allow-Headers',
-          'Content-Type, Authorization, X-Blaka-Admin-Token'
+          'Content-Type, Authorization, X-Blaka-Admin-Token, Idempotency-Key'
         );
       }
     }
@@ -416,6 +445,10 @@ export function createApiApp(options?: { enableLocalUploads?: boolean }) {
         brevoMode: brevo.mode,
         brevoSmtpHost: brevo.smtpHost,
         brevoSmtpPort: brevo.smtpPort,
+        payments: `paystack-${getPaystackConfigStatus().mode}`,
+        paystackConfigured: getPaystackConfigStatus().configured,
+        paystackMode: getPaystackConfigStatus().mode,
+        payoutSchedule: 'Every Monday 00:00 AM SAST (0 22 * * 0 UTC)',
         httpsActive: Boolean(req.secure || forwardedProto === 'https'),
         primaryAdminHandle: getPrimaryAdminHandle(),
       },
@@ -1316,9 +1349,349 @@ export function createApiApp(options?: { enableLocalUploads?: boolean }) {
         trackingNumber: trackingNumber !== undefined ? String(trackingNumber) : undefined,
       });
       if (!updated) return res.status(404).json({ ok: false, error: 'Order not found.' });
+
+      // When an in-stream item order's escrow is released upon delivery, credit the seller's Blaka Wallet
+      // so it joins their Monday 00:00 AM SAST payout batch!
+      if (String(updated.status || '').toUpperCase() === 'DELIVERED_RELEASED') {
+        const netSale = Number(updated.subtotal_zar ?? updated.total_zar ?? 0);
+        if (netSale > 0 && updated.seller_handle) {
+          await repo.creditBlakaWallet({
+            accountHandle: String(updated.seller_handle),
+            entryType: 'escrow_release_credit',
+            settlementMode: 'ESCROW_RELEASE',
+            amountZAR: netSale,
+            reference: `ESCROW-REL-${updated.order_number}`,
+            description: `Item Sale Escrow Released: ${updated.item_title || updated.order_number}`,
+            payerHandle: String(updated.buyer_handle || ''),
+            streamId: String(updated.stream_id || ''),
+          });
+        }
+      }
+
       return res.json({ ok: true, order: updated });
     } catch (err: any) {
       return res.status(500).json({ ok: false, error: safeServerError(err, 'Order update failed.') });
+    }
+  });
+
+  // =========================================================================
+  // 7B. PAYSTACK PAYMENTS (DIRECT WALLET FOR DONATIONS/TICKETS; ESCROW ONLY FOR ITEMS)
+  //     + WEEKLY MONDAY 00:00 AM SAST PAYOUTS
+  // =========================================================================
+  app.get('/api/paystack/config', (_req, res) => {
+    return res.json({ ok: true, ...getPaystackConfigStatus() });
+  });
+
+  app.post('/api/paystack/initialize', publicWriteRateLimit, async (req, res) => {
+    try {
+      const auth = await authenticateRequest(req);
+      if (!auth.ok) {
+        return res.status(auth.status).json({
+          ok: false,
+          error: 'Sign in required to make a Paystack payment.',
+        });
+      }
+      const parsed = paystackInitSchema.safeParse(req.body || {});
+      if (!parsed.success) {
+        return res.status(400).json({
+          ok: false,
+          error: 'Invalid Paystack payment request.',
+          details: parsed.error.flatten(),
+        });
+      }
+
+      const data = parsed.data;
+      const settlementMode = resolveSettlementMode(data.paymentType as BlakaPaymentType);
+      // Business rule: NO escrow on donations or joining paid streams — ONLY on item purchases!
+      const escrowFeeZAR =
+        settlementMode === 'ESCROW' ? Number((data.amountZAR * 0.05).toFixed(2)) : 0;
+      const chargeAmountZAR =
+        settlementMode === 'ESCROW'
+          ? Number((data.amountZAR + escrowFeeZAR).toFixed(2))
+          : Number(data.amountZAR.toFixed(2));
+      const netToRecipientZAR = Number(data.amountZAR.toFixed(2));
+
+      const prefix =
+        data.paymentType === 'donation'
+          ? 'BLK-DON'
+          : data.paymentType === 'stream_ticket'
+            ? 'BLK-TKT'
+            : 'BLK-ITM';
+      const reference = `${prefix}-${Date.now().toString(36).toUpperCase()}-${crypto
+        .randomBytes(3)
+        .toString('hex')
+        .toUpperCase()}`;
+
+      const payerEmail =
+        auth.email ||
+        `${(auth.handle || 'member').replace(/[^a-z0-9]/gi, '').toLowerCase() || 'member'}@blaka.co.za`;
+      const appBase = String(process.env.APP_URL || 'https://blaka.co.za').replace(/\/+$/, '');
+      const callbackUrl =
+        data.callbackUrl && /^https?:\/\//i.test(data.callbackUrl)
+          ? data.callbackUrl
+          : `${appBase}/?paystack_ref=${encodeURIComponent(reference)}`;
+
+      const initRes = await initializePaystackCharge({
+        email: payerEmail,
+        amountZAR: chargeAmountZAR,
+        reference,
+        callbackUrl,
+        metadata: {
+          paymentType: data.paymentType,
+          settlementMode,
+          payerHandle: auth.handle,
+          recipientHandle: normalizeHandle(data.recipientHandle),
+          streamId: data.streamId || '',
+          itemId: data.itemId || '',
+          title: data.title || '',
+          note: data.note || '',
+        },
+      });
+
+      if (!initRes.ok) {
+        return res.status(502).json({
+          ok: false,
+          error: initRes.error || 'Paystack initialization failed.',
+        });
+      }
+
+      const txRecord = await repo.savePaystackTransaction({
+        reference: initRes.reference,
+        paymentType: data.paymentType,
+        settlementMode,
+        payerId: auth.userId,
+        payerHandle: auth.handle,
+        payerEmail,
+        recipientHandle: data.recipientHandle,
+        streamId: data.streamId,
+        itemId: data.itemId,
+        amountZAR: chargeAmountZAR,
+        escrowFeeZAR,
+        netToRecipientZAR,
+        status: 'pending',
+        paystackMode: initRes.mode,
+        metadata: {
+          title: data.title || '',
+          note: data.note || '',
+          recipientName: data.recipientName || data.recipientHandle,
+        },
+      });
+
+      const schedule = computeNextMondayMidnightSAST();
+      return res.json({
+        ok: true,
+        mode: initRes.mode,
+        reference: initRes.reference,
+        authorizationUrl: initRes.authorizationUrl,
+        accessCode: initRes.accessCode,
+        paymentType: data.paymentType,
+        settlementMode,
+        amountZAR: chargeAmountZAR,
+        escrowFeeZAR,
+        netToRecipientZAR,
+        payoutSchedule: schedule.nextPayoutDisplay,
+        transaction: txRecord,
+      });
+    } catch (err: any) {
+      return res.status(500).json({
+        ok: false,
+        error: safeServerError(err, 'Unable to initialize Paystack payment.'),
+      });
+    }
+  });
+
+  const settleVerifiedPaystackTransaction = async (
+    reference: string,
+    channel?: string
+  ): Promise<{
+    ok: boolean;
+    transaction?: any;
+    walletCredit?: any;
+    error?: string;
+  }> => {
+    const existing = await repo.getPaystackTransactionByReference(reference);
+    if (!existing) {
+      return { ok: false, error: 'Paystack transaction reference not found.' };
+    }
+
+    const verified = await repo.markPaystackTransactionVerified(reference, {
+      status: 'success',
+      channel: channel || existing.channel || 'paystack',
+    });
+
+    const tx = verified || existing;
+    let walletCredit: any = null;
+
+    // DIRECT_WALLET (Donations & Paid Stream Tickets):
+    // Immediately credit the creator's Blaka Account wallet — NO ESCROW!
+    if (tx.settlement_mode === 'DIRECT_WALLET') {
+      const entryType =
+        tx.payment_type === 'stream_ticket' ? 'stream_ticket_credit' : 'donation_credit';
+      const meta = (tx.metadata_json || {}) as Record<string, any>;
+      const description =
+        tx.payment_type === 'stream_ticket'
+          ? `Paid Stream Entry: ${meta.title || tx.stream_id || 'Live Session'}`
+          : `Live Donation${meta.note ? ` — "${meta.note}"` : ''}`;
+
+      walletCredit = await repo.creditBlakaWallet({
+        accountHandle: String(tx.recipient_handle),
+        entryType,
+        settlementMode: 'DIRECT_WALLET',
+        amountZAR: Number(tx.net_to_recipient_zar ?? tx.amount_zar ?? 0),
+        reference: `WL-${tx.reference}`,
+        description,
+        payerHandle: String(tx.payer_handle || ''),
+        streamId: String(tx.stream_id || ''),
+      });
+    }
+
+    return { ok: true, transaction: tx, walletCredit };
+  };
+
+  app.post('/api/paystack/verify', async (req, res) => {
+    try {
+      const auth = await authenticateRequest(req);
+      if (!auth.ok) {
+        return res.status(auth.status).json({ ok: false, error: 'Sign in required to verify payment.' });
+      }
+      const parsed = paystackVerifySchema.safeParse(req.body || {});
+      if (!parsed.success) {
+        return res.status(400).json({ ok: false, error: 'Invalid Paystack reference.' });
+      }
+
+      const { reference } = parsed.data;
+      const existing = await repo.getPaystackTransactionByReference(reference);
+      if (!existing) {
+        return res.status(404).json({ ok: false, error: 'Transaction reference not found.' });
+      }
+      const caller = normalizeHandle(auth.handle);
+      if (
+        !auth.isAdmin &&
+        existing.payer_id &&
+        existing.payer_id !== auth.userId &&
+        normalizeHandle(existing.payer_handle || '') !== caller
+      ) {
+        return res.status(403).json({ ok: false, error: 'Forbidden: transaction belongs to another user.' });
+      }
+
+      const verifyRes = await verifyPaystackCharge(reference);
+      if (!verifyRes.ok || !verifyRes.verified) {
+        await repo.markPaystackTransactionVerified(reference, { status: 'failed' });
+        return res.status(402).json({
+          ok: false,
+          error: verifyRes.error || 'Paystack payment has not been completed yet.',
+        });
+      }
+
+      const settled = await settleVerifiedPaystackTransaction(reference, verifyRes.channel);
+      if (!settled.ok) {
+        return res.status(400).json({ ok: false, error: settled.error });
+      }
+
+      const schedule = computeNextMondayMidnightSAST();
+      return res.json({
+        ok: true,
+        mode: verifyRes.mode,
+        reference,
+        settlementMode: settled.transaction.settlement_mode,
+        paymentType: settled.transaction.payment_type,
+        amountZAR: Number(settled.transaction.amount_zar || 0),
+        netToRecipientZAR: Number(settled.transaction.net_to_recipient_zar || 0),
+        directToBlakaAccount: settled.transaction.settlement_mode === 'DIRECT_WALLET',
+        payoutSchedule: schedule.nextPayoutDisplay,
+        walletCredit: settled.walletCredit,
+        transaction: settled.transaction,
+      });
+    } catch (err: any) {
+      return res.status(500).json({
+        ok: false,
+        error: safeServerError(err, 'Failed to verify Paystack transaction.'),
+      });
+    }
+  });
+
+  // Paystack Server-to-Server Webhook (HMAC-SHA512 verified)
+  app.post('/api/paystack/webhook', async (req, res) => {
+    try {
+      const signature = String(req.headers['x-paystack-signature'] || '');
+      const rawBody: Buffer | string = (req as any).rawBody || JSON.stringify(req.body || {});
+      if (!verifyPaystackWebhookSignature(rawBody, signature)) {
+        return res.status(401).json({ ok: false, error: 'Invalid Paystack webhook signature.' });
+      }
+
+      const event = req.body || {};
+      if (event.event === 'charge.success' && event.data?.reference) {
+        await settleVerifiedPaystackTransaction(
+          String(event.data.reference),
+          String(event.data.channel || 'paystack_webhook')
+        );
+      }
+
+      return res.status(200).json({ ok: true, received: true });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: safeServerError(err, 'Webhook processing failed.') });
+    }
+  });
+
+  // User Blaka Account Wallet Summary (Direct Earnings + Released Item Sales + Pending Escrow + Monday Schedule)
+  app.get('/api/wallet/me', async (req, res) => {
+    try {
+      const auth = await authenticateRequest(req);
+      if (!auth.ok) {
+        return res.status(auth.status).json({ ok: false, error: auth.error });
+      }
+      const requestedHandle =
+        auth.isAdmin && req.query.handle ? String(req.query.handle) : auth.handle;
+      const summary = await repo.getUserWalletSummary(requestedHandle);
+      const paystack = getPaystackConfigStatus();
+      return res.json({
+        ok: true,
+        wallet: summary,
+        paystack,
+      });
+    } catch (err: any) {
+      return res.status(500).json({
+        ok: false,
+        error: safeServerError(err, 'Failed to load Blaka wallet.'),
+      });
+    }
+  });
+
+  // Admin: View Weekly Monday Payout Batches
+  app.get('/api/payouts/batches', async (req, res) => {
+    try {
+      const admin = await requireAdmin(req, res);
+      if (!admin) return;
+      const batches = await repo.listPayoutBatches(50);
+      return res.json({
+        ok: true,
+        batches,
+        payoutSchedule: getPaystackConfigStatus().payoutSchedule,
+      });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: safeServerError(err, 'Failed to list payout batches.') });
+    }
+  });
+
+  // Admin: Manually trigger the Monday 00:00 AM SAST Weekly Payout Batch
+  app.post('/api/payouts/process-weekly', async (req, res) => {
+    try {
+      const admin = await requireAdmin(req, res);
+      if (!admin) return;
+      const result = await repo.processWeeklyMondayPayouts(
+        'admin_manual',
+        dispatchPaystackBankTransfer
+      );
+      return res.json({
+        ok: true,
+        ...result,
+        payoutSchedule: getPaystackConfigStatus().payoutSchedule,
+      });
+    } catch (err: any) {
+      return res.status(500).json({
+        ok: false,
+        error: safeServerError(err, 'Weekly payout batch failed.'),
+      });
     }
   });
 

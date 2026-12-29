@@ -8,6 +8,9 @@
     { "pattern": "blaka.co.za", "custom_domain": true },
     { "pattern": "www.blaka.co.za", "custom_domain": true }
   ],
+  "triggers": {
+    "crons": ["0 22 * * 0"]
+  },
   "alias": {
     "body-parser": "./server/workerShims/noopBodyParser.ts"
   },

@@ -219,6 +219,9 @@ export interface LocalStoreState {
   help_faqs: Record<string, any>;
   press_articles: Record<string, any>;
   contact_messages: Record<string, any>;
+  paystack_transactions: Record<string, any>;
+  wallet_ledger: Record<string, any>;
+  payout_batches: Record<string, any>;
 }
 
 const DATA_DIR = path.resolve(process.cwd(), '.blaka-data');
@@ -241,6 +244,9 @@ function createEmptyStore(): LocalStoreState {
     help_faqs: {},
     press_articles: {},
     contact_messages: {},
+    paystack_transactions: {},
+    wallet_ledger: {},
+    payout_batches: {},
   };
 }
 

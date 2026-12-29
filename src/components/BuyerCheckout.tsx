@@ -1,6 +1,10 @@
 ﻿import React, { useState, useEffect, useMemo } from 'react';
 import { executePaystackEscrowZAR } from '../services/mockBackend';
-import { completeEscrowCheckout } from '../services/apiClient';
+import {
+  completeEscrowCheckout,
+  initializePaystackPayment,
+  verifyPaystackPayment,
+} from '../services/apiClient';
 import { ShieldCheck, Lock, CreditCard, Building2, QrCode, CheckCircle2, ChevronRight, X, Clock } from 'lucide-react';
 
 interface WonItemState {
@@ -153,11 +157,44 @@ export default function BuyerCheckout({
     setIsPaystackOpen(true);
   };
 
-  const handleAuthorizePaystack = () => {
+  const handleAuthorizePaystack = async () => {
     if (isProcessingPayment) return;
     setIsProcessingPayment(true);
-    setTimeout(async () => {
+    try {
+      // 1. Initialize authoritative Paystack ZAR Escrow charge (item_purchase ONLY uses Escrow)
+      const psInit = await initializePaystackPayment({
+        paymentType: 'item_purchase',
+        amountZAR: subtotal + shippingCost,
+        recipientHandle: resolvedSellerHandle,
+        recipientName: activeItem.sellerName,
+        streamId: activeItem.streamId,
+        itemId: activeItem.itemId,
+        title: activeItem.title,
+        idempotencyKey,
+      });
+
+      if (!psInit.ok || !psInit.reference) {
+        setIsProcessingPayment(false);
+        setIsPaystackOpen(false);
+        showToast(psInit.error || 'Paystack initialization failed.', 'error');
+        return;
+      }
+
+      // If live/test Paystack secret key is configured, open real Paystack ZAR checkout window
+      if (psInit.mode !== 'sandbox' && psInit.authorizationUrl) {
+        window.open(psInit.authorizationUrl, '_blank', 'noopener,noreferrer');
+      }
+
+      const psVerify = await verifyPaystackPayment(psInit.reference);
+      if (!psVerify.ok) {
+        setIsProcessingPayment(false);
+        setIsPaystackOpen(false);
+        showToast(psVerify.error || 'Paystack payment not yet verified.', 'warning');
+        return;
+      }
+
       const localRef = executePaystackEscrowZAR(activeItem.title, resolvedSellerHandle, totalZAR);
+      const authoritativeRef = psInit.reference || localRef.transactionId;
 
       const carrierLabel =
         shippingMethod === 'digital' || activeItem.isDigital
@@ -167,7 +204,7 @@ export default function BuyerCheckout({
           : 'The Courier Guy';
 
       const res = await completeEscrowCheckout({
-        orderNumber: localRef.transactionId,
+        orderNumber: authoritativeRef,
         idempotencyKey,
         itemId: activeItem.itemId,
         auctionId: activeItem.auctionId,
@@ -180,6 +217,8 @@ export default function BuyerCheckout({
         sellerHandle: resolvedSellerHandle,
         totalZAR,
         subtotalZAR: subtotal,
+        shippingZAR: shippingCost,
+        escrowFeeZAR: escrowProtectionFee,
         shippingAddressOrLocker:
           shippingMethod === 'digital' || activeItem.isDigital
             ? 'Digital Vault Fulfilment'
@@ -187,7 +226,7 @@ export default function BuyerCheckout({
             ? pudoLockerAddress
             : buyerAddress,
         carrier: carrierLabel,
-        paystackReference: localRef.transactionId,
+        paystackReference: authoritativeRef,
       });
 
       setIsProcessingPayment(false);
@@ -201,16 +240,24 @@ export default function BuyerCheckout({
       setIsPaystackOpen(false);
       setEscrowResult({
         ...localRef,
-        transactionId: res.orderNumber || localRef.transactionId,
+        transactionId: res.orderNumber || authoritativeRef,
         totalZAR: res.order?.total_zar ?? totalZAR,
+        paystackMode: psInit.mode,
       });
       if (res.digitalDownloadUrl) {
         setDigitalDownloadUrl(res.digitalDownloadUrl);
       }
       setPaymentStep('confirmed');
       playChime();
-      showToast('Payment held safely in Blaka Escrow!', 'verified_user');
-    }, 800);
+      showToast(
+        'Paystack Escrow confirmed! Seller receives payout Monday 00:00 AM after delivery.',
+        'verified_user'
+      );
+    } catch (err: any) {
+      setIsProcessingPayment(false);
+      setIsPaystackOpen(false);
+      showToast(err?.message || 'Paystack checkout error.', 'error');
+    }
   };
 
   const handleShareWinCard = () => {

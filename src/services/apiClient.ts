@@ -619,6 +619,151 @@ export async function completeEscrowCheckout(payload: Record<string, any>): Prom
   };
 }
 
+// =========================================================================
+// PAYSTACK ZAR PAYMENTS (DIRECT BLAKA ACCOUNT FOR DONATIONS & PAID STREAMS;
+// ESCROW STRICTLY FOR ITEM PURCHASES) & MONDAY 00:00 AM SAST PAYOUTS
+// =========================================================================
+export interface PaystackRuntimeConfig {
+  configured: boolean;
+  mode: 'live' | 'test' | 'sandbox';
+  currency: 'ZAR';
+  publicKey: string;
+  payoutSchedule: {
+    dayOfWeek: 'Monday';
+    timeSAST: string;
+    cronUTC: string;
+    nextPayoutISO: string;
+    nextPayoutDisplay: string;
+    countdownLabel: string;
+  };
+  paymentRules: {
+    donation: 'DIRECT_WALLET';
+    stream_ticket: 'DIRECT_WALLET';
+    item_purchase: 'ESCROW';
+  };
+}
+
+export interface BlakaWalletSummary {
+  accountHandle: string;
+  availableBalanceZAR: number;
+  directEarningsZAR: number;
+  directDonationsZAR: number;
+  directTicketsZAR: number;
+  releasedItemSalesZAR: number;
+  escrowPendingZAR: number;
+  paidOutTotalZAR: number;
+  recentEntries: any[];
+  payoutHistory: any[];
+}
+
+export async function fetchPaystackConfig(): Promise<PaystackRuntimeConfig | null> {
+  try {
+    const { ok, data } = await apiFetch('/api/paystack/config', { method: 'GET' });
+    return ok ? (data as PaystackRuntimeConfig) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function initializePaystackPayment(payload: {
+  paymentType: 'donation' | 'stream_ticket' | 'item_purchase';
+  amountZAR: number;
+  recipientHandle: string;
+  recipientName?: string;
+  streamId?: string;
+  itemId?: string;
+  title?: string;
+  note?: string;
+  callbackUrl?: string;
+  idempotencyKey?: string;
+}): Promise<{
+  ok: boolean;
+  mode?: 'live' | 'test' | 'sandbox';
+  reference?: string;
+  authorizationUrl?: string;
+  accessCode?: string;
+  settlementMode?: 'DIRECT_WALLET' | 'ESCROW';
+  amountZAR?: number;
+  escrowFeeZAR?: number;
+  netToRecipientZAR?: number;
+  payoutSchedule?: string;
+  error?: string;
+}> {
+  const headers: Record<string, string> = {};
+  if (payload.idempotencyKey) headers['Idempotency-Key'] = payload.idempotencyKey;
+  const { ok, data } = await apiFetch('/api/paystack/initialize', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(payload),
+  });
+  if (!ok) return { ok: false, error: data?.error || 'Could not initialize Paystack payment.' };
+  return { ok: true, ...data };
+}
+
+export async function verifyPaystackPayment(reference: string): Promise<{
+  ok: boolean;
+  mode?: 'live' | 'test' | 'sandbox';
+  reference?: string;
+  settlementMode?: 'DIRECT_WALLET' | 'ESCROW';
+  paymentType?: 'donation' | 'stream_ticket' | 'item_purchase';
+  amountZAR?: number;
+  netToRecipientZAR?: number;
+  directToBlakaAccount?: boolean;
+  payoutSchedule?: string;
+  walletCredit?: any;
+  error?: string;
+}> {
+  const { ok, data } = await apiFetch('/api/paystack/verify', {
+    method: 'POST',
+    body: JSON.stringify({ reference }),
+  });
+  if (!ok) return { ok: false, error: data?.error || 'Could not verify Paystack payment.' };
+  return { ok: true, ...data };
+}
+
+export async function fetchMyBlakaWallet(handle?: string): Promise<{
+  wallet: BlakaWalletSummary | null;
+  paystack: PaystackRuntimeConfig | null;
+}> {
+  try {
+    const qs = handle ? `?handle=${encodeURIComponent(handle)}` : '';
+    const { ok, data } = await apiFetch(`/api/wallet/me${qs}`, { method: 'GET' });
+    if (!ok) return { wallet: null, paystack: null };
+    return { wallet: data.wallet || null, paystack: data.paystack || null };
+  } catch {
+    return { wallet: null, paystack: null };
+  }
+}
+
+export async function fetchAdminPayoutBatches(): Promise<{
+  batches: any[];
+  payoutSchedule?: PaystackRuntimeConfig['payoutSchedule'];
+}> {
+  try {
+    const { ok, data } = await apiFetch('/api/payouts/batches', { method: 'GET' });
+    if (!ok) return { batches: [] };
+    return { batches: Array.isArray(data.batches) ? data.batches : [], payoutSchedule: data.payoutSchedule };
+  } catch {
+    return { batches: [] };
+  }
+}
+
+export async function triggerAdminWeeklyPayouts(): Promise<{
+  ok: boolean;
+  processedCount?: number;
+  totalPaidZAR?: number;
+  batches?: any[];
+  note?: string;
+  error?: string;
+}> {
+  const { ok, data } = await apiFetch('/api/payouts/process-weekly', {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+  if (!ok) return { ok: false, error: data?.error || 'Failed to process Monday payout batch.' };
+  return { ok: true, ...data };
+}
+
 export async function fetchOrders(filter?: {
   buyerHandle?: string;
   sellerHandle?: string;

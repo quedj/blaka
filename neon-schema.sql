@@ -303,3 +303,71 @@ CREATE TABLE IF NOT EXISTS contact_messages (
   status TEXT NOT NULL DEFAULT 'New',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- =========================================================================
+-- PAYSTACK PAYMENTS, DIRECT BLAKA ACCOUNT WALLET LEDGER & MONDAY 00:00 PAYOUTS
+-- Rules:
+--   - donation & stream_ticket -> DIRECT_WALLET (no escrow, instant credit to user's Blaka account)
+--   - item_purchase -> ESCROW (held until delivery confirmation, then released to wallet)
+--   - Weekly payouts processed automatically every Monday 00:00 AM SAST (Sunday 22:00 UTC)
+-- =========================================================================
+CREATE TABLE IF NOT EXISTS paystack_transactions (
+  id TEXT PRIMARY KEY,
+  reference TEXT UNIQUE NOT NULL,
+  payment_type TEXT NOT NULL,
+  settlement_mode TEXT NOT NULL,
+  payer_id TEXT DEFAULT '',
+  payer_handle TEXT DEFAULT '',
+  payer_email TEXT DEFAULT '',
+  recipient_handle TEXT NOT NULL,
+  stream_id TEXT DEFAULT '',
+  item_id TEXT DEFAULT '',
+  order_number TEXT DEFAULT '',
+  amount_zar NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  escrow_fee_zar NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  net_to_recipient_zar NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'pending',
+  paystack_mode TEXT NOT NULL DEFAULT 'sandbox',
+  channel TEXT DEFAULT '',
+  metadata_json JSONB DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  verified_at TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS idx_paystack_tx_recipient ON paystack_transactions (LOWER(recipient_handle), created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_paystack_tx_payer ON paystack_transactions (LOWER(payer_handle), created_at DESC);
+
+CREATE TABLE IF NOT EXISTS wallet_ledger (
+  id TEXT PRIMARY KEY,
+  account_handle TEXT NOT NULL,
+  entry_type TEXT NOT NULL,
+  settlement_mode TEXT NOT NULL DEFAULT 'DIRECT_WALLET',
+  amount_zar NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  reference TEXT UNIQUE NOT NULL,
+  description TEXT DEFAULT '',
+  payer_handle TEXT DEFAULT '',
+  stream_id TEXT DEFAULT '',
+  payout_batch_id TEXT DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'available',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_wallet_ledger_account ON wallet_ledger (LOWER(account_handle), created_at DESC);
+
+CREATE TABLE IF NOT EXISTS payout_batches (
+  id TEXT PRIMARY KEY,
+  scheduled_for TEXT NOT NULL,
+  processed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  trigger_source TEXT NOT NULL DEFAULT 'cloudflare_cron',
+  recipient_handle TEXT NOT NULL,
+  bank_name TEXT DEFAULT '',
+  account_last4 TEXT DEFAULT '',
+  amount_zar NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  transfer_reference TEXT DEFAULT '',
+  paystack_transfer_code TEXT DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'processed',
+  entry_count INTEGER NOT NULL DEFAULT 0,
+  note TEXT DEFAULT ''
+);
+
+CREATE INDEX IF NOT EXISTS idx_payout_batches_recipient ON payout_batches (LOWER(recipient_handle), processed_at DESC);

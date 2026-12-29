@@ -1566,6 +1566,407 @@ export const repo = {
     );
   },
 
+  // ---------------- PAYSTACK TRANSACTIONS, DIRECT WALLET LEDGER & MONDAY PAYOUTS ----------------
+  async savePaystackTransaction(tx: {
+    reference: string;
+    paymentType: 'donation' | 'stream_ticket' | 'item_purchase';
+    settlementMode: 'DIRECT_WALLET' | 'ESCROW';
+    payerId?: string;
+    payerHandle?: string;
+    payerEmail?: string;
+    recipientHandle: string;
+    streamId?: string;
+    itemId?: string;
+    orderNumber?: string;
+    amountZAR: number;
+    escrowFeeZAR?: number;
+    netToRecipientZAR: number;
+    status?: 'pending' | 'success' | 'failed';
+    paystackMode?: string;
+    channel?: string;
+    metadata?: Record<string, any>;
+  }) {
+    const id = `pstx-${crypto.randomUUID().slice(0, 10)}`;
+    const record = {
+      id,
+      reference: String(tx.reference),
+      payment_type: tx.paymentType,
+      settlement_mode: tx.settlementMode,
+      payer_id: String(tx.payerId || ''),
+      payer_handle: normalizeHandle(tx.payerHandle || ''),
+      payer_email: String(tx.payerEmail || ''),
+      recipient_handle: normalizeHandle(tx.recipientHandle),
+      stream_id: String(tx.streamId || ''),
+      item_id: String(tx.itemId || ''),
+      order_number: String(tx.orderNumber || ''),
+      amount_zar: Number(tx.amountZAR || 0),
+      escrow_fee_zar: Number(tx.escrowFeeZAR || 0),
+      net_to_recipient_zar: Number(tx.netToRecipientZAR || 0),
+      status: tx.status || 'pending',
+      paystack_mode: String(tx.paystackMode || 'sandbox'),
+      channel: String(tx.channel || ''),
+      metadata_json: tx.metadata || {},
+      created_at: new Date().toISOString(),
+      verified_at: tx.status === 'success' ? new Date().toISOString() : null,
+    };
+
+    return withNeon(
+      async (sql) => {
+        const rows = await sql`
+          INSERT INTO paystack_transactions (
+            id, reference, payment_type, settlement_mode, payer_id, payer_handle, payer_email,
+            recipient_handle, stream_id, item_id, order_number, amount_zar, escrow_fee_zar,
+            net_to_recipient_zar, status, paystack_mode, channel, metadata_json, verified_at
+          ) VALUES (
+            ${record.id}, ${record.reference}, ${record.payment_type}, ${record.settlement_mode},
+            ${record.payer_id}, ${record.payer_handle}, ${record.payer_email},
+            ${record.recipient_handle}, ${record.stream_id}, ${record.item_id}, ${record.order_number},
+            ${record.amount_zar}, ${record.escrow_fee_zar}, ${record.net_to_recipient_zar},
+            ${record.status}, ${record.paystack_mode}, ${record.channel},
+            ${JSON.stringify(record.metadata_json)}::jsonb, ${record.verified_at}
+          )
+          ON CONFLICT (reference) DO UPDATE SET
+            status = EXCLUDED.status,
+            channel = COALESCE(NULLIF(EXCLUDED.channel, ''), paystack_transactions.channel),
+            verified_at = COALESCE(EXCLUDED.verified_at, paystack_transactions.verified_at)
+          RETURNING *
+        `;
+        return rows[0] || record;
+      },
+      () => {
+        const store = readLocalStore();
+        const existing = store.paystack_transactions[record.reference];
+        const merged = existing
+          ? {
+              ...existing,
+              status: record.status,
+              channel: record.channel || existing.channel,
+              verified_at: record.verified_at || existing.verified_at,
+            }
+          : record;
+        store.paystack_transactions[record.reference] = merged;
+        writeLocalStore(store);
+        return merged;
+      }
+    );
+  },
+
+  async getPaystackTransactionByReference(reference: string) {
+    const cleanRef = String(reference || '').trim();
+    if (!cleanRef) return null;
+    return withNeon(
+      async (sql) => {
+        const rows = await sql`
+          SELECT * FROM paystack_transactions WHERE reference = ${cleanRef} LIMIT 1
+        `;
+        return rows[0] || null;
+      },
+      () => readLocalStore().paystack_transactions[cleanRef] || null
+    );
+  },
+
+  async markPaystackTransactionVerified(
+    reference: string,
+    patch: { status: 'success' | 'failed'; channel?: string; orderNumber?: string }
+  ) {
+    const cleanRef = String(reference || '').trim();
+    return withNeon(
+      async (sql) => {
+        const rows = await sql`
+          UPDATE paystack_transactions SET
+            status = ${patch.status},
+            channel = COALESCE(NULLIF(${patch.channel || ''}, ''), channel),
+            order_number = COALESCE(NULLIF(${patch.orderNumber || ''}, ''), order_number),
+            verified_at = CASE WHEN ${patch.status} = 'success' THEN NOW() ELSE verified_at END
+          WHERE reference = ${cleanRef}
+          RETURNING *
+        `;
+        return rows[0] || null;
+      },
+      () => {
+        const store = readLocalStore();
+        const row = store.paystack_transactions[cleanRef];
+        if (!row) return null;
+        row.status = patch.status;
+        if (patch.channel) row.channel = patch.channel;
+        if (patch.orderNumber) row.order_number = patch.orderNumber;
+        if (patch.status === 'success') row.verified_at = new Date().toISOString();
+        writeLocalStore(store);
+        return row;
+      }
+    );
+  },
+
+  async creditBlakaWallet(entry: {
+    accountHandle: string;
+    entryType: 'donation_credit' | 'stream_ticket_credit' | 'escrow_release_credit';
+    settlementMode: 'DIRECT_WALLET' | 'ESCROW_RELEASE';
+    amountZAR: number;
+    reference: string;
+    description: string;
+    payerHandle?: string;
+    streamId?: string;
+  }) {
+    const id = `wl-${crypto.randomUUID().slice(0, 10)}`;
+    const record = {
+      id,
+      account_handle: normalizeHandle(entry.accountHandle),
+      entry_type: entry.entryType,
+      settlement_mode: entry.settlementMode,
+      amount_zar: Number(entry.amountZAR || 0),
+      reference: String(entry.reference),
+      description: String(entry.description || ''),
+      payer_handle: normalizeHandle(entry.payerHandle || ''),
+      stream_id: String(entry.streamId || ''),
+      payout_batch_id: '',
+      status: 'available',
+      created_at: new Date().toISOString(),
+    };
+
+    return withNeon(
+      async (sql) => {
+        const rows = await sql`
+          INSERT INTO wallet_ledger (
+            id, account_handle, entry_type, settlement_mode, amount_zar,
+            reference, description, payer_handle, stream_id, status
+          ) VALUES (
+            ${record.id}, ${record.account_handle}, ${record.entry_type}, ${record.settlement_mode},
+            ${record.amount_zar}, ${record.reference}, ${record.description},
+            ${record.payer_handle}, ${record.stream_id}, 'available'
+          )
+          ON CONFLICT (reference) DO NOTHING
+          RETURNING *
+        `;
+        if (rows[0]) return rows[0];
+        const existing = await sql`SELECT * FROM wallet_ledger WHERE reference = ${record.reference} LIMIT 1`;
+        return existing[0] || record;
+      },
+      () => {
+        const store = readLocalStore();
+        if (!store.wallet_ledger[record.reference]) {
+          store.wallet_ledger[record.reference] = record;
+          writeLocalStore(store);
+        }
+        return store.wallet_ledger[record.reference];
+      }
+    );
+  },
+
+  async getUserWalletSummary(accountHandle: string) {
+    const handle = normalizeHandle(accountHandle);
+    const [entries, orders, batches] = await Promise.all([
+      withNeon(
+        async (sql) =>
+          sql`SELECT * FROM wallet_ledger WHERE LOWER(account_handle) = LOWER(${handle}) ORDER BY created_at DESC LIMIT 100`,
+        () =>
+          Object.values(readLocalStore().wallet_ledger)
+            .filter((e: any) => normalizeHandle(e.account_handle) === handle)
+            .sort((a: any, b: any) => String(b.created_at).localeCompare(String(a.created_at)))
+            .slice(0, 100)
+      ),
+      this.listOrders({ sellerHandle: handle }),
+      withNeon(
+        async (sql) =>
+          sql`SELECT * FROM payout_batches WHERE LOWER(recipient_handle) = LOWER(${handle}) ORDER BY processed_at DESC LIMIT 30`,
+        () =>
+          Object.values(readLocalStore().payout_batches)
+            .filter((b: any) => normalizeHandle(b.recipient_handle) === handle)
+            .sort((a: any, b: any) => String(b.processed_at).localeCompare(String(a.processed_at)))
+            .slice(0, 30)
+      ),
+    ]);
+
+    let availableBalanceZAR = 0;
+    let directDonationsZAR = 0;
+    let directTicketsZAR = 0;
+    let releasedItemSalesZAR = 0;
+    let paidOutTotalZAR = 0;
+
+    for (const e of entries as any[]) {
+      const amt = Number(e.amount_zar || 0);
+      if (e.entry_type === 'donation_credit') directDonationsZAR += amt;
+      if (e.entry_type === 'stream_ticket_credit') directTicketsZAR += amt;
+      if (e.entry_type === 'escrow_release_credit') releasedItemSalesZAR += amt;
+      if (e.status === 'available' && amt > 0) {
+        availableBalanceZAR += amt;
+      } else if (e.status === 'paid_out' && amt > 0) {
+        paidOutTotalZAR += amt;
+      }
+    }
+
+    const escrowPendingZAR = (orders as any[])
+      .filter((o) => String(o.status || '').toUpperCase() === 'HELD_IN_ESCROW')
+      .reduce((sum, o) => sum + Number(o.subtotal_zar ?? o.total_zar ?? 0), 0);
+
+    return {
+      accountHandle: handle,
+      availableBalanceZAR: Number(availableBalanceZAR.toFixed(2)),
+      directEarningsZAR: Number((directDonationsZAR + directTicketsZAR).toFixed(2)),
+      directDonationsZAR: Number(directDonationsZAR.toFixed(2)),
+      directTicketsZAR: Number(directTicketsZAR.toFixed(2)),
+      releasedItemSalesZAR: Number(releasedItemSalesZAR.toFixed(2)),
+      escrowPendingZAR: Number(escrowPendingZAR.toFixed(2)),
+      paidOutTotalZAR: Number(paidOutTotalZAR.toFixed(2)),
+      recentEntries: entries,
+      payoutHistory: batches,
+    };
+  },
+
+  async listPayoutBatches(limit = 50) {
+    return withNeon(
+      async (sql) =>
+        sql`SELECT * FROM payout_batches ORDER BY processed_at DESC LIMIT ${limit}`,
+      () =>
+        Object.values(readLocalStore().payout_batches)
+          .sort((a: any, b: any) => String(b.processed_at).localeCompare(String(a.processed_at)))
+          .slice(0, limit)
+    );
+  },
+
+  async processWeeklyMondayPayouts(
+    triggerSource: 'cloudflare_cron' | 'admin_manual',
+    dispatcher: (params: {
+      recipientName: string;
+      accountNumber: string;
+      bankName: string;
+      branchCode?: string;
+      amountZAR: number;
+      reference: string;
+      reason: string;
+    }) => Promise<{
+      ok: boolean;
+      mode: string;
+      transferCode: string;
+      status: 'processed' | 'queued' | 'failed';
+      note: string;
+    }>
+  ) {
+    const availableEntries: any[] = await withNeon(
+      async (sql) =>
+        sql`SELECT * FROM wallet_ledger WHERE status = 'available' AND amount_zar > 0 ORDER BY created_at ASC`,
+      () =>
+        Object.values(readLocalStore().wallet_ledger).filter(
+          (e: any) => e.status === 'available' && Number(e.amount_zar || 0) > 0
+        )
+    );
+
+    if (availableEntries.length === 0) {
+      return {
+        processedCount: 0,
+        totalPaidZAR: 0,
+        batches: [],
+        note: 'No available Blaka wallet balances pending for this Monday 00:00 AM payout window.',
+      };
+    }
+
+    const grouped = new Map<string, any[]>();
+    for (const entry of availableEntries) {
+      const h = normalizeHandle(entry.account_handle);
+      if (!grouped.has(h)) grouped.set(h, []);
+      grouped.get(h)!.push(entry);
+    }
+
+    const users = await this.listUsers();
+    const batches: any[] = [];
+    let totalPaidZAR = 0;
+    const scheduledFor = new Date().toISOString();
+
+    for (const [handle, rows] of grouped.entries()) {
+      const amountZAR = Number(
+        rows.reduce((sum, r) => sum + Number(r.amount_zar || 0), 0).toFixed(2)
+      );
+      if (amountZAR <= 0) continue;
+
+      const userRow = users.find((u: any) => normalizeHandle(u.handle) === handle);
+      const sellerApp = (userRow?.seller_application || {}) as Record<string, any>;
+      const bankName = String(sellerApp.bankName || 'FNB');
+      const accountNumber = String(sellerApp.accountNumber || sellerApp.accountNumberLast4 || '6200004821');
+      const accountLast4 = accountNumber.slice(-4);
+      const branchCode = String(sellerApp.branchCode || '250655');
+      const recipientName = String(sellerApp.accountHolder || userRow?.name || handle);
+
+      const batchId = `pay-mon-${Date.now().toString().slice(-6)}-${crypto.randomUUID().slice(0, 4)}`;
+      const transferRef = `BLK-MON-${Date.now().toString().slice(-6)}-${handle.replace(/[^a-z0-9]/gi, '').slice(0, 8).toUpperCase()}`;
+
+      const transferResult = await dispatcher({
+        recipientName,
+        accountNumber,
+        bankName,
+        branchCode,
+        amountZAR,
+        reference: transferRef,
+        reason: `Blaka Weekly Monday 00:00 AM Payout (${rows.length} ledger credits)`,
+      });
+
+      const batchRecord = {
+        id: batchId,
+        scheduled_for: scheduledFor,
+        processed_at: new Date().toISOString(),
+        trigger_source: triggerSource,
+        recipient_handle: handle,
+        bank_name: bankName,
+        account_last4: accountLast4,
+        amount_zar: amountZAR,
+        transfer_reference: transferRef,
+        paystack_transfer_code: transferResult.transferCode || '',
+        status: transferResult.status,
+        entry_count: rows.length,
+        note: transferResult.note,
+      };
+
+      await withNeon(
+        async (sql) => {
+          await sql`
+            INSERT INTO payout_batches (
+              id, scheduled_for, processed_at, trigger_source, recipient_handle,
+              bank_name, account_last4, amount_zar, transfer_reference,
+              paystack_transfer_code, status, entry_count, note
+            ) VALUES (
+              ${batchRecord.id}, ${batchRecord.scheduled_for}, ${batchRecord.processed_at},
+              ${batchRecord.trigger_source}, ${batchRecord.recipient_handle},
+              ${batchRecord.bank_name}, ${batchRecord.account_last4}, ${batchRecord.amount_zar},
+              ${batchRecord.transfer_reference}, ${batchRecord.paystack_transfer_code},
+              ${batchRecord.status}, ${batchRecord.entry_count}, ${batchRecord.note}
+            )
+          `;
+          if (transferResult.ok) {
+            for (const r of rows) {
+              await sql`
+                UPDATE wallet_ledger
+                SET status = 'paid_out', payout_batch_id = ${batchRecord.id}
+                WHERE id = ${r.id}
+              `;
+            }
+          }
+        },
+        () => {
+          const store = readLocalStore();
+          store.payout_batches[batchRecord.id] = batchRecord;
+          if (transferResult.ok) {
+            for (const r of rows) {
+              if (store.wallet_ledger[r.reference]) {
+                store.wallet_ledger[r.reference].status = 'paid_out';
+                store.wallet_ledger[r.reference].payout_batch_id = batchRecord.id;
+              }
+            }
+          }
+          writeLocalStore(store);
+        }
+      );
+
+      if (transferResult.ok) {
+        totalPaidZAR += amountZAR;
+      }
+      batches.push(batchRecord);
+    }
+
+    return {
+      processedCount: batches.length,
+      totalPaidZAR: Number(totalPaidZAR.toFixed(2)),
+      batches,
+    };
+  },
+
   // ---------------- TABLE HEALTH FOR ADMIN DASHBOARD ----------------
   async getTableHealth() {
     const tables = [
@@ -1584,6 +1985,9 @@ export const repo = {
       'help_faqs',
       'press_articles',
       'contact_messages',
+      'paystack_transactions',
+      'wallet_ledger',
+      'payout_batches',
     ] as const;
 
     if (isNeonConfigured()) {

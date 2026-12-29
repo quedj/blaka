@@ -7,6 +7,8 @@ import {
   Bell,
   BellRing,
   Bookmark,
+  Calendar,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -19,6 +21,7 @@ import {
   Layers,
   Lock,
   LogIn,
+  MapPin,
   Maximize2,
   MessageCircle,
   Minimize2,
@@ -33,7 +36,9 @@ import {
   Share2,
   ShieldCheck,
   ShoppingBag,
+  ShoppingCart,
   Sparkles,
+  Star,
   Store,
   Ticket,
   User,
@@ -53,6 +58,7 @@ import {
 import { BlakaMascot, BlakaMascotName, BlakaSingleColorLogo } from './BlakaMascots';
 import StreamSetupTaxonomyPicker from './StreamSetupTaxonomyPicker';
 import ShareModal, { SharePayload } from './ShareModal';
+import { initializePaystackPayment, verifyPaystackPayment } from '../services/apiClient';
 import {
   PrimaryCategoryId,
   STREAM_FORMAT_META,
@@ -150,21 +156,192 @@ const SHOP_CATEGORY_PILLS: { id: string; label: string; mascot: BlakaMascotName;
   })),
 ];
 
-// 2. STREAMERS PAGE PILL BAR (Live-Stream Discovery, Dedicated Classes & 7 Primary Categories)
-const STREAMER_FILTER_TABS = [
+// 2. NEW UNIFIED SIDEBAR NAVIGATION & SHOP CATEGORIES (Reference #3 + Role-Aware)
+const SIDEBAR_PRIMARY_VIEWS = [
   'Live Now',
-  'Classes',
-  'Education',
-  'Upcoming',
-  'Fashion & Beauty',
-  'Tech & Gaming',
-  'Sports & Fitness',
-  'Home & Lifestyle',
-  'Music & Faith',
-  'Events & Nightlife',
+  'Upcoming Drops',
+  'Flash Auctions',
+  'Favorite Sellers',
+] as const;
+
+const SIDEBAR_SHOP_CATEGORIES = [
+  'Thrift & Streetwear',
+  'Beauty, Hair & Wigs',
+  'Tech, Solar & Gadgets',
+  'Fitness & Live Workouts',
+  'Art, Crafts & Decor',
+  'Food, Bakes & Drops',
+  'Live Tutoring & Classes',
+  'Business & Finance',
+] as const;
+
+const STREAMER_FILTER_TABS = [
+  ...SIDEBAR_PRIMARY_VIEWS,
+  ...SIDEBAR_SHOP_CATEGORIES,
 ] as const;
 
 type StreamerFilterTab = (typeof STREAMER_FILTER_TABS)[number];
+
+interface ShowShopMeta {
+  city: string;
+  pinnedTitle: string;
+  pinnedPriceZAR: number;
+  stockLeftLabel: string;
+  badgeType: 'LIVE BID' | 'BUY LIVE' | 'PAID PASS';
+  shopCategory: (typeof SIDEBAR_SHOP_CATEGORIES)[number];
+  isFeaturedShopCard?: boolean;
+}
+
+function getShowShopMeta(show: StreamerShowItem): ShowShopMeta {
+  // Specific curated matches for top featured South African live shopping + class shows
+  const overrides: Record<string, Partial<ShowShopMeta>> = {
+    'streamer-beauty-class': {
+      city: 'Joburg, SA',
+      pinnedTitle: 'Luxury HD Lace Wig',
+      pinnedPriceZAR: 2450,
+      stockLeftLabel: 'Live Sale · 8 left',
+      badgeType: 'BUY LIVE',
+      shopCategory: 'Beauty, Hair & Wigs',
+    },
+    'streamer-3': {
+      city: 'Cape Town, SA',
+      pinnedTitle: 'Live Thrift & Sneaker Drop',
+      pinnedPriceZAR: 550,
+      stockLeftLabel: 'Live Bid · 6 pairs',
+      badgeType: 'LIVE BID',
+      shopCategory: 'Thrift & Streetwear',
+    },
+    'streamer-fashion-vintage': {
+      city: 'Braamfontein, SA',
+      pinnedTitle: 'Vintage Leather Jackets & Denim',
+      pinnedPriceZAR: 450,
+      stockLeftLabel: 'Live Bid · 4 left',
+      badgeType: 'LIVE BID',
+      shopCategory: 'Thrift & Streetwear',
+    },
+    'streamer-5': {
+      city: 'Sandton, SA',
+      pinnedTitle: 'Solar Inverters & Power',
+      pinnedPriceZAR: 4200,
+      stockLeftLabel: 'Live Sale · 5 units',
+      badgeType: 'BUY LIVE',
+      shopCategory: 'Tech, Solar & Gadgets',
+    },
+    'streamer-cook-class': {
+      city: 'Durban, SA',
+      pinnedTitle: 'Culinary & Baking Masterclass',
+      pinnedPriceZAR: 120,
+      stockLeftLabel: 'Paid Pass · Direct',
+      badgeType: 'PAID PASS',
+      shopCategory: 'Food, Bakes & Drops',
+    },
+    'streamer-edu-matric': {
+      city: 'Pretoria, SA',
+      pinnedTitle: 'Matric Maths Paper 1 Pass',
+      pinnedPriceZAR: 120,
+      stockLeftLabel: 'Paid Pass · Direct',
+      badgeType: 'PAID PASS',
+      shopCategory: 'Live Tutoring & Classes',
+    },
+    'streamer-edu-cyber': {
+      city: 'Johannesburg, SA',
+      pinnedTitle: 'Coding & Cybersecurity Lab',
+      pinnedPriceZAR: 150,
+      stockLeftLabel: 'Paid Pass · Direct',
+      badgeType: 'PAID PASS',
+      shopCategory: 'Live Tutoring & Classes',
+    },
+    'streamer-fitness-class': {
+      city: 'Sandton, SA',
+      pinnedTitle: 'Sunrise HIIT & Mobility Pass',
+      pinnedPriceZAR: 85,
+      stockLeftLabel: 'Paid Pass · Direct',
+      badgeType: 'PAID PASS',
+      shopCategory: 'Fitness & Live Workouts',
+    },
+    'streamer-6': {
+      city: 'Maboneng, SA',
+      pinnedTitle: 'Handcrafted Beadwork Kit',
+      pinnedPriceZAR: 680,
+      stockLeftLabel: 'Live Sale · 9 left',
+      badgeType: 'BUY LIVE',
+      shopCategory: 'Art, Crafts & Decor',
+    },
+    'streamer-biz-class': {
+      city: 'Sandton, SA',
+      pinnedTitle: 'SA Side-Hustle Playbook Pass',
+      pinnedPriceZAR: 130,
+      stockLeftLabel: 'Paid Pass · Direct',
+      badgeType: 'PAID PASS',
+      shopCategory: 'Business & Finance',
+    },
+    'streamer-edu-finance': {
+      city: 'Cape Town, SA',
+      pinnedTitle: 'JSE ETFs & TFSA Workshop',
+      pinnedPriceZAR: 95,
+      stockLeftLabel: 'Paid Pass · Direct',
+      badgeType: 'PAID PASS',
+      shopCategory: 'Business & Finance',
+    },
+  };
+
+  const lower = `${show.title} ${show.eyebrow} ${show.subTags.join(' ')}`.toLowerCase();
+  let inferredCategory: (typeof SIDEBAR_SHOP_CATEGORIES)[number] = 'Thrift & Streetwear';
+  if (show.primaryCategory === 'fashion_beauty') {
+    inferredCategory =
+      lower.includes('wig') || lower.includes('hair') || lower.includes('skin') || lower.includes('beauty')
+        ? 'Beauty, Hair & Wigs'
+        : 'Thrift & Streetwear';
+  } else if (show.primaryCategory === 'tech_gaming') {
+    inferredCategory = 'Tech, Solar & Gadgets';
+  } else if (show.primaryCategory === 'sports_fitness') {
+    inferredCategory = 'Fitness & Live Workouts';
+  } else if (show.primaryCategory === 'home_lifestyle') {
+    inferredCategory =
+      lower.includes('food') || lower.includes('cook') || lower.includes('braai') || lower.includes('coffee') || lower.includes('baking')
+        ? 'Food, Bakes & Drops'
+        : 'Art, Crafts & Decor';
+  } else if (show.primaryCategory === 'education') {
+    inferredCategory =
+      lower.includes('finance') || lower.includes('business') || lower.includes('trading') || lower.includes('hustle')
+        ? 'Business & Finance'
+        : 'Live Tutoring & Classes';
+  } else if (show.primaryCategory === 'music_faith') {
+    inferredCategory = show.streamFormat === 'CLASS' ? 'Live Tutoring & Classes' : 'Art, Crafts & Decor';
+  } else if (show.primaryCategory === 'events_nightlife') {
+    inferredCategory = lower.includes('sneaker') || lower.includes('capsule') ? 'Thrift & Streetwear' : 'Art, Crafts & Decor';
+  }
+
+  const defaultBadge: 'LIVE BID' | 'BUY LIVE' | 'PAID PASS' =
+    show.streamFormat === 'CLASS'
+      ? 'PAID PASS'
+      : show.streamFormat === 'AUCTION'
+        ? 'LIVE BID'
+        : 'BUY LIVE';
+
+  const defaultPrice =
+    show.streamFormat === 'CLASS'
+      ? show.ticketPriceZAR ?? 95
+      : show.streamFormat === 'AUCTION'
+        ? 450
+        : 850;
+
+  const custom = overrides[show.id] || {};
+  return {
+    city: custom.city || 'Joburg, SA',
+    pinnedTitle: custom.pinnedTitle || show.title,
+    pinnedPriceZAR: custom.pinnedPriceZAR ?? defaultPrice,
+    stockLeftLabel:
+      custom.stockLeftLabel ||
+      (defaultBadge === 'PAID PASS'
+        ? 'Paid Pass · Direct'
+        : defaultBadge === 'LIVE BID'
+          ? 'Live Bid · Active'
+          : 'Live Sale · In Stock'),
+    badgeType: custom.badgeType || defaultBadge,
+    shopCategory: custom.shopCategory || inferredCategory,
+  };
+}
 
 interface QueuePreviewItem {
   id: string;
@@ -326,7 +503,7 @@ interface StreamerShowItem {
   id: string;
   title: string;
   eyebrow: string;
-  formats: StreamerFilterTab[];
+  formats: string[];
   primaryCategory: PrimaryCategoryId;
   subTags: string[];
   streamFormat: StreamFormatTag;
@@ -1449,6 +1626,7 @@ export default function WebStreamingShell({
   const [ticketPriceOverrides, setTicketPriceOverrides] = useState<Record<string, number>>({});
   const [isEditingShowTicket, setIsEditingShowTicket] = useState(false);
   const [editShowTicketInput, setEditShowTicketInput] = useState('');
+  const [isProcessingDirectPay, setIsProcessingDirectPay] = useState(false);
   const [isStreamSetupModalOpen, setIsStreamSetupModalOpen] = useState(false);
   const [setupStreamTitle, setSetupStreamTitle] = useState('');
   const [setupPrimaryCategory, setSetupPrimaryCategory] = useState<PrimaryCategoryId>('education');
@@ -1920,84 +2098,150 @@ export default function WebStreamingShell({
     return show.streamFormat === 'CLASS' ? 95 : 0;
   };
 
-  const handleUnlockStreamerTicket = (show: StreamerShowItem, viaCheckout = false) => {
+  const handleUnlockStreamerTicket = async (show: StreamerShowItem) => {
     const price = getEffectiveTicketPrice(show);
-    if (price <= 0) return;
-    if (!requireAuthForMoneyAction(`pay ${formatZAR(price)} to join this stream`)) return;
+    if (price <= 0 || isProcessingDirectPay) return;
+    if (!requireAuthForMoneyAction(`pay ${formatZAR(price)} via Paystack to join this stream`)) return;
 
-    if (viaCheckout) {
-      setIsStreamerFullscreen(false);
-      setActiveStreamerShow(null);
-      onRouteToCheckout({
+    setIsProcessingDirectPay(true);
+    try {
+      // Business rule: Joining paid streams is a DIRECT Paystack payment into the host's Blaka Account (NO escrow!)
+      const psInit = await initializePaystackPayment({
+        paymentType: 'stream_ticket',
+        amountZAR: price,
+        recipientHandle: `@${show.creatorHandle}`,
+        recipientName: show.creatorName,
         streamId: show.id,
-        title: `Live Stream Pass: ${show.title}`,
-        price,
-        sellerName: show.creatorName,
-        sellerHandle: `@${show.creatorHandle}`,
-        imageUrl: show.imageUrl,
-        isDigital: true,
+        title: show.title,
       });
-      return;
-    }
 
-    setUnlockedTicketIds((prev) => {
-      const next = { ...prev, [show.id]: true };
-      try {
-        localStorage.setItem('blaka_unlocked_stream_tickets_v1', JSON.stringify(next));
-      } catch {}
-      return next;
-    });
-    setStreamerTipTotals((prev) => ({
-      ...prev,
-      [show.id]: (prev[show.id] ?? show.tipsRaisedZAR) + price,
-    }));
-    const viewerHandle = currentUser.handle?.startsWith('@')
-      ? currentUser.handle
-      : `@${currentUser.handle || 'buyer'}`;
-    setStreamerChatLog((prev) => ({
-      ...prev,
-      [show.id]: [
-        ...(prev[show.id] || [
+      if (!psInit.ok || !psInit.reference) {
+        setIsProcessingDirectPay(false);
+        showToast(psInit.error || 'Could not start Paystack payment.', 'error');
+        return;
+      }
+
+      if (psInit.mode !== 'sandbox' && psInit.authorizationUrl) {
+        window.open(psInit.authorizationUrl, '_blank', 'noopener,noreferrer');
+      }
+
+      const psVerify = await verifyPaystackPayment(psInit.reference);
+      if (!psVerify.ok) {
+        setIsProcessingDirectPay(false);
+        showToast(psVerify.error || 'Paystack ticket payment not yet verified.', 'warning');
+        return;
+      }
+
+      setUnlockedTicketIds((prev) => {
+        const next = { ...prev, [show.id]: true };
+        try {
+          localStorage.setItem('blaka_unlocked_stream_tickets_v1', JSON.stringify(next));
+        } catch {}
+        return next;
+      });
+      setStreamerTipTotals((prev) => ({
+        ...prev,
+        [show.id]: (prev[show.id] ?? show.tipsRaisedZAR) + price,
+      }));
+      const viewerHandle = currentUser.handle?.startsWith('@')
+        ? currentUser.handle
+        : `@${currentUser.handle || 'buyer'}`;
+      setStreamerChatLog((prev) => ({
+        ...prev,
+        [show.id]: [
+          ...(prev[show.id] || [
+            {
+              id: 'seed-1',
+              user: '@kagiso_jhb',
+              text: 'This session is pure value! Big love from Sandton 🔥',
+              tipZAR: 100,
+            },
+            {
+              id: 'seed-2',
+              user: '@lerato_cpt',
+              text: 'Tuning in live every week 🙌',
+            },
+          ]),
           {
-            id: 'seed-1',
-            user: '@kagiso_jhb',
-            text: 'This session is pure value! Big love from Sandton 🔥',
-            tipZAR: 100,
+            id: `ticket-${Date.now()}`,
+            user: viewerHandle,
+            text: `Paid ${formatZAR(price)} via Paystack Direct (no escrow) — joined live!`,
+            tipZAR: price,
           },
-          {
-            id: 'seed-2',
-            user: '@lerato_cpt',
-            text: 'Tuning in live every week 🙌',
-          },
-        ]),
-        {
-          id: `ticket-${Date.now()}`,
-          user: viewerHandle,
-          text: `Unlocked paid class pass (${formatZAR(price)}) — ready to watch live!`,
-          tipZAR: price,
-        },
-      ],
-    }));
-    showToast(`Ticket unlocked (${formatZAR(price)})! Enjoy "${show.title}" live.`, 'confirmation_number');
+        ],
+      }));
+      showToast(
+        `Ticket unlocked (${formatZAR(price)} via Paystack Direct to @${show.creatorHandle}'s Blaka account — no escrow)!`,
+        'confirmation_number'
+      );
+    } catch (err: any) {
+      showToast(err?.message || 'Paystack payment failed.', 'error');
+    } finally {
+      setIsProcessingDirectPay(false);
+    }
   };
 
-  // Streamers grid filtered by Left Sidebar Top Categories + Global Navbar Search
+  // Streamers & Live Shopping grid filtered by Image-3 Left Sidebar Views, 8 Shop Categories & Global Search
   const filteredStreamerShows = useMemo(() => {
     const q = (streamerSearch.trim() || searchQuery.trim()).toLowerCase();
-    return allStreamerShows.filter((show) => {
-      if (!show.formats.includes(streamerSubTab)) return false;
+    const featuredPriorityOrder = [
+      'streamer-beauty-class',
+      'streamer-3',
+      'streamer-fashion-vintage',
+      'streamer-5',
+      'streamer-cook-class',
+      'streamer-edu-matric',
+      'streamer-edu-cyber',
+      'streamer-fitness-class',
+    ];
+
+    const list = allStreamerShows.filter((show) => {
+      const meta = getShowShopMeta(show);
+      if (streamerSubTab === 'Live Now') {
+        if (!show.isLive || show.isUpcoming) return false;
+      } else if (streamerSubTab === 'Upcoming Drops') {
+        if (!show.isUpcoming && show.isLive) return false;
+      } else if (streamerSubTab === 'Flash Auctions') {
+        if ((show.streamFormat !== 'AUCTION' && show.streamFormat !== 'DROP') || !show.isLive) return false;
+      } else if (streamerSubTab === 'Favorite Sellers') {
+        const cleanHandle = show.creatorHandle.replace(/^@/, '').toLowerCase();
+        const isFollowed = followedCreators.some(
+          (f) => f.replace(/^@/, '').toLowerCase() === cleanHandle
+        );
+        if (followedCreators.length > 0 && !isFollowed && !featuredPriorityOrder.includes(show.id)) {
+          return false;
+        }
+      } else {
+        // One of the 8 SHOP CATEGORIES
+        if (meta.shopCategory !== streamerSubTab) return false;
+      }
+
       if (
         q &&
         !show.title.toLowerCase().includes(q) &&
+        !meta.pinnedTitle.toLowerCase().includes(q) &&
         !show.creatorName.toLowerCase().includes(q) &&
         !show.creatorHandle.toLowerCase().includes(q) &&
-        !show.eyebrow.toLowerCase().includes(q)
+        !meta.shopCategory.toLowerCase().includes(q)
       ) {
         return false;
       }
       return true;
     });
-  }, [allStreamerShows, streamerSubTab, streamerSearch, searchQuery]);
+
+    // Ensure curated flagship live shop & masterclass shows lead cleanly on Live Now
+    if (streamerSubTab === 'Live Now') {
+      return [...list].sort((a, b) => {
+        const ia = featuredPriorityOrder.indexOf(a.id);
+        const ib = featuredPriorityOrder.indexOf(b.id);
+        if (ia !== -1 && ib !== -1) return ia - ib;
+        if (ia !== -1) return -1;
+        if (ib !== -1) return 1;
+        return 0;
+      });
+    }
+    return list;
+  }, [allStreamerShows, streamerSubTab, streamerSearch, searchQuery, followedCreators]);
 
   // Require login helper for Paying, Buying, Bidding, and Donating/Tipping (App must know who is acting!)
   const requireAuthForMoneyAction = (actionLabel: string): boolean => {
@@ -2116,8 +2360,9 @@ export default function WebStreamingShell({
     });
   };
 
-  const handleSendStreamerTip = (show: StreamerShowItem) => {
-    if (!requireAuthForMoneyAction('pay, donate, or tip creators')) return;
+  const handleSendStreamerTip = async (show: StreamerShowItem) => {
+    if (isProcessingDirectPay) return;
+    if (!requireAuthForMoneyAction('pay, donate, or tip creators via Paystack')) return;
     const parsedCustom = Number(customTipInput);
     const amount =
       customTipInput.trim() && Number.isFinite(parsedCustom) && parsedCustom >= 10
@@ -2128,40 +2373,78 @@ export default function WebStreamingShell({
       : `@${currentUser.handle}`;
     const note = tipNoteInput.trim() || `Supported @${show.creatorHandle} with ${formatZAR(amount)}!`;
 
-    setStreamerTipTotals((prev) => ({
-      ...prev,
-      [show.id]: (prev[show.id] ?? show.tipsRaisedZAR) + amount,
-    }));
-    setStreamerChatLog((prev) => {
-      const existing = prev[show.id] || [
-        {
-          id: 'seed-1',
-          user: '@kagiso_jhb',
-          text: 'This episode is pure fire! Big love from Sandton 🔥',
-          tipZAR: 100,
-        },
-        {
-          id: 'seed-2',
-          user: '@lerato_cpt',
-          text: 'Tuning in live every week 🙌',
-        },
-      ];
-      return {
+    setIsProcessingDirectPay(true);
+    try {
+      // Business rule: Donations are DIRECT Paystack payments into the creator's Blaka Account (NO escrow!)
+      const psInit = await initializePaystackPayment({
+        paymentType: 'donation',
+        amountZAR: amount,
+        recipientHandle: `@${show.creatorHandle}`,
+        recipientName: show.creatorName,
+        streamId: show.id,
+        title: `Donation on ${show.title}`,
+        note,
+      });
+
+      if (!psInit.ok || !psInit.reference) {
+        setIsProcessingDirectPay(false);
+        showToast(psInit.error || 'Could not initialize Paystack donation.', 'error');
+        return;
+      }
+
+      if (psInit.mode !== 'sandbox' && psInit.authorizationUrl) {
+        window.open(psInit.authorizationUrl, '_blank', 'noopener,noreferrer');
+      }
+
+      const psVerify = await verifyPaystackPayment(psInit.reference);
+      if (!psVerify.ok) {
+        setIsProcessingDirectPay(false);
+        showToast(psVerify.error || 'Paystack donation verification pending.', 'warning');
+        return;
+      }
+
+      setStreamerTipTotals((prev) => ({
         ...prev,
-        [show.id]: [
-          ...existing,
+        [show.id]: (prev[show.id] ?? show.tipsRaisedZAR) + amount,
+      }));
+      setStreamerChatLog((prev) => {
+        const existing = prev[show.id] || [
           {
-            id: `tip-${Date.now()}`,
-            user: senderHandle,
-            text: note,
-            tipZAR: amount,
+            id: 'seed-1',
+            user: '@kagiso_jhb',
+            text: 'This episode is pure fire! Big love from Sandton 🔥',
+            tipZAR: 100,
           },
-        ],
-      };
-    });
-    setCustomTipInput('');
-    setTipNoteInput('');
-    showToast(`Sent ${formatZAR(amount)} donation to @${show.creatorHandle}!`, 'volunteer_activism');
+          {
+            id: 'seed-2',
+            user: '@lerato_cpt',
+            text: 'Tuning in live every week 🙌',
+          },
+        ];
+        return {
+          ...prev,
+          [show.id]: [
+            ...existing,
+            {
+              id: `tip-${Date.now()}`,
+              user: senderHandle,
+              text: note,
+              tipZAR: amount,
+            },
+          ],
+        };
+      });
+      setCustomTipInput('');
+      setTipNoteInput('');
+      showToast(
+        `Sent ${formatZAR(amount)} via Paystack Direct to @${show.creatorHandle}'s Blaka account (no escrow · pays out Monday 00:00 AM)!`,
+        'volunteer_activism'
+      );
+    } catch (err: any) {
+      showToast(err?.message || 'Paystack donation failed.', 'error');
+    } finally {
+      setIsProcessingDirectPay(false);
+    }
   };
 
   const toggleWatchLater = (show: StreamerShowItem) => {
@@ -2599,75 +2882,111 @@ export default function WebStreamingShell({
       {/* BODY: COLLAPSIBLE LEFT SIDEBAR + ACTIVE STREAMING WORKSPACE         */}
       {/* =================================================================== */}
       <div className="flex-1 flex min-h-0 overflow-hidden">
-        {/* COLLAPSIBLE DESKTOP LEFT SIDEBAR */}
+        {/* COLLAPSIBLE DESKTOP LEFT SIDEBAR (Reference #3 + Strict User Roles) */}
         <aside
-          className={`hidden md:flex shrink-0 bg-[#000000] border-r border-white/[0.07] flex-col justify-between py-4 transition-all duration-200 ${
-            isNavCollapsed ? 'w-[72px] px-2 items-center' : 'w-[208px] px-3'
+          className={`hidden md:flex shrink-0 bg-[#0A0A0D] border-r border-white/[0.08] flex-col justify-between py-3.5 transition-all duration-200 ${
+            isNavCollapsed ? 'w-[72px] px-2 items-center' : 'w-[224px] px-3'
           }`}
         >
-          <nav className={`space-y-1.5 ${isNavCollapsed ? 'w-full flex flex-col items-center' : 'w-full'}`}>
-            {[
-              {
-                id: 'feed' as const,
-                label: 'Feed',
-                icon: Film,
-                active: isHomeShell && activeTab === 'feed',
-                onClick: () => navigateShellTab('feed'),
-              },
-              {
-                id: 'streamers' as const,
-                label: 'Streamers',
-                icon: Radio,
-                active: isHomeShell && activeTab === 'streamers',
-                onClick: () => navigateShellTab('streamers'),
-              },
-              {
-                id: 'shop' as const,
-                label: 'Shop',
-                icon: ShoppingBag,
-                active: isHomeShell && activeTab === 'shop',
-                onClick: () => navigateShellTab('shop'),
-              },
-            ].map((nav) => {
-              const Icon = nav.icon;
-              return (
-                <button
-                  key={nav.id}
-                  type="button"
-                  onClick={nav.onClick}
-                  title={nav.label}
-                  className={`flex items-center rounded-xl text-sm font-bold transition-all cursor-pointer ${
-                    isNavCollapsed ? 'w-11 h-11 justify-center' : 'w-full gap-3.5 px-3.5 py-2.5'
-                  } ${
-                    nav.active
-                      ? 'text-[#CCFF00] bg-[#CCFF00]/12'
-                      : 'text-white/80 hover:text-white hover:bg-white/[0.06]'
-                  }`}
-                >
-                  <Icon className={`w-5 h-5 shrink-0 ${nav.active ? 'text-[#CCFF00]' : 'text-white/75'}`} />
-                  {!isNavCollapsed && <span className="truncate">{nav.label}</span>}
-                </button>
-              );
-            })}
-
-            {(isVerifiedSeller || role === 'admin') && (
-              <div className={`pt-3 mt-3 border-t border-white/[0.07] space-y-1 ${isNavCollapsed ? 'w-full flex flex-col items-center' : 'w-full'}`}>
-                {isVerifiedSeller && (
+          {/* TOP + MIDDLE SCROLLABLE NAVIGATION */}
+          <div
+            className={`flex-1 min-h-0 overflow-y-auto space-y-4 ${
+              isNavCollapsed ? 'w-full flex flex-col items-center' : 'w-full'
+            }`}
+            style={{ scrollbarWidth: 'none' }}
+          >
+            {/* Primary 4 Discovery Views (Exact Reference #3) */}
+            <nav className={`space-y-1 ${isNavCollapsed ? 'w-full flex flex-col items-center' : 'w-full'}`}>
+              {(
+                [
+                  { id: 'Live Now' as const, label: 'Live Now', icon: Radio },
+                  { id: 'Upcoming Drops' as const, label: 'Upcoming Drops', icon: Calendar },
+                  { id: 'Flash Auctions' as const, label: 'Flash Auctions', icon: Zap },
+                  { id: 'Favorite Sellers' as const, label: 'Favorite Sellers', icon: Star },
+                ] as const
+              ).map((nav) => {
+                const Icon = nav.icon;
+                const active = isHomeShell && activeTab === 'streamers' && streamerSubTab === nav.id;
+                return (
                   <button
+                    key={nav.id}
                     type="button"
-                    onClick={() => onNavigate('seller-dashboard')}
-                    title="Seller Studio"
-                    className={`flex items-center rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
-                      isNavCollapsed ? 'w-11 h-11 justify-center' : 'w-full gap-3.5 px-3.5 py-2.5'
+                    onClick={() => {
+                      setStreamerSubTab(nav.id);
+                      setStreamerHeroIndex(0);
+                      navigateShellTab('streamers');
+                    }}
+                    title={nav.label}
+                    className={`relative flex items-center rounded-xl text-[13px] transition-all cursor-pointer ${
+                      isNavCollapsed ? 'w-11 h-11 justify-center' : 'w-full gap-3 px-3 py-2.5'
                     } ${
-                      activeAppView?.startsWith('seller-')
-                        ? 'text-[#CCFF00] bg-[#CCFF00]/12 font-bold'
-                        : 'text-white/75 hover:text-white hover:bg-white/[0.05]'
+                      active
+                        ? 'bg-white/[0.08] text-white font-extrabold'
+                        : 'text-white/75 hover:text-white hover:bg-white/[0.04] font-semibold'
                     }`}
                   >
-                    <Store className="w-4 h-4 text-[#CCFF00] shrink-0" />
-                    {!isNavCollapsed && <span className="truncate">Seller Studio</span>}
+                    {active && !isNavCollapsed && (
+                      <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-[#FF6915]" />
+                    )}
+                    <Icon
+                      className={`w-[18px] h-[18px] shrink-0 ${
+                        active ? 'text-[#FF6915]' : 'text-white/60'
+                      }`}
+                    />
+                    {!isNavCollapsed && <span className="truncate">{nav.label}</span>}
                   </button>
+                );
+              })}
+            </nav>
+
+            {/* SHOP CATEGORIES (Exact 8 Categories from Reference #3) */}
+            {!isNavCollapsed && (
+              <div className="pt-3.5 border-t border-white/[0.08] space-y-0.5">
+                <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.12em] text-white/40">
+                  SHOP CATEGORIES
+                </p>
+                {SIDEBAR_SHOP_CATEGORIES.map((cat) => {
+                  const active = isHomeShell && activeTab === 'streamers' && streamerSubTab === cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => {
+                        setStreamerSubTab(cat);
+                        setStreamerHeroIndex(0);
+                        navigateShellTab('streamers');
+                      }}
+                      className={`relative w-full text-left px-3 py-2 rounded-xl text-[13px] transition-all cursor-pointer flex items-center justify-between ${
+                        active
+                          ? 'bg-[#8941FF]/20 text-[#CCFF00] font-extrabold'
+                          : 'text-white/75 hover:text-white hover:bg-white/[0.04] font-medium'
+                      }`}
+                    >
+                      {active && (
+                        <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-[#CCFF00]" />
+                      )}
+                      <span className="truncate">{cat}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* ROLE-BASED WORKSPACE CONTROLS (Admin / Verified Seller / Buyer) */}
+            {(role === 'admin' || isVerifiedSeller || (isAuthenticated && !isVerifiedSeller)) && (
+              <div
+                className={`pt-3.5 border-t border-white/[0.08] space-y-1.5 ${
+                  isNavCollapsed ? 'w-full flex flex-col items-center' : 'w-full'
+                }`}
+              >
+                {!isNavCollapsed && (
+                  <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white/40">
+                    {role === 'admin'
+                      ? 'ADMIN & STUDIO'
+                      : isVerifiedSeller
+                        ? 'SELLER TOOLS'
+                        : 'START SELLING'}
+                  </p>
                 )}
 
                 {role === 'admin' && (
@@ -2675,181 +2994,171 @@ export default function WebStreamingShell({
                     type="button"
                     onClick={() => onNavigate('admin-dashboard')}
                     title="Admin Panel"
-                    className={`flex items-center rounded-xl text-sm font-bold text-[#CCFF00] bg-[#8941FF]/35 hover:bg-[#8941FF]/60 transition-colors cursor-pointer ${
-                      isNavCollapsed ? 'w-11 h-11 justify-center' : 'w-full gap-3.5 px-3.5 py-2.5'
+                    className={`flex items-center rounded-xl text-xs font-black text-[#CCFF00] bg-[#8941FF]/30 hover:bg-[#8941FF]/55 border border-[#8941FF]/45 transition-colors cursor-pointer ${
+                      isNavCollapsed ? 'w-11 h-11 justify-center' : 'w-full gap-2.5 px-3 py-2.5'
                     }`}
                   >
                     <ShieldCheck className="w-4 h-4 shrink-0" />
                     {!isNavCollapsed && <span className="truncate">Admin Panel</span>}
                   </button>
                 )}
-              </div>
-            )}
-          </nav>
 
-          {/* MIDDLE SIDEBAR: Streamers "Favorite streamers" + "Top categories" (Image 4) OR Edge-Peeking Mascots */}
-          {isHomeShell && activeTab === 'streamers' && !isNavCollapsed ? (
-            <div
-              className="flex-1 min-h-0 overflow-y-auto mt-4 pt-4 border-t border-white/[0.07] pr-0.5 space-y-5"
-              style={{ scrollbarWidth: 'none' }}
-            >
-              {/* Seller/Admin-Only Host Show / Paid Class CTA in Sidebar */}
-              {canHostShow && (
-                <div className="px-1">
-                  <button
-                    type="button"
-                    onClick={() => setIsStreamSetupModalOpen(true)}
-                    className="w-full py-2 px-3 rounded-xl bg-[#CCFF00] hover:bg-white text-[#000000] text-xs font-black flex items-center justify-center gap-1.5 shadow-md transition-colors cursor-pointer"
-                  >
-                    <Radio className="w-3.5 h-3.5" />
-                    <span>+ Host Show / Class</span>
-                  </button>
-                </div>
-              )}
-
-              {/* Favorite streamers (5 circular avatars row matching reference #4) */}
-              <div className="space-y-2.5 px-1">
-                <p className="text-[11px] font-semibold text-[#E4E4E4]/50 tracking-wide">
-                  Favorite streamers
-                </p>
-                <div className="flex items-center justify-between gap-1">
-                  {allStreamerShows.slice(0, 5).map((show, idx) => {
-                    const ringColors = ['#8941FF', '#CCFF00', '#FF6915', '#FFFFFF', '#8941FF'];
-                    return (
-                      <button
-                        key={show.id}
-                        type="button"
-                        onClick={() => {
-                          setIsStreamerFullscreen(false);
-                          setActiveStreamerShow(show);
-                        }}
-                        title={`${show.creatorName} — ${show.title}`}
-                        className="relative w-7 h-7 rounded-full p-[1.5px] shrink-0 transition-transform hover:scale-110 cursor-pointer"
-                        style={{ backgroundColor: ringColors[idx % ringColors.length] }}
-                      >
-                        <img
-                          src={show.creatorAvatar}
-                          alt={show.creatorName}
-                          className="w-full h-full rounded-full object-cover border border-[#000000]"
-                        />
-                        {show.isLive && (
-                          <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#FF6915] border border-[#000000]" />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Top categories (clean vertical list moved from Streamers top bar) */}
-              <div className="space-y-1 px-1">
-                <p className="text-[11px] font-semibold text-[#E4E4E4]/50 tracking-wide pb-1.5">
-                  Top categories
-                </p>
-                {STREAMER_FILTER_TABS.map((tab) => {
-                  const active = streamerSubTab === tab;
-                  return (
+                {(isVerifiedSeller || role === 'admin') && (
+                  <>
                     <button
-                      key={tab}
                       type="button"
-                      onClick={() => {
-                        setStreamerSubTab(tab);
-                        setStreamerHeroIndex(0);
-                      }}
-                      className={`w-full flex items-center justify-between text-left px-2 py-1.5 rounded-lg text-[13px] transition-all cursor-pointer ${
-                        active
-                          ? 'text-[#CCFF00] font-black bg-[#8941FF]/20 border-l-2 border-[#CCFF00]'
-                          : 'text-white/85 hover:text-[#CCFF00] hover:bg-white/[0.04] font-semibold'
+                      onClick={() => onNavigate('seller-dashboard')}
+                      title="Seller Studio"
+                      className={`flex items-center rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                        isNavCollapsed ? 'w-11 h-11 justify-center' : 'w-full gap-2.5 px-3 py-2.5'
+                      } ${
+                        activeAppView?.startsWith('seller-')
+                          ? 'text-[#CCFF00] bg-[#CCFF00]/15'
+                          : 'text-white/85 hover:text-white bg-white/[0.04] hover:bg-white/[0.08]'
                       }`}
                     >
-                      <span className="truncate">{tab}</span>
-                      {active && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#CCFF00] shrink-0" />
-                      )}
+                      <Store className="w-4 h-4 text-[#CCFF00] shrink-0" />
+                      {!isNavCollapsed && <span className="truncate">Seller Studio</span>}
                     </button>
-                  );
-                })}
-              </div>
 
-              {/* Subtle bottom brand mascot accent */}
-              <div className="relative h-14 overflow-hidden pointer-events-none select-none -mx-3" aria-hidden="true">
-                <div className="absolute -bottom-3 -right-4 -rotate-12 opacity-85">
-                  <BlakaMascot name="egg" color="#CCFF00" eyeColor="#000000" size={56} />
-                </div>
-                <div className="absolute -bottom-3 -left-3 rotate-12 opacity-80">
-                  <BlakaMascot name="bubble" color="#8941FF" eyeColor="#FFFFFF" size={48} />
-                </div>
+                    <button
+                      type="button"
+                      onClick={() => setIsStreamSetupModalOpen(true)}
+                      title="Host Live Show / Paid Class"
+                      className={`flex items-center rounded-xl text-xs font-black bg-[#CCFF00] hover:bg-white text-[#000000] transition-colors cursor-pointer ${
+                        isNavCollapsed ? 'w-11 h-11 justify-center' : 'w-full gap-2 px-3 py-2.5'
+                      }`}
+                    >
+                      <Radio className="w-4 h-4 shrink-0" />
+                      {!isNavCollapsed && <span className="truncate">+ Go Live / Class</span>}
+                    </button>
+                  </>
+                )}
+
+                {isAuthenticated && !isVerifiedSeller && role !== 'admin' && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenBecomeSellerModal
+                        ? onOpenBecomeSellerModal()
+                        : onNavigate('seller-onboarding')
+                    }
+                    title="Become a Seller"
+                    className={`flex items-center rounded-xl text-xs font-bold text-white bg-[#8941FF]/25 hover:bg-[#8941FF]/45 border border-[#8941FF]/40 transition-colors cursor-pointer ${
+                      isNavCollapsed ? 'w-11 h-11 justify-center' : 'w-full gap-2.5 px-3 py-2.5'
+                    }`}
+                  >
+                    <Store className="w-4 h-4 text-[#CCFF00] shrink-0" />
+                    {!isNavCollapsed && <span className="truncate">Become a Seller</span>}
+                  </button>
+                )}
               </div>
-            </div>
-          ) : (
-            <div
-              className={`relative flex-1 min-h-[180px] overflow-hidden pointer-events-none select-none my-1 ${
-                isNavCollapsed ? '-mx-2 w-[calc(100%+16px)]' : '-mx-3 w-[calc(100%+24px)]'
+            )}
+          </div>
+
+          {/* BOTTOM UTILITY RAIL (Exact 4 Items from Reference #3 + Role-Aware Gating) */}
+          <div
+            className={`space-y-0.5 pt-3 mt-2 border-t border-white/[0.08] ${
+              isNavCollapsed ? 'w-full flex flex-col items-center' : 'w-full'
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                if (!isAuthenticated) {
+                  showToast('Sign in to view your orders & active bids.', 'lock');
+                  onOpenLogin();
+                  return;
+                }
+                onNavigate('orders');
+              }}
+              title="My Orders & Bids"
+              className={`flex items-center rounded-xl text-[13px] font-medium transition-colors cursor-pointer ${
+                isNavCollapsed ? 'w-11 h-11 justify-center' : 'w-full gap-3 px-3 py-2'
+              } ${
+                activeAppView === 'orders'
+                  ? 'text-[#CCFF00] bg-white/[0.07] font-bold'
+                  : 'text-white/75 hover:text-white hover:bg-white/[0.04]'
               }`}
-              aria-hidden="true"
             >
-              {isNavCollapsed ? (
-                <>
-                  <div className="absolute top-[8%] -left-[18px] rotate-[16deg] opacity-95">
-                    <BlakaMascot name="bubble" color="#8941FF" eyeColor="#FFFFFF" size={50} />
-                  </div>
-                  <div className="absolute top-[40%] -right-[20px] -rotate-[18deg] opacity-95">
-                    <BlakaMascot name="egg" color="#CCFF00" eyeColor="#000000" size={54} />
-                  </div>
-                  <div className="absolute bottom-[6%] -left-[18px] rotate-[14deg] opacity-95">
-                    <BlakaMascot name="ghost" color="#FF6915" eyeColor="#000000" size={48} />
-                  </div>
-                </>
-              ) : (
-                <>
-                  {/* 1. Upper-left edge peeking mascot (below Shop) */}
-                  <div className="absolute top-[4%] -left-[34px] rotate-[16deg] opacity-95 animate-blaka-float-a">
-                    <BlakaMascot name="bubble" color="#8941FF" eyeColor="#FFFFFF" size={116} />
-                  </div>
-                  {/* 2. Middle-right edge peeking mascot */}
-                  <div className="absolute top-[36%] -right-[36px] -rotate-[18deg] opacity-95 animate-blaka-float-b">
-                    <BlakaMascot name="egg" color="#CCFF00" eyeColor="#000000" size={124} />
-                  </div>
-                  {/* 3. Lower-left edge peeking mascot (above Account) */}
-                  <div className="absolute bottom-[3%] -left-[34px] rotate-[14deg] opacity-95 animate-blaka-float-c">
-                    <BlakaMascot name="ghost" color="#FF6915" eyeColor="#000000" size={110} />
-                  </div>
-                </>
-              )}
-            </div>
-          )}
+              <ShoppingCart className="w-4 h-4 shrink-0 text-white/65" />
+              {!isNavCollapsed && <span className="truncate">My Orders &amp; Bids</span>}
+            </button>
 
-          {/* BOTTOM UTILITY RAIL: Account Modal + Settings Modal */}
-          <div className={`space-y-1 pt-3 border-t border-white/[0.07] ${isNavCollapsed ? 'w-full flex flex-col items-center' : 'w-full'}`}>
+            <button
+              type="button"
+              onClick={() => {
+                setProfileSubTab('activity');
+                setIsAccountModalOpen(true);
+              }}
+              title="Saved Reminders"
+              className={`flex items-center justify-between rounded-xl text-[13px] font-medium text-white/75 hover:text-white hover:bg-white/[0.04] transition-colors cursor-pointer ${
+                isNavCollapsed ? 'w-11 h-11 justify-center' : 'w-full px-3 py-2'
+              }`}
+            >
+              <span className="flex items-center gap-3 min-w-0">
+                <Bell className="w-4 h-4 shrink-0 text-white/65" />
+                {!isNavCollapsed && <span className="truncate">Saved Reminders</span>}
+              </span>
+              {!isNavCollapsed && Object.values(reminderIds).filter(Boolean).length > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-[#FF6915] text-white text-[10px] font-black tabular-nums">
+                  {Object.values(reminderIds).filter(Boolean).length}
+                </span>
+              )}
+            </button>
+
             <button
               type="button"
               onClick={() => setIsAccountModalOpen(true)}
               title={isAuthenticated ? 'Account' : 'Account / Login'}
-              className={`flex items-center rounded-xl text-sm font-bold transition-all cursor-pointer ${
-                isNavCollapsed ? 'w-11 h-11 justify-center' : 'w-full gap-3.5 px-3.5 py-2.5'
+              className={`flex items-center justify-between rounded-xl text-[13px] font-medium transition-all cursor-pointer ${
+                isNavCollapsed ? 'w-11 h-11 justify-center' : 'w-full px-3 py-2'
               } ${
                 isAccountModalOpen
-                  ? 'text-[#CCFF00] bg-[#CCFF00]/12'
-                  : 'text-white/80 hover:text-white hover:bg-white/[0.06]'
+                  ? 'text-[#CCFF00] bg-white/[0.07] font-bold'
+                  : 'text-white/75 hover:text-white hover:bg-white/[0.04]'
               }`}
             >
-              <User className="w-4 h-4 shrink-0" />
-              {!isNavCollapsed && <span className="truncate">Account</span>}
+              <span className="flex items-center gap-3 min-w-0">
+                <User className="w-4 h-4 shrink-0 text-white/65" />
+                {!isNavCollapsed && <span className="truncate">Account</span>}
+              </span>
+              {!isNavCollapsed && (
+                <span
+                  className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider shrink-0 ${
+                    role === 'admin'
+                      ? 'bg-[#8941FF] text-white'
+                      : isVerifiedSeller
+                        ? 'bg-[#CCFF00] text-[#000000]'
+                        : isAuthenticated
+                          ? 'bg-white/15 text-white/90'
+                          : 'bg-white/[0.08] text-white/50'
+                  }`}
+                >
+                  {role === 'admin'
+                    ? 'Admin'
+                    : isVerifiedSeller
+                      ? 'Seller'
+                      : isAuthenticated
+                        ? 'Buyer'
+                        : 'Guest'}
+                </span>
+              )}
             </button>
 
             <button
               type="button"
               onClick={() => setIsSettingsModalOpen(true)}
               title="Settings"
-              className={`flex items-center rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                isNavCollapsed ? 'w-11 h-11 justify-center' : 'w-full gap-3.5 px-3.5 py-2.5'
+              className={`flex items-center rounded-xl text-[13px] font-medium transition-colors cursor-pointer ${
+                isNavCollapsed ? 'w-11 h-11 justify-center' : 'w-full gap-3 px-3 py-2'
               } ${
                 isSettingsModalOpen
-                  ? 'text-[#CCFF00] bg-[#CCFF00]/12 font-bold'
-                  : 'text-white/65 hover:text-white hover:bg-white/[0.05]'
+                  ? 'text-[#CCFF00] bg-white/[0.07] font-bold'
+                  : 'text-white/70 hover:text-white hover:bg-white/[0.04]'
               }`}
             >
-              <Settings className="w-4 h-4 shrink-0" />
+              <Settings className="w-4 h-4 shrink-0 text-white/60" />
               {!isNavCollapsed && <span className="truncate">Settings</span>}
             </button>
           </div>
@@ -3512,40 +3821,72 @@ export default function WebStreamingShell({
           )}
 
           {/* ============================================================= */}
-          {/* TAB 2: STREAMERS (HERO CAROUSEL + STORIES + BENTO + 4-COL)    */}
+          {/* TAB 2: STREAMERS & LIVE SHOPPING STAGE (Exact Reference #1)   */}
           {/* ============================================================= */}
           {isHomeShell && activeTab === 'streamers' && (() => {
-            const carouselPool = filteredStreamerShows.length > 0 ? filteredStreamerShows : allStreamerShows;
-            const safeHeroIdx = ((streamerHeroIndex % carouselPool.length) + carouselPool.length) % carouselPool.length;
-            const heroShow = carouselPool[safeHeroIdx];
-            const prevHeroShow = carouselPool[(safeHeroIdx - 1 + carouselPool.length) % carouselPool.length];
-            const nextHeroShow = carouselPool[(safeHeroIdx + 1) % carouselPool.length];
+            const stagePool = filteredStreamerShows.length > 0 ? filteredStreamerShows : allStreamerShows;
+            const safeHeroIdx = ((streamerHeroIndex % stagePool.length) + stagePool.length) % stagePool.length;
+            const heroShow = stagePool[safeHeroIdx];
+            const heroMeta = heroShow ? getShowShopMeta(heroShow) : null;
             const heroTicketPrice = heroShow ? getEffectiveTicketPrice(heroShow) : 0;
             const heroUnlocked = heroShow ? Boolean(unlockedTicketIds[heroShow.id]) : false;
 
-            // Bento Section (Explore Live Courses & Shows): strictly matching shows for active category
-            const bentoLead = filteredStreamerShows[0];
-            const bentoGrid4 = filteredStreamerShows.slice(1, 5);
+            // LIVE SHOPPING LISTINGS row (strictly matching active view; zero upcoming drops on Live Now!)
+            const pureLiveShows = allStreamerShows.filter((s) => s.isLive && !s.isUpcoming);
+            const liveListingsPool =
+              streamerSubTab === 'Live Now'
+                ? filteredStreamerShows
+                : filteredStreamerShows.length >= 5
+                  ? filteredStreamerShows
+                  : [
+                      ...filteredStreamerShows,
+                      ...pureLiveShows.filter(
+                        (s) => !filteredStreamerShows.some((f) => f.id === s.id)
+                      ),
+                    ];
+            const primaryShoppingListings = liveListingsPool.slice(0, 8);
 
-            // Bottom 4-Col Row (Choose The Best One For You) — prioritize category matches, pad to full 4-col row
-            const usedIds = new Set([bentoLead?.id, ...bentoGrid4.map((s) => s.id)].filter(Boolean));
-            const remainingMatching = filteredStreamerShows.filter((s) => !usedIds.has(s.id));
-            const fallbackRecommendations = allStreamerShows.filter(
-              (s) => !usedIds.has(s.id) && !remainingMatching.some((r) => r.id === s.id)
-            );
-            const recPool = [...remainingMatching, ...fallbackRecommendations];
-            const recommendedList = showAllRecommendedShows ? recPool : recPool.slice(0, 4);
+            // Continuation Grid:
+            // - On "Live Now": 100% ALL LIVE SHOWS (no Upcoming Drops!)
+            // - On "Upcoming Drops": Upcoming scheduled drops
+            // - On other views/categories: Remaining matching shows
+            const remainingLivePool = liveListingsPool.slice(5);
+            const continuationList = showAllRecommendedShows
+              ? liveListingsPool
+              : remainingLivePool.length >= 4
+                ? remainingLivePool.slice(0, 10)
+                : liveListingsPool;
 
-            const ringGradients = [
-              'from-[#8941FF] via-[#FF6915] to-[#CCFF00]',
-              'from-[#CCFF00] via-[#8941FF] to-[#FF6915]',
-              'from-[#FF6915] via-[#CCFF00] to-[#8941FF]',
-            ];
+            const handleBuyPinnedItem = (
+              e: React.MouseEvent,
+              show: StreamerShowItem,
+              meta: ShowShopMeta
+            ) => {
+              e.stopPropagation();
+              // Paid Class / Ticket -> Direct Paystack to Host's Blaka Account (NO escrow!)
+              if (meta.badgeType === 'PAID PASS') {
+                setIsStreamerFullscreen(false);
+                setActiveStreamerShow(show);
+                return;
+              }
+              // In-Stream Item Purchase -> Paystack Escrow Checkout!
+              if (!requireAuthForMoneyAction(`buy "${meta.pinnedTitle}"`)) return;
+              onRouteToCheckout({
+                itemId: `pinned-${show.id}`,
+                streamId: show.id,
+                title: meta.pinnedTitle,
+                price: meta.pinnedPriceZAR,
+                sellerName: show.creatorName,
+                sellerHandle: `@${show.creatorHandle}`,
+                imageUrl: show.imageUrl,
+                isDigital: false,
+              });
+            };
 
             return (
-              <div className="h-full w-full overflow-y-auto bg-[#000000] px-4 sm:px-6 lg:px-7 pt-3 pb-24 md:pb-14">
-                <div className="w-full space-y-7">
-                  {/* Mobile-only horizontal category selector (desktop categories live in the left sidebar) */}
+              <div className="h-full w-full overflow-y-auto bg-[#060609] px-4 sm:px-6 lg:px-8 pt-4 pb-24 md:pb-14">
+                <div className="w-full space-y-6">
+                  {/* Mobile-only horizontal selector (< md where desktop sidebar is hidden) */}
                   <div
                     className="flex md:hidden items-center gap-2 overflow-x-auto pb-1"
                     style={{ scrollbarWidth: 'none' }}
@@ -3554,9 +3895,9 @@ export default function WebStreamingShell({
                       <button
                         type="button"
                         onClick={() => setIsStreamSetupModalOpen(true)}
-                        className="px-3 py-1.5 rounded-full bg-[#8941FF] text-white text-xs font-black whitespace-nowrap cursor-pointer shrink-0"
+                        className="px-3 py-1.5 rounded-full bg-[#CCFF00] text-[#000000] text-xs font-black whitespace-nowrap cursor-pointer shrink-0"
                       >
-                        + Host Show
+                        + Go Live
                       </button>
                     )}
                     {STREAMER_FILTER_TABS.map((tab) => {
@@ -3571,7 +3912,7 @@ export default function WebStreamingShell({
                           }}
                           className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
                             active
-                              ? 'bg-[#CCFF00] text-[#000000]'
+                              ? 'bg-[#8941FF] text-white'
                               : 'bg-[#141418] text-white/75 border border-white/10'
                           }`}
                         >
@@ -3582,658 +3923,489 @@ export default function WebStreamingShell({
                   </div>
 
                   {/* ======================================================= */}
-                  {/* 1. FEATURED 3-CARD PEEK HERO CAROUSEL (Reference #2)    */}
+                  {/* 1. SPLIT WIDESCREEN FEATURED LIVE SHOP & STREAM HERO    */}
                   {/* ======================================================= */}
-                  {heroShow && (
-                    <section aria-label="Featured live streams" className="relative w-full">
-                      <div className="relative flex items-center justify-center gap-4 overflow-hidden">
-                        {/* Left Peek Card (Desktop) */}
-                        {carouselPool.length > 1 && prevHeroShow && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setStreamerHeroIndex(
-                                (safeHeroIdx - 1 + carouselPool.length) % carouselPool.length
-                              )
-                            }
-                            aria-label={`Previous stream: ${prevHeroShow.title}`}
-                            className="hidden lg:block relative w-[12%] h-[320px] xl:h-[360px] rounded-2xl overflow-hidden shrink-0 opacity-45 hover:opacity-75 transition-all cursor-pointer border border-white/10"
-                          >
-                            <img
-                              src={prevHeroShow.imageUrl}
-                              alt={prevHeroShow.title}
-                              className="w-full h-full object-cover"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/40 to-black/20" />
-                          </button>
-                        )}
-
-                        {/* Center Featured Live Hero Card */}
-                        <div
-                          onClick={() => {
+                  {heroShow && heroMeta && (
+                    <section aria-label="Featured live shop and stream" className="relative w-full">
+                      <div
+                        onClick={() => {
+                          setIsStreamerFullscreen(false);
+                          setActiveStreamerShow(heroShow);
+                        }}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
                             setIsStreamerFullscreen(false);
                             setActiveStreamerShow(heroShow);
-                          }}
-                          role="button"
-                          tabIndex={0}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              setIsStreamerFullscreen(false);
-                              setActiveStreamerShow(heroShow);
-                            }
-                          }}
-                          className="relative flex-1 min-w-0 h-[290px] sm:h-[350px] xl:h-[390px] rounded-3xl overflow-hidden bg-[#121216] border border-white/12 group cursor-pointer shadow-[0_24px_70px_rgba(0,0,0,0.65)]"
-                        >
+                          }
+                        }}
+                        className="relative w-full min-h-[340px] sm:min-h-[370px] lg:h-[395px] rounded-3xl overflow-hidden bg-[#0D0D11] border border-white/[0.1] shadow-[0_28px_80px_rgba(137,65,255,0.12)] group cursor-pointer grid grid-cols-1 lg:grid-cols-12"
+                      >
+                        {/* Right-side full-bleed studio image/video (extends under seamless left fade on desktop) */}
+                        <div className="relative lg:absolute lg:inset-y-0 lg:right-0 lg:w-[58%] h-56 sm:h-64 lg:h-full overflow-hidden">
                           <img
                             src={heroShow.imageUrl}
                             alt={heroShow.title}
-                            className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-700"
+                            className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-700"
                           />
-                          {/* Cinematic Left-to-Right Scrim */}
-                          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#000000]/92 via-[#000000]/55 to-[#000000]/15" />
-                          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#000000]/80 via-transparent to-transparent" />
+                          {/* Smooth horizontal blend from obsidian left panel into bright studio right */}
+                          <div className="pointer-events-none hidden lg:block absolute inset-0 bg-gradient-to-r from-[#0D0D11] via-[#0D0D11]/55 to-transparent" />
+                          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/15" />
 
-                          {/* Left Content Stack (Exact Reference #2 Hierarchy) */}
-                          <div className="absolute inset-y-0 left-0 w-full sm:w-[72%] lg:w-[62%] p-6 sm:p-8 lg:p-10 flex flex-col justify-between">
-                            {/* Top Badge: Orange Live Pill (or Upcoming / Format) */}
-                            <div className="flex items-center gap-2">
+                          {/* Floating PINNED ITEM Glass Card (Bottom-Right of Hero, Exact Reference #1) */}
+                          <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="absolute bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:w-[390px] lg:w-[420px] z-20 rounded-2xl bg-[#13131A]/90 backdrop-blur-xl border border-white/15 p-2.5 sm:p-3 flex items-center justify-between gap-3 shadow-2xl"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <img
+                                src={heroShow.creatorAvatar}
+                                alt={heroMeta.pinnedTitle}
+                                className="w-11 h-11 rounded-xl object-cover border border-white/20 shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <p className="text-[9.5px] font-bold uppercase tracking-[0.12em] text-white/50">
+                                  PINNED ITEM
+                                </p>
+                                <p className="text-xs sm:text-[13px] font-black text-white truncate">
+                                  {heroMeta.pinnedTitle} · {formatZAR(heroMeta.pinnedPriceZAR)}
+                                </p>
+                                <p className="text-[11px] font-bold text-[#FF6915] truncate">
+                                  ({heroMeta.stockLeftLabel})
+                                </p>
+                              </div>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={(e) => handleBuyPinnedItem(e, heroShow, heroMeta)}
+                              className="px-4 py-2 rounded-xl bg-[#8941FF] hover:bg-[#CCFF00] text-white hover:text-[#000000] text-[11px] font-black uppercase tracking-wider shrink-0 shadow-lg transition-all active:scale-95 cursor-pointer"
+                            >
+                              {heroMeta.badgeType === 'PAID PASS'
+                                ? heroUnlocked
+                                  ? 'WATCH'
+                                  : 'JOIN PASS'
+                                : 'BUY NOW'}
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Left Info Panel (Exact Reference #1 Hierarchy) */}
+                        <div className="relative z-10 lg:col-span-6 p-6 sm:p-8 lg:p-10 flex flex-col justify-between bg-[#0D0D11] lg:bg-transparent">
+                          <div className="space-y-4">
+                            {/* Top Orange LIVE Badge */}
+                            <div className="flex items-center gap-2 flex-wrap">
                               <span
-                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-black tracking-wide shadow-lg"
+                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider shadow"
                                 style={{
-                                  backgroundColor: heroShow.isLive ? '#FF6915' : '#525252',
+                                  backgroundColor: heroShow.isLive ? '#FF5722' : '#525252',
                                   color: '#FFFFFF',
                                 }}
                               >
                                 <Radio className="w-3.5 h-3.5" />
-                                <span>{heroShow.isLive ? 'Live' : 'Upcoming'}</span>
+                                <span>{heroShow.isLive ? 'LIVE' : 'UPCOMING'}</span>
                               </span>
-                              <span
-                                className="px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider"
-                                style={{
-                                  backgroundColor: STREAM_FORMAT_META[heroShow.streamFormat].badgeBg,
-                                  color: STREAM_FORMAT_META[heroShow.streamFormat].badgeText,
-                                }}
-                              >
-                                {heroShow.streamFormat}
-                              </span>
-                              {heroTicketPrice > 0 && (
-                                <span
-                                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider shadow ${
-                                    heroUnlocked
-                                      ? 'bg-[#CCFF00] text-[#000000]'
-                                      : 'bg-[#8941FF] text-white'
-                                  }`}
-                                >
-                                  <Ticket className="w-3 h-3" />
-                                  <span>
-                                    {heroUnlocked ? 'Pass Unlocked' : `Ticket · ${formatZAR(heroTicketPrice)}`}
-                                  </span>
+                              {streamerSubTab !== 'Live Now' && (
+                                <span className="px-2.5 py-1 rounded-full bg-white/[0.08] border border-white/10 text-[10px] font-bold text-[#CCFF00]">
+                                  {streamerSubTab}
                                 </span>
                               )}
                             </div>
 
-                            {/* Center: Streamer Avatar + Title + Viewers + Sub-tags */}
-                            <div className="space-y-3.5 my-auto">
-                              <div className="flex items-center gap-3.5">
-                                <img
-                                  src={heroShow.creatorAvatar}
-                                  alt={heroShow.creatorName}
-                                  className="w-12 h-12 rounded-full object-cover ring-2 ring-[#CCFF00]/70 shrink-0 shadow-lg"
-                                />
-                                <div className="min-w-0">
-                                  <h2 className="text-lg sm:text-2xl lg:text-[26px] font-black text-white tracking-tight leading-tight line-clamp-2 drop-shadow">
-                                    {heroShow.creatorName}
-                                  </h2>
-                                  <p className="text-xs sm:text-sm font-semibold text-[#E4E4E4]/85 mt-0.5 truncate">
-                                    {getPrimaryCategoryById(heroShow.primaryCategory)?.label || heroShow.eyebrow}{' '}
-                                    | {formatCompactCount(heroShow.viewers)} Watching
-                                  </p>
-                                </div>
-                              </div>
+                            {/* Bold Title */}
+                            <h1 className="text-xl sm:text-2xl lg:text-[28px] font-black text-white tracking-tight leading-[1.12] max-w-lg">
+                              {heroShow.id === 'streamer-beauty-class'
+                                ? 'Ayanda Beauty Studio | LIVE SHOP & MASTERCLASS'
+                                : `${heroShow.creatorName} | ${heroShow.title}`}
+                            </h1>
 
-                              <p className="text-xs sm:text-sm text-[#E4E4E4]/80 line-clamp-1 max-w-lg">
-                                {heroShow.title}
-                              </p>
-
-                              {/* Translucent Sub-Tag Pills (Reference #2) */}
-                              <div className="flex flex-wrap items-center gap-2">
-                                {heroShow.subTags.map((tag) => (
-                                  <span
-                                    key={tag}
-                                    className="px-3.5 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/15 text-[11px] font-bold text-white/95"
-                                  >
-                                    {tag}
-                                  </span>
-                                ))}
-                                <span className="px-3.5 py-1 rounded-full bg-white/12 backdrop-blur-md border border-white/10 text-[11px] font-bold text-[#CCFF00]">
-                                  {heroShow.duration}
-                                </span>
-                              </div>
+                            {/* Meta Row: LIVE NOW · Viewers · South Africa City */}
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-white/75">
+                              <span className="inline-flex items-center gap-1 text-[#FF6915] font-extrabold">
+                                <Flame className="w-3.5 h-3.5" />
+                                <span>{heroShow.isLive ? 'LIVE NOW' : heroShow.startsInLabel || 'SCHEDULED'}</span>
+                              </span>
+                              <span className="text-white/30">·</span>
+                              <span className="tabular-nums">
+                                {formatCompactCount(heroShow.viewers)} Watching
+                              </span>
+                              <span className="text-white/30">·</span>
+                              <span className="inline-flex items-center gap-1 text-white/70">
+                                <MapPin className="w-3.5 h-3.5 text-white/50" />
+                                <span>{heroMeta.city}</span>
+                              </span>
                             </div>
 
-                            {/* Bottom CTA: Vibrant "Watch >" or "Join Class · R120 >" Button */}
-                            <div className="flex items-center gap-3">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setIsStreamerFullscreen(false);
-                                  setActiveStreamerShow(heroShow);
-                                }}
-                                className="px-5 py-2.5 rounded-xl bg-[#8941FF] hover:bg-[#CCFF00] text-white hover:text-[#000000] text-sm font-black inline-flex items-center gap-1.5 shadow-xl transition-all active:scale-95 cursor-pointer"
-                              >
-                                {heroTicketPrice > 0 && !heroUnlocked && (
-                                  <Ticket className="w-4 h-4" />
-                                )}
-                                <span>
-                                  {heroTicketPrice > 0 && !heroUnlocked
-                                    ? `Join · ${formatZAR(heroTicketPrice)}`
-                                    : 'Watch'}
-                                </span>
-                                <ChevronRight className="w-4 h-4" />
-                              </button>
+                            {/* Short Editorial Description */}
+                            <p className="text-xs sm:text-[13px] text-white/60 leading-relaxed line-clamp-2 max-w-md">
+                              {heroShow.description}
+                            </p>
 
-                              {/* Carousel Dot Indicators */}
-                              {carouselPool.length > 1 && (
-                                <div className="hidden sm:flex items-center gap-1.5 ml-2">
-                                  {carouselPool.slice(0, 6).map((cItem, cIdx) => (
-                                    <button
-                                      key={cItem.id}
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        setStreamerHeroIndex(cIdx);
-                                      }}
-                                      aria-label={`View featured show ${cIdx + 1}`}
-                                      className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                                        safeHeroIdx === cIdx
-                                          ? 'w-6 bg-[#CCFF00]'
-                                          : 'w-1.5 bg-white/30 hover:bg-white/60'
-                                      }`}
-                                    />
-                                  ))}
-                                </div>
-                              )}
+                            {/* Category & Live Sale Tag Pills */}
+                            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                              <span className="px-3 py-1 rounded-full bg-white/[0.08] border border-white/10 text-[11px] font-semibold text-white/85">
+                                {heroMeta.shopCategory}
+                              </span>
+                              <span className="px-3 py-1 rounded-full bg-[#FF6915]/20 border border-[#FF6915]/35 text-[11px] font-bold text-[#FF8C4B]">
+                                {heroMeta.badgeType === 'PAID PASS'
+                                  ? heroTicketPrice > 0
+                                    ? `Paid Pass · ${formatZAR(heroTicketPrice)}`
+                                    : 'Live Class'
+                                  : heroMeta.badgeType === 'LIVE BID'
+                                    ? 'Live Auction'
+                                    : 'Live Sale'}
+                              </span>
                             </div>
                           </div>
-                        </div>
 
-                        {/* Right Peek Card (Desktop) */}
-                        {carouselPool.length > 1 && nextHeroShow && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setStreamerHeroIndex((safeHeroIdx + 1) % carouselPool.length)
-                            }
-                            aria-label={`Next stream: ${nextHeroShow.title}`}
-                            className="hidden lg:block relative w-[12%] h-[320px] xl:h-[360px] rounded-2xl overflow-hidden shrink-0 opacity-45 hover:opacity-75 transition-all cursor-pointer border border-white/10"
-                          >
-                            <img
-                              src={nextHeroShow.imageUrl}
-                              alt={nextHeroShow.title}
-                              className="w-full h-full object-cover"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-l from-black/75 via-black/40 to-black/20" />
-                          </button>
-                        )}
+                          {/* Primary Electric Purple CTA + Carousel Switcher */}
+                          <div className="flex items-center justify-between gap-3 pt-5">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setIsStreamerFullscreen(false);
+                                setActiveStreamerShow(heroShow);
+                              }}
+                              className="px-6 py-2.5 rounded-xl bg-[#8941FF] hover:bg-[#CCFF00] text-white hover:text-[#000000] text-xs sm:text-[13px] font-black uppercase tracking-wider inline-flex items-center gap-1.5 shadow-[0_10px_28px_rgba(137,65,255,0.4)] transition-all active:scale-95 cursor-pointer"
+                            >
+                              <span>
+                                {heroMeta.badgeType === 'PAID PASS' && !heroUnlocked && heroTicketPrice > 0
+                                  ? `WATCH & JOIN · ${formatZAR(heroTicketPrice)}`
+                                  : 'WATCH & SHOP'}
+                              </span>
+                              <ChevronRight className="w-4 h-4" />
+                            </button>
+
+                            {stagePool.length > 1 && (
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setStreamerHeroIndex(
+                                      (safeHeroIdx - 1 + stagePool.length) % stagePool.length
+                                    );
+                                  }}
+                                  aria-label="Previous featured stream"
+                                  className="w-8 h-8 rounded-full bg-white/[0.07] hover:bg-[#CCFF00] text-white hover:text-[#000000] border border-white/10 flex items-center justify-center cursor-pointer transition-colors"
+                                >
+                                  <ChevronLeft className="w-4 h-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setStreamerHeroIndex((safeHeroIdx + 1) % stagePool.length);
+                                  }}
+                                  aria-label="Next featured stream"
+                                  className="w-8 h-8 rounded-full bg-white/[0.07] hover:bg-[#CCFF00] text-white hover:text-[#000000] border border-white/10 flex items-center justify-center cursor-pointer transition-colors"
+                                >
+                                  <ChevronRight className="w-4 h-4" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
                       </div>
 
-                      {/* Floating Circular Left & Right Carousel Navigation Arrows */}
-                      {carouselPool.length > 1 && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setStreamerHeroIndex(
-                                (safeHeroIdx - 1 + carouselPool.length) % carouselPool.length
-                              )
-                            }
-                            aria-label="Previous featured stream"
-                            className="absolute left-2 sm:left-3 lg:left-[6%] top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-[#000000]/85 hover:bg-[#CCFF00] text-white hover:text-[#000000] border border-white/20 shadow-2xl flex items-center justify-center transition-all cursor-pointer"
-                          >
-                            <ChevronLeft className="w-5 h-5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setStreamerHeroIndex((safeHeroIdx + 1) % carouselPool.length)
-                            }
-                            aria-label="Next featured stream"
-                            className="absolute right-2 sm:right-3 lg:right-[6%] top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-[#000000]/85 hover:bg-[#CCFF00] text-white hover:text-[#000000] border border-white/20 shadow-2xl flex items-center justify-center transition-all cursor-pointer"
-                          >
-                            <ChevronRight className="w-5 h-5" />
-                          </button>
-                        </>
-                      )}
+                      {/* Centered Subtle Scroll Cue (Exact Reference #1) */}
+                      <div className="flex justify-center pt-3">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            document
+                              .getElementById('blaka-live-shopping-listings')
+                              ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                          }}
+                          className="inline-flex items-center gap-1.5 text-[11px] font-medium text-white/45 hover:text-[#CCFF00] transition-colors cursor-pointer"
+                        >
+                          <ArrowDown className="w-3 h-3" />
+                          <span>Scroll down to view more</span>
+                        </button>
+                      </div>
                     </section>
                   )}
 
                   {/* ======================================================= */}
-                  {/* 2. CIRCULAR STREAMER AVATARS STRIP (Reference #3 Top)   */}
+                  {/* 2. LIVE SHOPPING LISTINGS (Horizontal 5-Card Row)       */}
                   {/* ======================================================= */}
-                  <section aria-label="Live creators strip" className="relative">
-                    <div
-                      ref={streamerStoriesRef}
-                      className="flex items-start gap-4 sm:gap-5 overflow-x-auto pb-1 pr-10 scroll-smooth"
-                      style={{ scrollbarWidth: 'none' }}
-                    >
-                      {allStreamerShows.map((show, idx) => {
-                        const nameParts = show.creatorName.split(' ');
-                        const firstLine = nameParts[0] || show.creatorHandle;
-                        const secondLine = nameParts.slice(1).join(' ') || `@${show.creatorHandle}`;
-                        return (
-                          <button
-                            key={`avatar-strip-${show.id}`}
-                            type="button"
-                            onClick={() => {
-                              setIsStreamerFullscreen(false);
-                              setActiveStreamerShow(show);
-                            }}
-                            className="flex flex-col items-center gap-2 shrink-0 w-[68px] sm:w-[74px] group cursor-pointer"
-                          >
-                            <div
-                              className={`relative w-14 h-14 sm:w-[60px] sm:h-[60px] rounded-full p-[2.5px] bg-gradient-to-tr ${ringGradients[idx % ringGradients.length]} group-hover:scale-105 transition-transform shadow-lg`}
-                            >
-                              <div className="w-full h-full rounded-full p-[2px] bg-[#000000]">
-                                <img
-                                  src={show.creatorAvatar}
-                                  alt={show.creatorName}
-                                  className="w-full h-full rounded-full object-cover"
-                                />
-                              </div>
-                              {show.isLive && (
-                                <span className="absolute -bottom-0.5 right-0.5 w-3 h-3 rounded-full bg-[#CCFF00] border-2 border-[#000000]" />
-                              )}
-                            </div>
-                            <span className="text-[11px] font-semibold text-[#E4E4E4]/85 group-hover:text-[#CCFF00] leading-tight text-center transition-colors line-clamp-2">
-                              {firstLine}
-                              <br />
-                              <span className="text-[#E4E4E4]/60 group-hover:text-white/90">
-                                {secondLine}
-                              </span>
-                            </span>
-                          </button>
-                        );
-                      })}
+                  <section id="blaka-live-shopping-listings" className="space-y-3.5">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <h2 className="text-xs sm:text-sm font-black uppercase tracking-[0.08em] text-white">
+                          {streamerSubTab === 'Live Now'
+                            ? 'LIVE SHOPPING LISTINGS'
+                            : `${streamerSubTab.toUpperCase()} — LIVE LISTINGS`}
+                        </h2>
+                        <span className="px-2 py-0.5 rounded-full bg-white/[0.07] text-[10px] font-bold text-[#CCFF00] tabular-nums">
+                          {filteredStreamerShows.length}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            streamerStoriesRef.current?.scrollBy({ left: -340, behavior: 'smooth' });
+                          }}
+                          aria-label="Scroll listings left"
+                          className="w-7 h-7 rounded-full bg-white/[0.06] hover:bg-[#CCFF00] text-white/80 hover:text-[#000000] flex items-center justify-center cursor-pointer transition-colors"
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            streamerStoriesRef.current?.scrollBy({ left: 340, behavior: 'smooth' });
+                          }}
+                          aria-label="Scroll listings right"
+                          className="w-7 h-7 rounded-full bg-white/[0.06] hover:bg-[#CCFF00] text-white/80 hover:text-[#000000] flex items-center justify-center cursor-pointer transition-colors"
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        streamerStoriesRef.current?.scrollBy({ left: 320, behavior: 'smooth' });
-                      }}
-                      aria-label="Scroll streamers right"
-                      className="hidden sm:flex absolute right-0 top-4 w-8 h-8 rounded-full bg-[#1C1C22] hover:bg-[#CCFF00] text-white hover:text-[#000000] border border-white/15 items-center justify-center shadow-xl transition-colors cursor-pointer"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </section>
-
-                  {/* ======================================================= */}
-                  {/* 3. EXPLORE LIVE COURSES & SHOWS BENTO (Reference #3)    */}
-                  {/* ======================================================= */}
-                  {filteredStreamerShows.length === 0 ? (
-                    <div className="rounded-2xl bg-[#0E0E11] border border-white/10 p-10 text-center space-y-3">
-                      <Radio className="w-8 h-8 text-[#CCFF00] mx-auto" />
-                      <p className="text-sm font-bold text-white">
-                        No shows currently match &ldquo;{streamerSearch || streamerSubTab}&rdquo;
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setStreamerSubTab('Live Now');
-                          setStreamerSearch('');
-                          setStreamerHeroIndex(0);
-                        }}
-                        className="px-4 py-2 rounded-full bg-[#CCFF00] text-[#000000] text-xs font-black cursor-pointer"
+                    {filteredStreamerShows.length === 0 ? (
+                      <div className="rounded-2xl bg-[#101015] border border-white/10 p-10 text-center space-y-3">
+                        <Radio className="w-8 h-8 text-[#CCFF00] mx-auto" />
+                        <p className="text-sm font-bold text-white">
+                          No live listings match &ldquo;{searchQuery || streamerSubTab}&rdquo;
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setStreamerSubTab('Live Now');
+                            setSearchQuery('');
+                            setStreamerHeroIndex(0);
+                          }}
+                          className="px-4 py-2 rounded-full bg-[#CCFF00] text-[#000000] text-xs font-black cursor-pointer"
+                        >
+                          Show All Live Now
+                        </button>
+                      </div>
+                    ) : (
+                      <div
+                        ref={streamerStoriesRef}
+                        className="flex items-stretch gap-4 overflow-x-auto pb-2 scroll-smooth"
+                        style={{ scrollbarWidth: 'none' }}
                       >
-                        Show Live Now
-                      </button>
-                    </div>
-                  ) : (
-                    <>
-                      <section className="space-y-4">
-                        <div className="flex items-center justify-between gap-4">
-                          <h3 className="text-base sm:text-lg font-black text-white tracking-tight">
-                            {streamerSubTab === 'Live Now'
-                              ? 'Explore Live Courses & Shows'
-                              : `Explore ${streamerSubTab}`}
-                          </h3>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setStreamerSubTab(streamerSubTab === 'Classes' ? 'Live Now' : 'Classes');
-                              setStreamerHeroIndex(0);
-                            }}
-                            className="text-xs font-bold text-[#FF6915] hover:text-[#CCFF00] transition-colors cursor-pointer"
-                          >
-                            See More
-                          </button>
-                        </div>
-
-                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                          {/* Left Large Feature Card (col-span-6) */}
-                          {bentoLead && (
+                        {primaryShoppingListings.map((show) => {
+                          const meta = getShowShopMeta(show);
+                          const isPaidPass = meta.badgeType === 'PAID PASS';
+                          const pillBg =
+                            meta.badgeType === 'PAID PASS'
+                              ? '#E04E5C'
+                              : meta.badgeType === 'LIVE BID'
+                                ? '#E5484D'
+                                : '#D94336';
+                          return (
                             <article
+                              key={`shop-live-${show.id}`}
                               onClick={() => {
                                 setIsStreamerFullscreen(false);
-                                setActiveStreamerShow(bentoLead);
+                                setActiveStreamerShow(show);
                               }}
                               role="button"
                               tabIndex={0}
                               onKeyDown={(e) => {
                                 if (e.key === 'Enter') {
                                   setIsStreamerFullscreen(false);
-                                  setActiveStreamerShow(bentoLead);
+                                  setActiveStreamerShow(show);
                                 }
                               }}
-                              className={`${bentoGrid4.length === 0 ? 'lg:col-span-12' : 'lg:col-span-6'} relative min-h-[260px] sm:min-h-[330px] lg:h-[360px] rounded-2xl overflow-hidden bg-[#121216] border border-white/[0.08] hover:border-[#CCFF00]/60 group cursor-pointer shadow-2xl transition-all`}
+                              className="w-[248px] sm:w-[268px] lg:w-[calc((100%-64px)/5)] min-w-[235px] shrink-0 rounded-2xl overflow-hidden bg-[#121216] border border-white/[0.08] hover:border-[#8941FF]/70 group cursor-pointer shadow-xl transition-all flex flex-col"
                             >
-                              <img
-                                src={bentoLead.imageUrl}
-                                alt={bentoLead.title}
-                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                              />
-                              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-black/25" />
-
-                              {/* Top-Left: Paid Ticket Badge (for Paid Classes/Gym Sessions) */}
-                              {getEffectiveTicketPrice(bentoLead) > 0 && (
-                                <div className="absolute top-3.5 left-3.5">
-                                  <span
-                                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-wider shadow-md ${
-                                      unlockedTicketIds[bentoLead.id]
-                                        ? 'bg-[#CCFF00] text-[#000000]'
-                                        : 'bg-[#8941FF] text-white'
-                                    }`}
-                                  >
-                                    <Ticket className="w-3 h-3" />
-                                    <span>
-                                      {unlockedTicketIds[bentoLead.id]
-                                        ? 'Pass Unlocked'
-                                        : `Paid Pass · ${formatZAR(getEffectiveTicketPrice(bentoLead))}`}
-                                    </span>
-                                  </span>
-                                </div>
-                              )}
-
-                              {/* Top-Right: White Live Broadcast Icon + Dark Frosted Duration Pill */}
-                              <div className="absolute top-3.5 right-3.5 flex items-center gap-2">
-                                <span className="w-8 h-7 rounded-md bg-white text-[#8941FF] flex items-center justify-center shadow-md">
-                                  <Radio className="w-4 h-4" />
-                                </span>
-                                <span className="px-2.5 h-7 rounded-md bg-black/70 backdrop-blur-md border border-white/10 text-white text-xs font-bold inline-flex items-center gap-1.5 tabular-nums">
-                                  <Clock className="w-3.5 h-3.5 text-[#CCFF00]" />
-                                  <span>{bentoLead.duration}</span>
-                                </span>
-                              </div>
-
-                              {/* Bottom-Left: Avatar + Title + Creator | Bottom-Right: Viewer Pill */}
-                              <div className="absolute bottom-4 inset-x-4 flex items-end justify-between gap-3">
-                                <div className="flex items-center gap-3 min-w-0">
-                                  <img
-                                    src={bentoLead.creatorAvatar}
-                                    alt={bentoLead.creatorName}
-                                    className="w-10 h-10 rounded-full object-cover ring-2 ring-white/40 shrink-0"
-                                  />
-                                  <div className="min-w-0">
-                                    <h4 className="text-sm sm:text-base font-black text-white leading-snug line-clamp-1 drop-shadow">
-                                      {bentoLead.title}
-                                    </h4>
-                                    <p className="text-xs font-medium text-[#E4E4E4]/75 truncate">
-                                      {bentoLead.creatorName}
-                                    </p>
-                                  </div>
-                                </div>
-
-                                <span className="px-2.5 py-1 rounded-md bg-black/65 backdrop-blur-md border border-white/10 text-xs font-bold text-white inline-flex items-center gap-1.5 shrink-0 tabular-nums">
-                                  <Eye className="w-3.5 h-3.5 text-[#CCFF00]" />
-                                  <span>{formatCompactCount(bentoLead.viewers)}</span>
-                                </span>
-                              </div>
-                            </article>
-                          )}
-
-                          {/* Right 2x2 Bento Grid (col-span-6) — auto-fills full height when 1-2 items match */}
-                          {bentoGrid4.length > 0 && (
-                            <div
-                              className={`lg:col-span-6 grid gap-4 ${
-                                bentoGrid4.length === 1
-                                  ? 'grid-cols-1'
-                                  : bentoGrid4.length === 2
-                                    ? 'grid-cols-1 sm:grid-cols-2 lg:grid-rows-1'
-                                    : 'grid-cols-1 sm:grid-cols-2'
-                              }`}
-                            >
-                              {bentoGrid4.map((show) => {
-                                const isSaved = Boolean(watchLaterIds[show.id]);
-                                const cardHeightClass =
-                                  bentoGrid4.length <= 2
-                                    ? 'h-[200px] lg:h-[360px]'
-                                    : 'h-[172px]';
-                                return (
-                                  <article
-                                    key={`bento-${show.id}`}
-                                    onClick={() => {
-                                      setIsStreamerFullscreen(false);
-                                      setActiveStreamerShow(show);
-                                    }}
-                                    role="button"
-                                    tabIndex={0}
-                                    onKeyDown={(e) => {
-                                      if (e.key === 'Enter') {
-                                        setIsStreamerFullscreen(false);
-                                        setActiveStreamerShow(show);
-                                      }
-                                    }}
-                                    className={`relative ${cardHeightClass} rounded-2xl overflow-hidden bg-[#121216] border border-white/[0.08] hover:border-[#CCFF00]/60 group cursor-pointer shadow-xl transition-all`}
-                                  >
-                                  <img
-                                    src={show.imageUrl}
-                                    alt={show.title}
-                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                                  />
-                                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-black/20" />
-
-                                  {/* Top-Left Paid Ticket Pill on Bento Cards */}
-                                  {getEffectiveTicketPrice(show) > 0 && (
-                                    <div className="absolute top-3 left-3">
-                                      <span
-                                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider shadow ${
-                                          unlockedTicketIds[show.id]
-                                            ? 'bg-[#CCFF00] text-[#000000]'
-                                            : 'bg-[#8941FF] text-white'
-                                        }`}
-                                      >
-                                        <Ticket className="w-2.5 h-2.5" />
-                                        <span>
-                                          {unlockedTicketIds[show.id]
-                                            ? 'Unlocked'
-                                            : formatZAR(getEffectiveTicketPrice(show))}
-                                        </span>
-                                      </span>
-                                    </div>
-                                  )}
-
-                                  {/* Top-Right: Crisp White Broadcast Icon Badge + Bookmark on hover */}
-                                  <div className="absolute top-3 right-3 flex items-center gap-1.5">
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        toggleWatchLater(show);
-                                      }}
-                                      title={isSaved ? 'Saved' : 'Watch Later'}
-                                      className={`w-7 h-6 rounded-md flex items-center justify-center transition-all cursor-pointer ${
-                                        isSaved
-                                          ? 'bg-[#CCFF00] text-[#000000]'
-                                          : 'bg-black/60 text-white/80 opacity-0 group-hover:opacity-100 hover:text-[#CCFF00]'
-                                      }`}
-                                    >
-                                      <Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-current' : ''}`} />
-                                    </button>
-                                    <span className="w-7 h-6 rounded-md bg-white text-[#FF6915] flex items-center justify-center shadow">
-                                      <Radio className="w-3.5 h-3.5" />
-                                    </span>
-                                  </div>
-
-                                  {/* Bottom-Left: Avatar + 1-Line Title + Creator */}
-                                  <div className="absolute bottom-3 inset-x-3 flex items-center gap-2.5">
-                                    <img
-                                      src={show.creatorAvatar}
-                                      alt={show.creatorName}
-                                      className="w-8 h-8 rounded-full object-cover ring-1 ring-white/40 shrink-0"
-                                    />
-                                    <div className="min-w-0">
-                                      <h4 className="text-xs sm:text-[13px] font-extrabold text-white leading-tight truncate drop-shadow">
-                                        {show.title}
-                                      </h4>
-                                      <p className="text-[11px] font-medium text-[#E4E4E4]/75 truncate">
-                                        {show.creatorName}
-                                      </p>
-                                    </div>
-                                  </div>
-                                </article>
-                              );
-                            })}
-                          </div>
-                          )}
-                        </div>
-                      </section>
-
-                      {/* ======================================================= */}
-                      {/* 4. CHOOSE THE BEST ONE FOR YOU (4-Col Row, Ref #3 Bot)  */}
-                      {/* ======================================================= */}
-                      <section className="space-y-4 pt-3 border-t border-white/[0.08]">
-                        <div className="flex items-center justify-between gap-4">
-                          <h3 className="text-base sm:text-lg font-black text-white tracking-tight">
-                            Choose The Best One For You
-                          </h3>
-                          <button
-                            type="button"
-                            onClick={() => setShowAllRecommendedShows((v) => !v)}
-                            className="text-xs font-bold text-[#FF6915] hover:text-[#CCFF00] transition-colors cursor-pointer"
-                          >
-                            {showAllRecommendedShows ? 'Show Less' : 'See More'}
-                          </button>
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                          {recommendedList.map((show) => {
-                            const isSaved = Boolean(watchLaterIds[show.id]);
-                            const isReminded = Boolean(reminderIds[show.id]);
-                            return (
-                              <article
-                                key={`rec-${show.id}`}
-                                onClick={() => {
-                                  setIsStreamerFullscreen(false);
-                                  setActiveStreamerShow(show);
-                                }}
-                                role="button"
-                                tabIndex={0}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') {
-                                    setIsStreamerFullscreen(false);
-                                    setActiveStreamerShow(show);
-                                  }
-                                }}
-                                className="relative aspect-[16/10] rounded-2xl overflow-hidden bg-[#121216] border border-white/[0.08] hover:border-[#CCFF00]/60 group cursor-pointer shadow-xl transition-all"
-                              >
+                              {/* Top 16:10 Live Media Preview */}
+                              <div className="relative aspect-[16/10] w-full overflow-hidden bg-black">
                                 <img
                                   src={show.imageUrl}
-                                  alt={show.title}
+                                  alt={meta.pinnedTitle}
                                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                                 />
-                                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/92 via-black/25 to-black/20" />
+                                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/20" />
 
-                                {/* Top-Left Subtle Format Tag + Optional Paid Pass Price */}
-                                <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
-                                  <span
-                                    className="px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider shadow"
-                                    style={{
-                                      backgroundColor: STREAM_FORMAT_META[show.streamFormat].badgeBg,
-                                      color: STREAM_FORMAT_META[show.streamFormat].badgeText,
-                                    }}
-                                  >
-                                    {show.streamFormat}
+                                {/* Top-Left Red/Orange Status + Price Pill (Exact Reference #1) */}
+                                <span
+                                  className="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wide text-white shadow-md"
+                                  style={{ backgroundColor: pillBg }}
+                                >
+                                  <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                                  <span>
+                                    {meta.badgeType} · R{meta.pinnedPriceZAR.toLocaleString('en-ZA')}
                                   </span>
-                                  {getEffectiveTicketPrice(show) > 0 && (
-                                    <span
-                                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider shadow ${
-                                        unlockedTicketIds[show.id]
-                                          ? 'bg-[#CCFF00] text-[#000000]'
-                                          : 'bg-[#8941FF] text-white'
-                                      }`}
-                                    >
-                                      <Ticket className="w-2.5 h-2.5" />
-                                      <span>
-                                        {unlockedTicketIds[show.id]
-                                          ? 'Unlocked'
-                                          : formatZAR(getEffectiveTicketPrice(show))}
-                                      </span>
-                                    </span>
-                                  )}
-                                </div>
+                                </span>
 
-                                {/* Top-Right Hover Save */}
+                                {/* Hover Watch Later */}
                                 <button
                                   type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     toggleWatchLater(show);
                                   }}
-                                  title={isSaved ? 'Saved' : 'Watch Later'}
+                                  title={watchLaterIds[show.id] ? 'Saved' : 'Save listing'}
                                   className={`absolute top-2.5 right-2.5 w-7 h-7 rounded-full backdrop-blur-md flex items-center justify-center transition-all cursor-pointer ${
-                                    isSaved
+                                    watchLaterIds[show.id]
                                       ? 'bg-[#CCFF00] text-[#000000]'
                                       : 'bg-black/55 text-white/80 opacity-0 group-hover:opacity-100 hover:text-[#CCFF00]'
                                   }`}
                                 >
-                                  <Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-current' : ''}`} />
+                                  <Bookmark
+                                    className={`w-3.5 h-3.5 ${watchLaterIds[show.id] ? 'fill-current' : ''}`}
+                                  />
                                 </button>
+                              </div>
 
-                                {/* Bottom Row: Avatar + Title + Creator + Optional Notify */}
-                                <div className="absolute bottom-3 inset-x-3 flex items-center justify-between gap-2">
-                                  <div className="flex items-center gap-2 min-w-0">
-                                    <img
-                                      src={show.creatorAvatar}
-                                      alt={show.creatorName}
-                                      className="w-7 h-7 rounded-full object-cover ring-1 ring-white/40 shrink-0"
-                                    />
-                                    <div className="min-w-0">
-                                      <h4 className="text-xs font-extrabold text-white leading-tight truncate drop-shadow">
-                                        {show.title}
-                                      </h4>
-                                      <p className="text-[11px] font-medium text-[#E4E4E4]/75 truncate">
-                                        {show.creatorName}
-                                      </p>
-                                    </div>
-                                  </div>
-
-                                  {show.isUpcoming && (
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        toggleReminder(show.id, show.title);
-                                      }}
-                                      className={`px-2 py-0.5 rounded-full text-[10px] font-black inline-flex items-center gap-1 shrink-0 cursor-pointer ${
-                                        isReminded
-                                          ? 'bg-[#CCFF00] text-[#000000]'
-                                          : 'bg-white/15 hover:bg-[#CCFF00] hover:text-[#000000] text-white'
-                                      }`}
-                                    >
-                                      <Bell className="w-2.5 h-2.5" />
-                                      <span>{isReminded ? 'Set' : 'Notify'}</span>
-                                    </button>
-                                  )}
+                              {/* Clean Solid Dark Footer (Title + Creator on Left, Bold Price on Right) */}
+                              <div className="p-3.5 flex items-end justify-between gap-2.5 bg-[#121216] flex-1">
+                                <div className="min-w-0">
+                                  <h3 className="text-[13px] font-extrabold text-white leading-snug truncate">
+                                    {meta.pinnedTitle}
+                                  </h3>
+                                  <p className="text-[11px] font-medium text-white/50 truncate mt-0.5">
+                                    {show.creatorName}
+                                  </p>
                                 </div>
-                              </article>
-                            );
-                          })}
-                        </div>
-                      </section>
-                    </>
-                  )}
+                                <span
+                                  className={`text-sm font-black tabular-nums shrink-0 ${
+                                    isPaidPass ? 'text-[#CCFF00]' : 'text-white'
+                                  }`}
+                                >
+                                  R{meta.pinnedPriceZAR.toLocaleString('en-ZA')}
+                                </span>
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </section>
+
+                  {/* ======================================================= */}
+                  {/* 3. ALL LIVE SHOWS / CATEGORY CONTINUATION GRID          */}
+                  {/* ======================================================= */}
+                  <section id="blaka-more-live-shows-section" className="space-y-4 pt-2 border-t border-white/[0.07]">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <h2 className="text-xs sm:text-sm font-black uppercase tracking-[0.08em] text-white/90">
+                        {streamerSubTab === 'Live Now'
+                          ? 'ALL LIVE SHOWS'
+                          : streamerSubTab === 'Upcoming Drops'
+                            ? 'UPCOMING DROPS & SCHEDULED SHOWS'
+                            : streamerSubTab === 'Flash Auctions'
+                              ? 'LIVE FLASH AUCTIONS'
+                              : `MORE IN ${streamerSubTab.toUpperCase()}`}
+                      </h2>
+
+                      <button
+                        type="button"
+                        onClick={() => setShowAllRecommendedShows((v) => !v)}
+                        className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white/[0.06] hover:bg-[#8941FF] border border-white/12 text-[11px] font-bold text-white/80 hover:text-white transition-all cursor-pointer"
+                      >
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 transition-transform ${
+                            showAllRecommendedShows ? 'rotate-180' : ''
+                          }`}
+                        />
+                        <span>
+                          {showAllRecommendedShows
+                            ? 'Show fewer live shows'
+                            : 'Scroll down for more live shows'}
+                        </span>
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                      {continuationList.map((show) => {
+                        const meta = getShowShopMeta(show);
+                        const isUpcomingCard = streamerSubTab === 'Upcoming Drops' && Boolean(show.isUpcoming);
+                        const isReminded = Boolean(reminderIds[show.id]);
+                        return (
+                          <article
+                            key={`cont-${show.id}`}
+                            onClick={() => {
+                              setIsStreamerFullscreen(false);
+                              setActiveStreamerShow(show);
+                            }}
+                            role="button"
+                            tabIndex={0}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                setIsStreamerFullscreen(false);
+                                setActiveStreamerShow(show);
+                              }
+                            }}
+                            className="rounded-2xl overflow-hidden bg-[#121216] border border-white/[0.08] hover:border-[#CCFF00]/60 group cursor-pointer shadow-xl transition-all flex flex-col"
+                          >
+                            <div className="relative aspect-[16/10] w-full overflow-hidden bg-black">
+                              <img
+                                src={show.imageUrl}
+                                alt={meta.pinnedTitle}
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                              />
+                              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/20" />
+
+                              <span
+                                className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9.5px] font-black uppercase tracking-wide shadow"
+                                style={{
+                                  backgroundColor:
+                                    isUpcomingCard
+                                      ? '#8941FF'
+                                      : STREAM_FORMAT_META[show.streamFormat].badgeBg,
+                                  color:
+                                    isUpcomingCard
+                                      ? '#FFFFFF'
+                                      : STREAM_FORMAT_META[show.streamFormat].badgeText,
+                                }}
+                              >
+                                {!isUpcomingCard && (
+                                  <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
+                                )}
+                                <span>
+                                  {isUpcomingCard
+                                    ? show.startsInLabel || 'UPCOMING'
+                                    : `${meta.badgeType} · R${meta.pinnedPriceZAR.toLocaleString('en-ZA')}`}
+                                </span>
+                              </span>
+
+                              {isUpcomingCard && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    toggleReminder(show.id, meta.pinnedTitle);
+                                  }}
+                                  className={`absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-full text-[10px] font-black inline-flex items-center gap-1 shadow cursor-pointer transition-colors ${
+                                    isReminded
+                                      ? 'bg-[#CCFF00] text-[#000000]'
+                                      : 'bg-black/75 hover:bg-[#CCFF00] text-white hover:text-[#000000] border border-white/15'
+                                  }`}
+                                >
+                                  <Bell className="w-3 h-3" />
+                                  <span>{isReminded ? 'Saved' : 'Notify Me'}</span>
+                                </button>
+                              )}
+                            </div>
+
+                            <div className="p-3.5 flex items-end justify-between gap-2 bg-[#121216] flex-1">
+                              <div className="min-w-0">
+                                <h3 className="text-[13px] font-extrabold text-white leading-snug truncate">
+                                  {meta.pinnedTitle}
+                                </h3>
+                                <p className="text-[11px] font-medium text-white/50 truncate mt-0.5">
+                                  {show.creatorName} · {meta.shopCategory}
+                                </p>
+                              </div>
+                              <span className="text-xs font-black text-[#CCFF00] tabular-nums shrink-0">
+                                R{meta.pinnedPriceZAR.toLocaleString('en-ZA')}
+                              </span>
+                            </div>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  </section>
                 </div>
               </div>
             );
@@ -5297,8 +5469,9 @@ export default function WebStreamingShell({
                     <div className="space-y-2.5">
                       <button
                         type="button"
-                        onClick={() => handleUnlockStreamerTicket(activeStreamerShow, false)}
-                        className="w-full py-3.5 px-5 rounded-2xl bg-[#CCFF00] hover:bg-white text-[#000000] text-xs sm:text-sm font-black uppercase tracking-wider inline-flex items-center justify-center gap-2 shadow-xl transition-all active:scale-95 cursor-pointer"
+                        disabled={isProcessingDirectPay}
+                        onClick={() => handleUnlockStreamerTicket(activeStreamerShow)}
+                        className="w-full py-3.5 px-5 rounded-2xl bg-[#CCFF00] hover:bg-white disabled:opacity-60 text-[#000000] text-xs sm:text-sm font-black uppercase tracking-wider inline-flex items-center justify-center gap-2 shadow-xl transition-all active:scale-95 cursor-pointer"
                       >
                         {isAuthenticated ? (
                           <Ticket className="w-4 h-4" />
@@ -5306,21 +5479,17 @@ export default function WebStreamingShell({
                           <Lock className="w-4 h-4" />
                         )}
                         <span>
-                          {isAuthenticated
-                            ? `Pay ${formatZAR(activeTicketPrice)} to Join & Watch Live`
-                            : `Log in to Pay ${formatZAR(activeTicketPrice)} & Join`}
+                          {isProcessingDirectPay
+                            ? 'Authorizing Paystack...'
+                            : isAuthenticated
+                              ? `Pay ${formatZAR(activeTicketPrice)} via Paystack · Join Now`
+                              : `Log in to Pay ${formatZAR(activeTicketPrice)} & Join`}
                         </span>
                       </button>
 
-                      {isAuthenticated && (
-                        <button
-                          type="button"
-                          onClick={() => handleUnlockStreamerTicket(activeStreamerShow, true)}
-                          className="w-full py-2.5 px-4 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-xs font-bold text-[#E4E4E4] cursor-pointer transition-colors"
-                        >
-                          Pay via Full Card / EFT Checkout
-                        </button>
-                      )}
+                      <p className="text-[11px] text-white/55 leading-relaxed">
+                        Direct Paystack payment to <strong className="text-white">@{activeStreamerShow.creatorHandle}</strong>&apos;s Blaka account · <strong className="text-[#CCFF00]">No escrow hold</strong> · Weekly payouts every Monday 00:00 AM
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -5486,10 +5655,10 @@ export default function WebStreamingShell({
                   <div className="rounded-xl bg-[#8941FF]/15 border border-[#8941FF]/35 p-3 text-xs text-[#E4E4E4] flex items-start gap-2.5">
                     <BlakaMascot name="spark" color="#FF6915" eyeColor="#000000" size={18} className="mt-0.5" />
                     <span>
-                      <span className="font-black text-[#CCFF00]">Blaka Creator Support:</span> 100%
-                      transparent ZAR tips &amp; donations go directly to{' '}
-                      <strong className="text-white">@{activeStreamerShow.creatorHandle}</strong> via
-                      Blaka Payouts.
+                      <span className="font-black text-[#CCFF00]">Paystack Direct to Blaka Account:</span>{' '}
+                      Donations &amp; paid stream tickets credit{' '}
+                      <strong className="text-white">@{activeStreamerShow.creatorHandle}</strong> directly (no escrow). Escrow applies only to in-stream item purchases. Payouts run every{' '}
+                      <strong className="text-[#CCFF00]">Monday 00:00 AM</strong>.
                     </span>
                   </div>
 
@@ -5644,10 +5813,10 @@ export default function WebStreamingShell({
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-black text-white flex items-center gap-1.5">
                       <Coins className="w-4 h-4 text-[#CCFF00]" />
-                      <span>Pay / Donate to Creator (ZAR)</span>
+                      <span>Pay / Donate via Paystack (ZAR)</span>
                     </span>
-                    <span className="text-[10px] font-bold text-white/45">
-                      {isAuthenticated ? 'Instant In-App Tip' : 'Login Required'}
+                    <span className="text-[10px] font-bold text-[#CCFF00]/80">
+                      {isAuthenticated ? 'Direct · No Escrow' : 'Login Required'}
                     </span>
                   </div>
 
@@ -6209,7 +6378,7 @@ export default function WebStreamingShell({
                       ? Math.max(10, Math.round(Number(setupTicketPriceZAR) || 95))
                       : 0;
                     const primaryCat = getPrimaryCategoryById(setupPrimaryCategory);
-                    const catLabel = (primaryCat?.label || 'Education') as StreamerFilterTab;
+                    const catLabel = String(primaryCat?.label || 'Education');
                     const createdShow: StreamerShowItem = {
                       id: `custom-show-${Date.now()}`,
                       title:
@@ -6217,10 +6386,10 @@ export default function WebStreamingShell({
                         `${primaryCat?.label || 'Live'} ${setupFormat} Session`,
                       eyebrow: `${primaryCat?.label || 'Live'} · ${setupFormat}`,
                       formats: Array.from(
-                        new Set<StreamerFilterTab>([
+                        new Set<string>([
                           'Live Now',
-                          ...(setupFormat === 'CLASS' ? (['Classes'] as StreamerFilterTab[]) : []),
-                          ...(STREAMER_FILTER_TABS.includes(catLabel) ? [catLabel] : []),
+                          ...(setupFormat === 'CLASS' ? ['Live Tutoring & Classes'] : []),
+                          catLabel,
                         ])
                       ),
                       primaryCategory: setupPrimaryCategory,
