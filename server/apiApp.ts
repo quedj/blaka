@@ -448,7 +448,7 @@ export function createApiApp(options?: { enableLocalUploads?: boolean }) {
         payments: `paystack-${getPaystackConfigStatus().mode}`,
         paystackConfigured: getPaystackConfigStatus().configured,
         paystackMode: getPaystackConfigStatus().mode,
-        payoutSchedule: 'Every Monday 00:00 AM SAST (0 22 * * 0 UTC)',
+        payoutSchedule: 'Every Monday 00:00 AM SAST (0 22 * * SUN UTC)',
         httpsActive: Boolean(req.secure || forwardedProto === 'https'),
         primaryAdminHandle: getPrimaryAdminHandle(),
       },

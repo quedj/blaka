@@ -9,7 +9,7 @@
     { "pattern": "www.blaka.co.za", "custom_domain": true }
   ],
   "triggers": {
-    "crons": ["0 22 * * 0"]
+    "crons": ["0 22 * * SUN"]
   },
   "alias": {
     "body-parser": "./server/workerShims/noopBodyParser.ts"

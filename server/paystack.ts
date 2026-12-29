@@ -11,7 +11,7 @@ export interface PaystackConfigStatus {
   payoutSchedule: {
     dayOfWeek: 'Monday';
     timeSAST: '00:00 AM SAST (UTC+2)';
-    cronUTC: '0 22 * * 0';
+    cronUTC: '0 22 * * SUN';
     nextPayoutISO: string;
     nextPayoutDisplay: string;
     countdownLabel: string;
@@ -120,7 +120,7 @@ export function getPaystackConfigStatus(): PaystackConfigStatus {
     payoutSchedule: {
       dayOfWeek: 'Monday',
       timeSAST: '00:00 AM SAST (UTC+2)',
-      cronUTC: '0 22 * * 0',
+      cronUTC: '0 22 * * SUN',
       ...schedule,
     },
     paymentRules: {
