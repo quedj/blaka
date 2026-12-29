@@ -2152,9 +2152,25 @@ export default function App() {
             </div>
           )}
         {/* ========================================================= */}
-        {/* 0. UNIFIED LANDING & ONBOARDING VIEWS (ONE LANDING PAGE FOR ALL DEVICES) */}
+        {/* 0A. APK NATIVE WELCOME SCREEN (3-Mascot Bounce -> BLAKA Logo) */}
         {/* ========================================================= */}
-        {(currentView === 'landing' ||
+        {IS_ANDROID_NATIVE_APP && currentView === 'landing' && (
+          <div className="h-full w-full overflow-hidden">
+            <AndroidWelcomeSlideshow
+              onQuickTour={() => {
+                setWebStreamingTab('feed');
+                setCurrentView('home');
+              }}
+              onSignIn={openLogin}
+              onSignUp={openSignup}
+            />
+          </div>
+        )}
+
+        {/* ========================================================= */}
+        {/* 0B. UNIFIED WEB LANDING & ONBOARDING VIEWS                */}
+        {/* ========================================================= */}
+        {((currentView === 'landing' && !IS_ANDROID_NATIVE_APP) ||
           currentView === 'role-select' ||
           currentView === 'buyer-onboarding') && (
           <div className="h-full w-full overflow-y-auto">

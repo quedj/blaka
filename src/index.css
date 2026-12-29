@@ -210,3 +210,92 @@ body {
 .dark-scrollbar::-webkit-scrollbar-thumb {
   background: #525252;
 }
+
+/* APK Welcome Screen: 3-Mascot Elastic Bounce -> Morph into BLAKA Logo */
+@keyframes blaka-welcome-bounce {
+  0% {
+    transform: translateY(-42px) scale(0.76, 1.18) rotate(-8deg);
+    opacity: 0;
+  }
+  26% {
+    transform: translateY(6px) scale(1.16, 0.84) rotate(4deg);
+    opacity: 1;
+  }
+  52% {
+    transform: translateY(-22px) scale(0.92, 1.1) rotate(-3deg);
+    opacity: 1;
+  }
+  74% {
+    transform: translateY(4px) scale(1.08, 0.92) rotate(2deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-10px) scale(0.96, 1.04) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes blaka-welcome-shadow {
+  0%, 100% {
+    transform: scale(0.62);
+    opacity: 0.25;
+  }
+  28%, 74% {
+    transform: scale(1.15);
+    opacity: 0.65;
+  }
+  52% {
+    transform: scale(0.75);
+    opacity: 0.35;
+  }
+}
+
+@keyframes blaka-logo-morph-in {
+  0% {
+    transform: translateY(-26px) scale(0.55) rotate(-10deg);
+    opacity: 0;
+    filter: brightness(1.4);
+  }
+  48% {
+    transform: translateY(6px) scale(1.12, 0.9) rotate(3deg);
+    opacity: 1;
+    filter: brightness(1.15);
+  }
+  72% {
+    transform: translateY(-5px) scale(0.97, 1.03) rotate(-1deg);
+    opacity: 1;
+    filter: brightness(1);
+  }
+  100% {
+    transform: translateY(0) scale(1) rotate(0deg);
+    opacity: 1;
+    filter: brightness(1);
+  }
+}
+
+@keyframes blaka-logo-ring-burst {
+  0% {
+    transform: scale(0.55);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.85);
+    opacity: 0;
+  }
+}
+
+.animate-blaka-welcome-bounce {
+  animation: blaka-welcome-bounce 0.66s cubic-bezier(0.28, 0.84, 0.42, 1) forwards;
+}
+
+.animate-blaka-welcome-shadow {
+  animation: blaka-welcome-shadow 0.66s cubic-bezier(0.28, 0.84, 0.42, 1) forwards;
+}
+
+.animate-blaka-logo-morph {
+  animation: blaka-logo-morph-in 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-blaka-ring-burst {
+  animation: blaka-logo-ring-burst 0.75s ease-out forwards;
+}

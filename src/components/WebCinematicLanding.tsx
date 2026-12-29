@@ -178,12 +178,12 @@ export default function WebCinematicLanding({
         {/* ================================================================= */}
         {/* LAYERED EDITORIAL STAGE: GIANT "BLAKA" + SUBJECT WEAVE AT "A"-"K" */}
         {/* ================================================================= */}
-        {/* Layer 1 (z-10): Back giant edge-to-edge "BLAKA" wordmark */}
+        {/* Layer 1 (z-10): Back giant edge-to-edge "BLAKA" wordmark (100% pure #FFFFFF) */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-[36%] sm:top-[41%] lg:top-[42%] -translate-y-1/2 z-10 flex items-center justify-center overflow-hidden select-none"
         >
-          <span className="inline-flex items-center text-[31vw] sm:text-[30vw] lg:text-[29vw] font-black uppercase tracking-[-0.06em] leading-[0.82] text-[#FFFFFF] opacity-95 whitespace-nowrap transform scale-y-125">
+          <span className="inline-flex items-center text-[31vw] sm:text-[30vw] lg:text-[29vw] font-black uppercase tracking-[-0.06em] leading-[0.82] text-[#FFFFFF] whitespace-nowrap transform scale-y-125">
             <span>B</span>
             <span>L</span>
             <span>A</span>
@@ -204,19 +204,19 @@ export default function WebCinematicLanding({
           />
         </div>
 
-        {/* Layer 3 (z-30): Foreground interlock — lower strokes of "A" & "K" slicing in front of skirt */}
+        {/* Layer 3 (z-30): Foreground interlock — pure #FFFFFF lower strokes of "A" & "K" (zero seam/tint diff) */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-[36%] sm:top-[41%] lg:top-[42%] -translate-y-1/2 z-30 flex items-center justify-center overflow-hidden select-none"
         >
           <span
             style={{ clipPath: 'inset(70% 0 0 0)' }}
-            className="inline-flex items-center text-[31vw] sm:text-[30vw] lg:text-[29vw] font-black uppercase tracking-[-0.06em] leading-[0.82] whitespace-nowrap transform scale-y-125 drop-shadow-[0_4px_12px_rgba(0,0,0,0.22)]"
+            className="inline-flex items-center text-[31vw] sm:text-[30vw] lg:text-[29vw] font-black uppercase tracking-[-0.06em] leading-[0.82] whitespace-nowrap transform scale-y-125"
           >
             <span className="text-transparent">B</span>
             <span className="text-transparent">L</span>
-            <span className="text-[#FFFFFF] opacity-95">A</span>
-            <span className="text-[#FFFFFF] opacity-95">K</span>
+            <span className="text-[#FFFFFF]">A</span>
+            <span className="text-[#FFFFFF]">K</span>
             <span className="text-transparent">A</span>
           </span>
         </div>

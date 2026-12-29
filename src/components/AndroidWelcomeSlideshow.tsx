@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, LogIn } from 'lucide-react';
+import { BlakaMascot, BlakaMascotName, BlakaSingleColorLogo } from './BlakaMascots';
 
 interface AndroidWelcomeSlideshowProps {
   onQuickTour: () => void;
@@ -9,38 +10,42 @@ interface AndroidWelcomeSlideshowProps {
 
 interface WelcomeSlide {
   id: string;
-  image: string;
   eyebrow: string;
   headline: string;
   subline: string;
-  objectPosition: string;
 }
 
 const WELCOME_SLIDES: WelcomeSlide[] = [
   {
     id: 'live-studio',
-    image: '/assets/android-welcome/slide-1-studio.jpg',
-    eyebrow: 'LIVE VIDEO AUCTIONS',
+    eyebrow: 'LIVE VIDEO SHOPPING',
     headline: 'A place for\nlive drops',
-    subline: 'Watch South African sellers showcase sneakers, art & luxury live.',
-    objectPosition: 'object-center',
+    subline: 'Watch South African sellers showcase sneakers, art, classes & luxury live.',
   },
   {
     id: 'shop-anywhere',
-    image: '/assets/android-welcome/slide-2-shop.jpg',
-    eyebrow: 'ESCROW PROTECTED · ZAR',
+    eyebrow: 'PAYSTACK ZAR · LIVE BIDS',
     headline: 'Bid from\nyour couch',
-    subline: 'Every win locks safely in escrow until PUDO or Courier Guy delivers.',
-    objectPosition: 'object-center',
+    subline: 'Shop live auctions, buy rare finds, and join paid classes with PUDO & Courier Guy delivery.',
   },
   {
     id: 'creator-studio',
-    image: '/assets/android-welcome/slide-3-creator.jpg',
     eyebrow: 'CREATOR STOREFRONTS',
     headline: 'Go live from\nyour studio',
-    subline: 'Build your community, host timed drops, and get paid in ZAR.',
-    objectPosition: 'object-[62%_center]',
+    subline: 'Build your community, host live drops or classes, and get paid every Monday 00:00 AM.',
   },
+];
+
+// 3 Mascots from the Blaka Mascot Palette that bounce sequentially before morphing into the BLAKA logo on the 3rd bounce
+const INTRO_BOUNCE_MASCOTS: {
+  name: BlakaMascotName;
+  color: string;
+  eyeColor: string;
+  glow: string;
+}[] = [
+  { name: 'star', color: '#CCFF00', eyeColor: '#000000', glow: 'rgba(204,255,0,0.45)' },
+  { name: 'rocket', color: '#FF6915', eyeColor: '#000000', glow: 'rgba(255,105,21,0.45)' },
+  { name: 'ghost', color: '#8941FF', eyeColor: '#FFFFFF', glow: 'rgba(137,65,255,0.55)' },
 ];
 
 const SLIDE_DURATION_MS = 4800;
@@ -50,15 +55,36 @@ export default function AndroidWelcomeSlideshow({
   onSignIn,
   onSignUp,
 }: AndroidWelcomeSlideshowProps) {
+  // Phase 1: Dedicated Welcome Splash with 3-Mascot Bounce -> Morph into BLAKA Logo
+  // Phase 2: Auto-directs into the Solid Single-Color Onboarding Slideshow Screen
+  const [screenPhase, setScreenPhase] = useState<'splash' | 'onboarding'>('splash');
+  const [introStep, setIntroStep] = useState<0 | 1 | 2 | 3>(0);
+  const [introCycle, setIntroCycle] = useState(0);
   const [activeIndex, setActiveIndex] = useState(0);
   const touchStartXRef = useRef<number | null>(null);
 
   useEffect(() => {
+    if (screenPhase !== 'splash') return;
+    setIntroStep(0);
+    const t1 = window.setTimeout(() => setIntroStep(1), 620);
+    const t2 = window.setTimeout(() => setIntroStep(2), 1240);
+    const t3 = window.setTimeout(() => setIntroStep(3), 1860);
+    const t4 = window.setTimeout(() => setScreenPhase('onboarding'), 2750);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.clearTimeout(t3);
+      window.clearTimeout(t4);
+    };
+  }, [screenPhase, introCycle]);
+
+  useEffect(() => {
+    if (screenPhase !== 'onboarding') return;
     const timer = window.setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % WELCOME_SLIDES.length);
     }, SLIDE_DURATION_MS);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [screenPhase]);
 
   const goNext = () => setActiveIndex((prev) => (prev + 1) % WELCOME_SLIDES.length);
   const goPrev = () =>
@@ -77,37 +103,87 @@ export default function AndroidWelcomeSlideshow({
     else if (dx > 40) goPrev();
   };
 
+  // =========================================================================
+  // PHASE 1: WELCOME SPLASH (3 Bouncing Mascots -> Morphs into BLAKA Logo)
+  // =========================================================================
+  if (screenPhase === 'splash') {
+    const activeMascot = introStep < 3 ? INTRO_BOUNCE_MASCOTS[introStep] : null;
+    return (
+      <div
+        onClick={() => setScreenPhase('onboarding')}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') setScreenPhase('onboarding');
+        }}
+        aria-label="Blaka welcome animation"
+        className="relative h-[100dvh] w-full overflow-hidden bg-[#000000] text-white select-none flex flex-col items-center justify-center cursor-pointer"
+      >
+        <div className="relative h-32 min-w-[200px] flex flex-col items-center justify-center">
+          {activeMascot ? (
+            <div
+              key={`splash-bounce-${introCycle}-${introStep}`}
+              className="relative flex flex-col items-center justify-center"
+            >
+              <div
+                className="animate-blaka-welcome-bounce"
+                style={{ filter: `drop-shadow(0 16px 32px ${activeMascot.glow})` }}
+              >
+                <BlakaMascot
+                  name={activeMascot.name}
+                  color={activeMascot.color}
+                  eyeColor={activeMascot.eyeColor}
+                  size={84}
+                />
+              </div>
+              <span className="mt-2 w-12 h-2.5 rounded-full bg-white/15 blur-[3px] animate-blaka-welcome-shadow" />
+            </div>
+          ) : (
+            <div
+              key={`splash-logo-${introCycle}`}
+              className="relative flex items-center justify-center"
+            >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute w-24 h-24 rounded-full border-2 border-[#CCFF00] animate-blaka-ring-burst"
+              />
+              <div className="animate-blaka-logo-morph">
+                <BlakaSingleColorLogo color="#FFFFFF" eyeColor="#000000" size="lg" showDot={false} />
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Subtle 3-dot bounce progress indicator */}
+        <div className="absolute bottom-14 flex items-center gap-2">
+          {[0, 1, 2].map((dot) => (
+            <span
+              key={dot}
+              className={`h-1.5 rounded-full transition-all duration-300 ${
+                introStep === dot
+                  ? 'w-6 bg-[#CCFF00]'
+                  : introStep > dot
+                    ? 'w-2 bg-[#8941FF]'
+                    : 'w-2 bg-white/25'
+              }`}
+            />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // PHASE 2: FULL SINGLE-COLOR THEME ONBOARDING SCREEN (NO BACKGROUND IMAGES)
+  // =========================================================================
   const currentSlide = WELCOME_SLIDES[activeIndex];
 
   return (
     <div
-      className="relative h-[100dvh] w-full overflow-hidden bg-[#0A0A0A] text-white select-none flex flex-col justify-between"
+      className="relative h-[100dvh] w-full overflow-hidden bg-[#8941FF] text-white select-none flex flex-col justify-between animate-fadeIn"
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Full-Bleed Photographic Crossfade Slideshow (No Videos) */}
-      {WELCOME_SLIDES.map((slide, idx) => {
-        const isActive = idx === activeIndex;
-        return (
-          <img
-            key={slide.id}
-            src={slide.image}
-            alt={slide.headline.replace('\n', ' ')}
-            loading={idx === 0 ? 'eager' : 'lazy'}
-            decoding="async"
-            className={`absolute inset-0 h-full w-full object-cover ${slide.objectPosition} transition-all duration-700 ease-out ${
-              isActive ? 'opacity-100 scale-100' : 'opacity-0 scale-105 pointer-events-none'
-            }`}
-          />
-        );
-      })}
-
-      {/* Editorial Dark + Deep Forest Gradient Scrim for Crisp Readability */}
-      <div
-        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/55 via-[#0A0A0A]/30 to-[#071A0F]/92"
-        aria-hidden="true"
-      />
-
       {/* Top Story-Style Slide Progress Indicators */}
       <div className="relative z-20 px-5 pt-[max(env(safe-area-inset-top),18px)]">
         <div className="flex items-center gap-2 max-w-md mx-auto">
@@ -122,9 +198,9 @@ export default function AndroidWelcomeSlideshow({
               <span
                 className={`block h-full rounded-full transition-all duration-500 ${
                   idx === activeIndex
-                    ? 'w-full bg-[#7CE84E]'
+                    ? 'w-full bg-[#CCFF00]'
                     : idx < activeIndex
-                      ? 'w-full bg-white/80'
+                      ? 'w-full bg-white/85'
                       : 'w-0 bg-transparent'
                 }`}
               />
@@ -149,68 +225,71 @@ export default function AndroidWelcomeSlideshow({
         />
       </div>
 
-      {/* Centered Editorial Brand Lockup (Matching Image 5 Composition in Blaka Colors) */}
-      <div className="relative z-20 pointer-events-none px-8 flex flex-col items-center text-center my-auto">
-        {/* Crisp Blaka Emblem Mark */}
-        <div className="w-14 h-14 rounded-2xl bg-[#7CE84E] shadow-[0_14px_34px_rgba(124,232,78,0.38)] flex items-center justify-center mb-5 border border-white/25">
-          <img
-            src="/assets/aistudio/image_5d41d7ca.png"
-            alt="BLAKA"
-            className="w-9 h-9 object-contain mix-blend-multiply"
-          />
-        </div>
+      {/* Centered Editorial Brand Lockup on Clean Single-Color #8941FF Background */}
+      <div className="relative z-20 px-8 flex flex-col items-center text-center my-auto">
+        <button
+          type="button"
+          onClick={() => {
+            setIntroCycle((c) => c + 1);
+            setScreenPhase('splash');
+          }}
+          aria-label="Replay Blaka welcome animation"
+          className="mb-6 px-5 py-3 rounded-2xl bg-[#000000] border border-white/15 shadow-[0_16px_40px_rgba(0,0,0,0.35)] cursor-pointer active:scale-95 transition-transform"
+        >
+          <BlakaSingleColorLogo color="#FFFFFF" eyeColor="#000000" size="lg" showDot={false} />
+        </button>
 
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-[10px] font-black uppercase tracking-[0.18em] text-[#E4FCD6] mb-3">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#7CE84E]" />
+        <span className="pointer-events-none inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#000000]/30 border border-white/25 text-[10px] font-black uppercase tracking-[0.18em] text-[#CCFF00] mb-3.5">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#CCFF00]" />
           {currentSlide.eyebrow}
         </span>
 
         <h1
           key={currentSlide.id}
-          className="text-[32px] sm:text-[36px] font-black tracking-tight leading-[1.08] text-white whitespace-pre-line drop-shadow-[0_4px_18px_rgba(0,0,0,0.45)] animate-blaka-slide-up"
+          className="pointer-events-none text-[34px] sm:text-[38px] font-black tracking-tight leading-[1.06] text-white whitespace-pre-line animate-blaka-slide-up"
         >
           {currentSlide.headline}
         </h1>
 
         <p
           key={`${currentSlide.id}-sub`}
-          className="mt-3 max-w-[280px] text-[13px] font-medium leading-relaxed text-white/85 drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)]"
+          className="pointer-events-none mt-3.5 max-w-[290px] text-[14px] font-medium leading-relaxed text-white/90"
         >
           {currentSlide.subline}
         </p>
       </div>
 
-      {/* Bottom Stacked Full-Width Pill CTAs (Matching Image 5 in Blaka Theme Colors) */}
+      {/* Bottom Stacked Full-Width Pill CTAs */}
       <div className="relative z-20 px-6 pb-[max(env(safe-area-inset-bottom),28px)] pt-4">
         <div className="max-w-md mx-auto flex flex-col gap-3">
-          {/* Primary Pill: White / Mint Pill matching Image 5 top CTA */}
           <button
             type="button"
             onClick={onQuickTour}
-            className="w-full h-[54px] rounded-full bg-[#7CE84E] hover:bg-[#E4FCD6] active:scale-[0.98] text-[#0A0A0A] font-black text-[15px] tracking-tight shadow-[0_14px_30px_-8px_rgba(124,232,78,0.45)] flex items-center justify-center gap-2 transition-all cursor-pointer"
+            className="w-full h-[54px] rounded-full bg-[#CCFF00] hover:bg-white active:scale-[0.98] text-[#000000] font-black text-[15px] tracking-tight shadow-[0_14px_30px_-8px_rgba(0,0,0,0.35)] flex items-center justify-center gap-2 transition-all cursor-pointer"
           >
             <span>Take a quick tour</span>
             <ArrowRight className="w-4 h-4 stroke-[2.6]" />
           </button>
 
-          {/* Secondary Pill: Deep Obsidian Pill matching Image 5 bottom CTA */}
           <button
             type="button"
             onClick={onSignIn}
-            className="w-full h-[54px] rounded-full bg-[#0A0A0A]/92 hover:bg-[#14532D] active:scale-[0.98] text-white border border-white/20 font-bold text-[15px] tracking-tight shadow-[0_14px_30px_-10px_rgba(0,0,0,0.6)] flex items-center justify-center gap-2.5 backdrop-blur-md transition-all cursor-pointer"
+            className="w-full h-[54px] rounded-full bg-[#000000] hover:bg-[#141418] active:scale-[0.98] text-white border border-white/20 font-black text-[15px] tracking-tight shadow-[0_14px_30px_-10px_rgba(0,0,0,0.45)] flex items-center justify-center gap-2.5 transition-all cursor-pointer"
           >
-            <LogIn className="w-4 h-4 text-[#7CE84E]" />
+            <LogIn className="w-4 h-4 text-[#CCFF00]" />
             <span>Sign in to Blaka</span>
           </button>
 
-          {/* Subtle Create Account Link */}
           <div className="pt-1 text-center">
             <button
               type="button"
               onClick={onSignUp}
-              className="text-xs font-semibold text-white/80 hover:text-[#7CE84E] transition-colors cursor-pointer"
+              className="text-xs font-semibold text-white/90 hover:text-[#CCFF00] transition-colors cursor-pointer"
             >
-              New to Blaka? <span className="font-black text-[#7CE84E] underline underline-offset-4">Create free account</span>
+              New to Blaka?{' '}
+              <span className="font-black text-[#CCFF00] underline underline-offset-4">
+                Create free account
+              </span>
             </button>
           </div>
         </div>

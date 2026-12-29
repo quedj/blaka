@@ -1627,6 +1627,15 @@ export default function WebStreamingShell({
   const [isEditingShowTicket, setIsEditingShowTicket] = useState(false);
   const [editShowTicketInput, setEditShowTicketInput] = useState('');
   const [isProcessingDirectPay, setIsProcessingDirectPay] = useState(false);
+  const [pendingPaystackDirect, setPendingPaystackDirect] = useState<{
+    reference: string;
+    authorizationUrl: string;
+    paymentType: 'stream_ticket' | 'donation';
+    showId: string;
+    amountZAR: number;
+    creatorHandle: string;
+    note?: string;
+  } | null>(null);
   const [isStreamSetupModalOpen, setIsStreamSetupModalOpen] = useState(false);
   const [setupStreamTitle, setSetupStreamTitle] = useState('');
   const [setupPrimaryCategory, setSetupPrimaryCategory] = useState<PrimaryCategoryId>('education');
@@ -2117,12 +2126,33 @@ export default function WebStreamingShell({
 
       if (!psInit.ok || !psInit.reference) {
         setIsProcessingDirectPay(false);
+        const errText = String(psInit.error || '');
+        if (/sign in|log in|auth|401/i.test(errText)) {
+          setIsStreamerFullscreen(false);
+          setActiveStreamerShow(null);
+          showToast('Please log in to join this paid stream.', 'lock');
+          onOpenLogin();
+          return;
+        }
         showToast(psInit.error || 'Could not start Paystack payment.', 'error');
         return;
       }
 
       if (psInit.mode !== 'sandbox' && psInit.authorizationUrl) {
+        setPendingPaystackDirect({
+          reference: psInit.reference,
+          authorizationUrl: psInit.authorizationUrl,
+          paymentType: 'stream_ticket',
+          showId: show.id,
+          amountZAR: price,
+          creatorHandle: show.creatorHandle,
+        });
         window.open(psInit.authorizationUrl, '_blank', 'noopener,noreferrer');
+        showToast(
+          'Paystack checkout opened! Complete test payment, then click "Verify & Unlock Pass".',
+          'open_in_new'
+        );
+        return;
       }
 
       const psVerify = await verifyPaystackPayment(psInit.reference);
@@ -2244,9 +2274,15 @@ export default function WebStreamingShell({
   }, [allStreamerShows, streamerSubTab, streamerSearch, searchQuery, followedCreators]);
 
   // Require login helper for Paying, Buying, Bidding, and Donating/Tipping (App must know who is acting!)
+  // Closes any full-screen Watch Room / modal overlays so the Login Page is immediately visible.
   const requireAuthForMoneyAction = (actionLabel: string): boolean => {
     if (isAuthenticated) return true;
-    showToast(`Please log in to ${actionLabel} so Blaka knows who is placing this action.`, 'lock');
+    setIsStreamerFullscreen(false);
+    setActiveStreamerShow(null);
+    setQuickViewItem(null);
+    setIsAccountModalOpen(false);
+    setIsSettingsModalOpen(false);
+    showToast(`Please log in to ${actionLabel}.`, 'lock');
     onOpenLogin();
     return false;
   };
@@ -2393,7 +2429,21 @@ export default function WebStreamingShell({
       }
 
       if (psInit.mode !== 'sandbox' && psInit.authorizationUrl) {
+        setPendingPaystackDirect({
+          reference: psInit.reference,
+          authorizationUrl: psInit.authorizationUrl,
+          paymentType: 'donation',
+          showId: show.id,
+          amountZAR: amount,
+          creatorHandle: show.creatorHandle,
+          note,
+        });
         window.open(psInit.authorizationUrl, '_blank', 'noopener,noreferrer');
+        showToast(
+          'Paystack checkout opened! Complete test payment, then click "Verify Donation".',
+          'open_in_new'
+        );
+        return;
       }
 
       const psVerify = await verifyPaystackPayment(psInit.reference);
@@ -5487,6 +5537,63 @@ export default function WebStreamingShell({
                         </span>
                       </button>
 
+                      {pendingPaystackDirect &&
+                        pendingPaystackDirect.showId === activeStreamerShow.id &&
+                        pendingPaystackDirect.paymentType === 'stream_ticket' && (
+                          <div className="rounded-2xl bg-[#8941FF]/20 border border-[#CCFF00]/50 p-3 space-y-2 text-left">
+                            <p className="text-[11px] font-bold text-[#CCFF00]">
+                              Paystack Ref: {pendingPaystackDirect.reference}
+                            </p>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={isProcessingDirectPay}
+                                onClick={async () => {
+                                  setIsProcessingDirectPay(true);
+                                  try {
+                                    const v = await verifyPaystackPayment(pendingPaystackDirect.reference);
+                                    if (!v.ok) {
+                                      showToast(v.error || 'Complete Paystack checkout first, then verify.', 'warning');
+                                      return;
+                                    }
+                                    setUnlockedTicketIds((prev) => {
+                                      const next = { ...prev, [activeStreamerShow.id]: true };
+                                      try {
+                                        localStorage.setItem('blaka_unlocked_stream_tickets_v1', JSON.stringify(next));
+                                      } catch {}
+                                      return next;
+                                    });
+                                    setStreamerTipTotals((prev) => ({
+                                      ...prev,
+                                      [activeStreamerShow.id]:
+                                        (prev[activeStreamerShow.id] ?? activeStreamerShow.tipsRaisedZAR) +
+                                        pendingPaystackDirect.amountZAR,
+                                    }));
+                                    setPendingPaystackDirect(null);
+                                    showToast(
+                                      `Paystack verified! ${formatZAR(pendingPaystackDirect.amountZAR)} credited directly to @${activeStreamerShow.creatorHandle}'s Blaka account.`,
+                                      'confirmation_number'
+                                    );
+                                  } finally {
+                                    setIsProcessingDirectPay(false);
+                                  }
+                                }}
+                                className="flex-1 py-2 px-3 rounded-xl bg-[#CCFF00] text-[#000000] text-[11px] font-black cursor-pointer"
+                              >
+                                Verify &amp; Unlock Pass
+                              </button>
+                              <a
+                                href={pendingPaystackDirect.authorizationUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold"
+                              >
+                                Open Paystack
+                              </a>
+                            </div>
+                          </div>
+                        )}
+
                       <p className="text-[11px] text-white/55 leading-relaxed">
                         Direct Paystack payment to <strong className="text-white">@{activeStreamerShow.creatorHandle}</strong>&apos;s Blaka account · <strong className="text-[#CCFF00]">No escrow hold</strong> · Weekly payouts every Monday 00:00 AM
                       </p>
@@ -5583,8 +5690,8 @@ export default function WebStreamingShell({
                   </div>
                 </div>
 
-                {/* Host / Admin Live Paid-Access Control Bar */}
-                {canHostShow && (
+                {/* Show-Owner-Only Live Paid-Access Control Bar (Reserved Strictly for Streamer Who Owns This Show) */}
+                {isOwnHostedShow && (
                   <div className="px-5 py-2.5 border-b border-white/10 bg-[#121218] flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 text-[11px] font-bold text-white/85">
                       <Ticket className="w-3.5 h-3.5 text-[#CCFF00]" />
@@ -5696,14 +5803,14 @@ export default function WebStreamingShell({
                   ))}
                 </div>
 
-                {/* Show Merch & Products For Sale (Sellers can add merch & set price; Buyers can buy!) */}
+                {/* Show Merch & Products For Sale (Reserved Strictly for Streamer Who Owns This Show) */}
                 <div className="px-4 py-3 border-t border-white/10 bg-[#0B0B0F] space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-black uppercase tracking-wider text-[#CCFF00] flex items-center gap-1.5">
                       <ShoppingBag className="w-3.5 h-3.5" />
                       <span>Show Merch &amp; Products</span>
                     </span>
-                    {canHostShow && (
+                    {isOwnHostedShow && (
                       <button
                         type="button"
                         onClick={() => setIsAddingShowMerch((v) => !v)}
@@ -5714,7 +5821,7 @@ export default function WebStreamingShell({
                     )}
                   </div>
 
-                  {canHostShow && isAddingShowMerch && (
+                  {isOwnHostedShow && isAddingShowMerch && (
                     <div className="flex items-center gap-1.5">
                       <input
                         type="text"
@@ -5893,6 +6000,75 @@ export default function WebStreamingShell({
                       </>
                     )}
                   </button>
+
+                  {pendingPaystackDirect &&
+                    pendingPaystackDirect.showId === activeStreamerShow.id &&
+                    pendingPaystackDirect.paymentType === 'donation' && (
+                      <div className="rounded-xl bg-[#8941FF]/20 border border-[#CCFF00]/50 p-2.5 space-y-2">
+                        <p className="text-[10px] font-bold text-[#CCFF00] truncate">
+                          Paystack Donation Ref: {pendingPaystackDirect.reference}
+                        </p>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={isProcessingDirectPay}
+                            onClick={async () => {
+                              setIsProcessingDirectPay(true);
+                              try {
+                                const v = await verifyPaystackPayment(pendingPaystackDirect.reference);
+                                if (!v.ok) {
+                                  showToast(v.error || 'Complete Paystack checkout first, then verify.', 'warning');
+                                  return;
+                                }
+                                const senderHandle = currentUser.handle.startsWith('@')
+                                  ? currentUser.handle
+                                  : `@${currentUser.handle}`;
+                                setStreamerTipTotals((prev) => ({
+                                  ...prev,
+                                  [activeStreamerShow.id]:
+                                    (prev[activeStreamerShow.id] ?? activeStreamerShow.tipsRaisedZAR) +
+                                    pendingPaystackDirect.amountZAR,
+                                }));
+                                setStreamerChatLog((prev) => ({
+                                  ...prev,
+                                  [activeStreamerShow.id]: [
+                                    ...(prev[activeStreamerShow.id] || []),
+                                    {
+                                      id: `tip-${Date.now()}`,
+                                      user: senderHandle,
+                                      text:
+                                        pendingPaystackDirect.note ||
+                                        `Donated ${formatZAR(pendingPaystackDirect.amountZAR)} via Paystack!`,
+                                      tipZAR: pendingPaystackDirect.amountZAR,
+                                    },
+                                  ],
+                                }));
+                                setCustomTipInput('');
+                                setTipNoteInput('');
+                                setPendingPaystackDirect(null);
+                                showToast(
+                                  `Paystack verified! ${formatZAR(pendingPaystackDirect.amountZAR)} credited directly to @${activeStreamerShow.creatorHandle}'s Blaka account.`,
+                                  'volunteer_activism'
+                                );
+                              } finally {
+                                setIsProcessingDirectPay(false);
+                              }
+                            }}
+                            className="flex-1 py-1.5 px-3 rounded-lg bg-[#CCFF00] text-[#000000] text-[10px] font-black cursor-pointer"
+                          >
+                            Verify Donation
+                          </button>
+                          <a
+                            href={pendingPaystackDirect.authorizationUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="py-1.5 px-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[10px] font-bold"
+                          >
+                            Open Paystack
+                          </a>
+                        </div>
+                      </div>
+                    )}
                 </div>
               </div>
             )}
